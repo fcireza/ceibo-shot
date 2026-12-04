@@ -1,0 +1,82 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Ceibo Shot — Captura: selección y anotación</title>
+<style>:root{--ink:#1a1218;--text:#1d1d1f;--muted:#5c5c63;--line:#cfcfd4;--card:#fff;--bg:#f3f1f2;--accent:#c8261b;--brand:#ec3a22;--flame:#ff7a3a;--amber:#ffb04a;--tile:#2c2f3b;--night:#14161d;--ok:#1f7a45}
+*{box-sizing:border-box}
+body{margin:0;font:14px/1.45 -apple-system,"SF Pro Text","Segoe UI",system-ui,sans-serif;color:var(--text);background:var(--bg)}
+h1,h2,h3{font-family:ui-rounded,"SF Pro Rounded",Nunito,"Segoe UI",system-ui,sans-serif;margin:0}
+:focus-visible{outline:3px solid var(--flame);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+body{background:#0d0b0e;overflow:hidden;height:100vh;user-select:none}
+.desk{position:absolute;inset:0;background:linear-gradient(135deg,#3b5f9b,#1e2a4a 60%,#2a1d3f);cursor:crosshair;overflow:hidden}
+.mbar{height:26px;background:rgba(255,255,255,.18);display:flex;align-items:center;gap:16px;padding:0 14px;color:#fff;font-size:13px;font-weight:500}
+.win{position:absolute;border-radius:10px;background:#fff;box-shadow:0 18px 50px rgba(0,0,0,.45);overflow:hidden}
+.win .bar{height:30px;background:#e9e9ed;display:flex;gap:7px;align-items:center;padding:0 12px}
+.win .bar i{width:11px;height:11px;border-radius:50%;background:#ff5f57}.win .bar i:nth-child(2){background:#febc2e}.win .bar i:nth-child(3){background:#28c840}
+.w1{left:90px;top:80px;width:620px;height:430px}.w2{left:520px;top:200px;width:560px;height:400px;background:#1e1f26}
+.w2 .bar{background:#2b2d36}
+.code{padding:16px 18px;font:12.5px/1.8 ui-monospace,Menlo,Consolas,monospace;color:#c9cbd6}.code b{color:#ffb04a;font-weight:500}.code u{text-decoration:none;color:#7ec699}
+.page{padding:22px 26px}.page h2{font-size:22px;margin-bottom:6px}.page p{margin:0 0 14px;color:#555}
+.btn{display:inline-block;background:#0a60d0;color:#fff;border-radius:8px;padding:8px 18px;font-weight:600}
+.line{height:10px;border-radius:5px;background:#dcdce2;margin:8px 0}
+.dim{position:absolute;inset:0;pointer-events:none}
+#sel{position:absolute;border:1.5px solid var(--flame);box-shadow:0 0 0 9999px rgba(12,9,14,.58);cursor:move}
+#sel .h{position:absolute;width:10px;height:10px;background:#fff;border:2px solid var(--flame);border-radius:2px;margin:-5px 0 0 -5px}
+.h.tl{left:0;top:0}.h.tm{left:50%;top:0}.h.tr{left:100%;top:0}.h.ml{left:0;top:50%}.h.mr{left:100%;top:50%}.h.bl{left:0;top:100%}.h.bm{left:50%;top:100%}.h.br{left:100%;top:100%}
+#size{position:absolute;left:-1.5px;top:-30px;background:var(--ink);color:#fff;font:600 12px ui-monospace,Menlo,monospace;padding:4px 8px;border-radius:6px;white-space:nowrap}
+#sel svg.ann{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+#tb{position:absolute;display:flex;align-items:center;gap:2px;background:rgba(26,18,24,.96);border:1px solid rgba(255,255,255,.14);border-radius:12px;padding:5px;box-shadow:0 12px 34px rgba(0,0,0,.5);cursor:default}
+.t,.a{width:34px;height:34px;border:0;border-radius:8px;background:none;color:#f2e9e6;display:grid;place-items:center;cursor:pointer}
+.t svg,.a svg{width:20px;height:20px}
+.t:hover,.a:hover{background:rgba(255,255,255,.12)}.t[aria-pressed=true]{background:var(--accent);color:#fff}
+.sep{width:1px;height:22px;background:rgba(255,255,255,.2);margin:0 5px}
+.sw{width:18px;height:18px;border-radius:50%;border:2px solid transparent;margin:0 3px;cursor:pointer;padding:0}.sw[aria-pressed=true]{border-color:#fff}
+.go{width:auto;padding:0 12px;gap:6px;display:flex;font:600 13px inherit;font-family:inherit}
+.go.primary{background:var(--accent);color:#fff}.go.primary:hover{background:#a81d14}
+#toast{position:absolute;left:50%;top:44px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:10px;font-weight:600;opacity:0;transition:opacity .2s;border:1px solid rgba(255,255,255,.14)}#toast.on{opacity:1}
+.legend{position:absolute;left:18px;bottom:16px;max-width:430px;background:rgba(26,18,24,.9);color:#e9d6cf;border-radius:12px;padding:12px 14px;font-size:12.5px}.legend b{color:#fff}
+kbd{font:12px ui-monospace,Menlo,monospace;background:rgba(255,255,255,.14);border-radius:4px;padding:1px 5px}
+</style></head><body>
+<main class="desk" id="desk" aria-label="Pantalla congelada con la selección de Ceibo Shot">
+ <div class="mbar" aria-hidden="true"><b>Terminal</b><span>Archivo</span><span>Editar</span><span style="margin-left:auto">vie 15:32</span></div>
+ <div class="win w1" aria-hidden="true"><div class="bar"><i></i><i></i><i></i></div><div class="page"><h2>Reservar mesa</h2><p>Elegí fecha y cantidad de personas para tu reserva.</p><div class="line" style="width:90%"></div><div class="line" style="width:72%"></div><div class="line" style="width:80%"></div><p></p><span class="btn">Confirmar reserva</span></div></div>
+ <div class="win w2" aria-hidden="true"><div class="bar"><i></i><i></i><i></i></div><div class="code"><b>fn</b> main() {<br>&nbsp;&nbsp;<b>let</b> shot = capture(<u>"area"</u>);<br>&nbsp;&nbsp;shot.copy();<br>&nbsp;&nbsp;shot.save();<br>}</div></div>
+ <div id="sel" style="left:150px;top:140px;width:640px;height:380px">
+  <div id="size">640 × 380</div>
+  <svg class="ann" viewBox="0 0 640 380" aria-label="Anotaciones"><defs><marker id="ah" markerWidth="10" markerHeight="10" refX="6" refY="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="#ec3a22"/></marker></defs>
+   <rect x="46" y="232" width="190" height="64" rx="6" fill="none" stroke="#ec3a22" stroke-width="3"/>
+   <path d="M330 110 L248 226" stroke="#ec3a22" stroke-width="4" stroke-linecap="round" marker-end="url(#ah)"/>
+   <text x="336" y="106" fill="#ec3a22" font-size="22" font-weight="800" font-family="ui-rounded,system-ui,sans-serif">¿Este botón no responde?</text></svg>
+  <i class="h tl"></i><i class="h tm"></i><i class="h tr"></i><i class="h ml"></i><i class="h mr"></i><i class="h bl"></i><i class="h bm"></i><i class="h br"></i>
+ </div>
+ <div id="tb" role="toolbar" aria-label="Herramientas de captura" style="left:150px;top:536px">
+  <button class="t" data-tool="pen" title="Lápiz" aria-label="Lápiz"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1-4L16 5l3 3L8 19z"/></svg></button><button class="t" data-tool="line" title="Línea" aria-label="Línea"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 19L19 5"/></svg></button><button class="t" data-tool="arrow" title="Flecha" aria-label="Flecha"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 19L19 5M10 5h9v9"/></svg></button><button class="t" data-tool="rect" title="Rectángulo" aria-label="Rectángulo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="6" width="16" height="12" rx="1"/></svg></button><button class="t" data-tool="text" title="Texto" aria-label="Texto"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 6h14M12 6v13M9 19h6"/></svg></button><button class="t" data-tool="marker" title="Resaltador" aria-label="Resaltador"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h7M14 4l6 6-8 8-6-6z"/></svg></button><button class="t" data-tool="blur" title="Pixelar" aria-label="Pixelar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h6v6H4zM14 4h6v6h-6zM9 14h6v6H9z"/></svg></button><span class="sep"></span>
+  <button class="sw" style="background:#ec3a22" aria-pressed="true" aria-label="Rojo"></button><button class="sw" style="background:#ffb04a" aria-pressed="false" aria-label="Ámbar"></button><button class="sw" style="background:#28c840" aria-pressed="false" aria-label="Verde"></button><button class="sw" style="background:#0a84ff" aria-pressed="false" aria-label="Azul"></button><button class="sw" style="background:#fff" aria-pressed="false" aria-label="Blanco"></button>
+  <span class="sep"></span>
+  <button class="a" id="undo" title="Deshacer" aria-label="Deshacer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14L4 9l5-5M4 9h10a6 6 0 010 12h-3"/></svg></button>
+  <span class="sep"></span>
+  <button class="a go" id="save" title="Guardar en Imágenes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg>Guardar</button>
+  <button class="a go primary" id="copy" title="Copiar al portapapeles"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 00-2-2H6a2 2 0 00-2 2v8a2 2 0 002 2h2"/></svg>Copiar</button>
+  <button class="a" id="close" title="Cancelar (Esc)" aria-label="Cancelar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+ </div>
+ <div id="toast" role="status" aria-live="polite"></div>
+ <div class="legend"><b>Ceibo Shot · captura.</b> La pantalla está congelada: arrastrá para elegir otra área, elegí una herramienta y anotá. <kbd>Copiar</kbd> es la acción principal, <kbd>Guardar</kbd> escribe en Imágenes/Ceibo Shot, <kbd>Esc</kbd> cancela. Sin subir nada a ninguna parte. Demo: los pesos y la captura son simulados.</div>
+</main>
+<script>
+(function(){
+ var desk=document.getElementById('desk'),sel=document.getElementById('sel'),tb=document.getElementById('tb'),size=document.getElementById('size'),toast=document.getElementById('toast'),svg=sel.querySelector('svg.ann');
+ var sx=0,sy=0,drag=false,tm;
+ function say(t){toast.textContent=t;toast.classList.add('on');clearTimeout(tm);tm=setTimeout(function(){toast.classList.remove('on')},2200)}
+ function place(x,y,w,h){sel.style.left=x+'px';sel.style.top=y+'px';sel.style.width=w+'px';sel.style.height=h+'px';size.textContent=Math.round(w)+' × '+Math.round(h);svg.style.display=(w<200||h<120)?'none':'';
+  var below=y+h+56<desk.clientHeight;tb.style.left=Math.max(8,Math.min(x,desk.clientWidth-tb.offsetWidth-8))+'px';tb.style.top=(below?y+h+12:Math.max(8,y-56))+'px';size.style.top=(y<34?'6px':'-30px')}
+ desk.addEventListener('mousedown',function(e){if(tb.contains(e.target))return;drag=true;var r=desk.getBoundingClientRect();sx=e.clientX-r.left;sy=e.clientY-r.top;place(sx,sy,1,1);e.preventDefault()});
+ window.addEventListener('mousemove',function(e){if(!drag)return;var r=desk.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;place(Math.min(sx,x),Math.min(sy,y),Math.max(1,Math.abs(x-sx)),Math.max(1,Math.abs(y-sy)))});
+ window.addEventListener('mouseup',function(){drag=false});
+ document.querySelectorAll('.t').forEach(function(b){b.setAttribute('aria-pressed','false');b.addEventListener('click',function(){document.querySelectorAll('.t').forEach(function(o){o.setAttribute('aria-pressed','false')});b.setAttribute('aria-pressed','true')})});
+ document.querySelectorAll('.sw').forEach(function(b){b.addEventListener('click',function(){document.querySelectorAll('.sw').forEach(function(o){o.setAttribute('aria-pressed','false')});b.setAttribute('aria-pressed','true')})});
+ document.getElementById('copy').onclick=function(){say('Copiado al portapapeles')};
+ document.getElementById('save').onclick=function(){say('Guardado en Imágenes/Ceibo Shot/2026-12-04 15.32.10.png')};
+ document.getElementById('undo').onclick=function(){var n=svg.querySelectorAll('rect,path,text');var last=n[n.length-1];if(last&&last.parentNode===svg&&last.tagName!=='defs'){last.remove()}};
+ document.getElementById('close').onclick=function(){say('Captura cancelada')};
+ document.addEventListener('keydown',function(e){if(e.key==='Escape')say('Captura cancelada')});
+ place(150,140,640,380);
+})();
+</script></body></html>

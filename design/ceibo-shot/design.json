@@ -1,0 +1,11 @@
+{
+  "title": "Ceibo Shot: captura, logo y paleta, Ajustes y menú",
+  "brief": "Design of Ceibo Shot, a one-shortcut screenshot tool for macOS and Linux (Windows later) in the Ceibo Cap family: the capture overlay with annotation tools (01), the logo and palette (02), Settings (03) and the bar menu (04). Same palette, mark and type as Ceibo Cap; the record dot becomes viewfinder corners.",
+  "feature": "odd/tasks/ceibo-shot-mvp.md",
+  "artboards": [
+    { "file": "01-captura.html", "title": "Captura: selección y anotación", "tradeoff": "Pantalla congelada con la selección, handles y una barra flotante; Copiar es la acción principal, sin subir nada; la demo arrastra un área nueva pero las anotaciones son fijas", "width": 1280, "height": 800 },
+    { "file": "02-logo-y-paleta.html", "title": "Logo y paleta", "tradeoff": "Mismos pétalos y degradé que Ceibo Cap; el punto de grabación pasa a esquinas de visor ámbar; a 18 px las esquinas grises se leen finas", "width": 1100, "height": 1700 },
+    { "file": "03-ajustes.html", "title": "Ajustes", "tradeoff": "Una página con Atajo, Al capturar y General, y bloque de permisos solo en macOS; Guardar explícito como en Ceibo Cap", "width": 760, "height": 940 },
+    { "file": "04-menu-barra.html", "title": "Menú de la barra", "tradeoff": "Un solo gesto (Capturar un área) y el mismo menú en todos los sistemas; variantes sin permiso de pantalla y Wayland", "width": 1200, "height": 480 }
+  ]
+}

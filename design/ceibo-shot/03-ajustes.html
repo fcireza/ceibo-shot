@@ -1,0 +1,46 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Ceibo Shot — Ajustes</title>
+<style>:root{--ink:#1a1218;--text:#1d1d1f;--muted:#5c5c63;--line:#cfcfd4;--card:#fff;--bg:#f3f1f2;--accent:#c8261b;--brand:#ec3a22;--flame:#ff7a3a;--amber:#ffb04a;--tile:#2c2f3b;--night:#14161d;--ok:#1f7a45}
+*{box-sizing:border-box}
+body{margin:0;font:14px/1.45 -apple-system,"SF Pro Text","Segoe UI",system-ui,sans-serif;color:var(--text);background:var(--bg)}
+h1,h2,h3{font-family:ui-rounded,"SF Pro Rounded",Nunito,"Segoe UI",system-ui,sans-serif;margin:0}
+:focus-visible{outline:3px solid var(--flame);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+body{padding:28px;display:flex;justify-content:center}
+.win{width:640px;background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:0 18px 50px rgba(26,18,24,.18);overflow:hidden}
+.top{display:flex;align-items:center;gap:12px;padding:16px 22px;border-bottom:1px solid var(--line)}.top svg{width:34px;height:34px}.top h1{font-size:20px}.top small{color:var(--muted);margin-left:auto}
+section{padding:6px 22px 4px}h2{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:16px 0 4px}
+.r{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:11px 0;border-bottom:1px solid #ebe9ec}.r:last-child{border:0}
+.r label{font-weight:600;display:block}.r small{color:var(--muted);display:block;max-width:330px}
+.c{display:flex;gap:8px;align-items:center}
+.key{font:600 13px ui-monospace,Menlo,monospace;background:#f3f1f2;border:1px solid var(--line);border-radius:8px;padding:6px 10px}
+button{font:inherit;border-radius:8px;border:1px solid var(--line);background:#fff;padding:6px 12px;cursor:pointer;color:var(--text)}button:hover{background:#f3f1f2}
+button.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}button.primary:hover{background:#a81d14}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}.seg button{border:0;border-radius:0}.seg button[aria-pressed=true]{background:var(--ink);color:#fff}
+.sw{position:relative;width:42px;height:24px;border-radius:12px;background:var(--accent);border:0;padding:0}.sw::after{content:"";position:absolute;right:3px;top:3px;width:18px;height:18px;border-radius:50%;background:#fff}.sw[aria-checked=false]{background:#b8b6bb}.sw[aria-checked=false]::after{right:auto;left:3px}
+.path{color:var(--muted);font:12.5px ui-monospace,Menlo,monospace;white-space:nowrap}
+.need{margin:16px 22px 0;border:2px solid #f08a1c;border-radius:12px;padding:12px 14px;background:#fff7ee}
+.need b{display:block;margin-bottom:4px}.need ul{margin:0;padding-left:18px;color:var(--muted)}
+footer{display:flex;justify-content:flex-end;gap:10px;padding:16px 22px;border-top:1px solid var(--line);background:#faf9fa;margin-top:10px}
+.os{font-size:11px;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:0 7px;margin-left:6px}
+</style></head><body>
+<div class="win" role="dialog" aria-label="Ajustes de Ceibo Shot">
+ <div class="top"><svg xmlns="http://www.w3.org/2000/svg" viewBox="-15.42 -2.35 108.38 108.38"><defs><linearGradient id="g1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff7a3a"/><stop offset=".55" stop-color="#ec3a22"/><stop offset="1" stop-color="#b8161c"/></linearGradient><linearGradient id="g2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffb04a"/><stop offset=".6" stop-color="#ff6a2c"/><stop offset="1" stop-color="#e8351e"/></linearGradient></defs><g transform="translate(50 90)"><path d="M0 0C-30 -16 -36 -52 -9 -76C-24 -50 -17 -22 0 0Z" fill="url(#g1)" fill-opacity="0.35" transform="rotate(22)"/><path d="M0 0C-30 -16 -36 -52 -9 -76C-24 -50 -17 -22 0 0Z" fill="url(#g1)" fill-opacity="0.5" transform="rotate(11)"/><path d="M0 0C-30 -16 -36 -52 -9 -76C-24 -50 -17 -22 0 0Z" fill="url(#g2)" fill-opacity="0.65" transform="rotate(0)"/><path d="M0 0C-30 -16 -36 -52 -9 -76C-24 -50 -17 -22 0 0Z" fill="url(#g1)" fill-opacity="0.8" transform="rotate(-11)"/><path d="M0 0C-30 -16 -36 -52 -9 -76C-24 -50 -17 -22 0 0Z" fill="url(#g2)" fill-opacity="1" transform="rotate(-22)"/></g><path d="M-10.54 24.20V2.53H11.13 M66.41 2.53H88.08V24.20 M88.08 79.48V101.15H66.41 M11.13 101.15H-10.54V79.48" fill="none" stroke="#ffb04a" stroke-width="5.42" stroke-linecap="round" stroke-linejoin="round"/></svg><h1>Ajustes</h1><small>Ceibo Shot 0.1.0</small></div>
+ <div class="need" role="note"><b>Faltan permisos <span class="os">macOS</span></b><ul><li>Grabación de pantalla: necesaria para capturar. Ajustes del Sistema → Privacidad y seguridad.</li></ul></div>
+ <section><h2>Atajo</h2>
+  <div class="r"><div><label>Capturar un área</label><small>En Windows y Linux es Ctrl+Alt+S. Nunca ⌘⇧4: lo usa macOS.</small></div><div class="c"><span class="key">⌥⌘S</span><button>Cambiar…</button></div></div>
+  <div class="r"><div><label>Usar también Impr Pant</label><small>Windows y Linux. Si el atajo no se puede registrar, la bandeja avisa una vez.</small></div><div class="c"><button class="sw" role="switch" aria-checked="false" aria-label="Usar también Impr Pant"></button></div></div>
+ </section>
+ <section><h2>Al capturar</h2>
+  <div class="r"><div><label>Copiar al portapapeles</label><small>Copiar es la acción principal. Se puede guardar además con el botón Guardar.</small></div><div class="c"><button class="sw" role="switch" aria-checked="true" aria-label="Copiar al portapapeles"></button></div></div>
+  <div class="r"><div><label>Guardar en</label><small>Si la carpeta no está disponible se usa la de por defecto y se avisa.</small></div><div class="c"><span class="path">~/Imágenes/Ceibo Shot</span><button>Cambiar…</button></div></div>
+  <div class="r"><div><label>Formato</label></div><div class="c"><span class="seg"><button aria-pressed="true">PNG</button><button aria-pressed="false">JPG</button></span></div></div>
+ </section>
+ <section><h2>General</h2>
+  <div class="r"><div><label>Apariencia</label></div><div class="c"><span class="seg"><button aria-pressed="false">Claro</button><button aria-pressed="false">Oscuro</button><button aria-pressed="true">Sistema</button></span></div></div>
+  <div class="r"><div><label>Abrir al iniciar sesión</label></div><div class="c"><button class="sw" role="switch" aria-checked="true" aria-label="Abrir al iniciar sesión"></button></div></div>
+ </section>
+ <footer><button>Cancelar</button><button class="primary">Guardar</button></footer>
+</div>
+<script>document.querySelectorAll('.sw').forEach(function(b){b.addEventListener('click',function(){b.setAttribute('aria-checked',b.getAttribute('aria-checked')==='true'?'false':'true')})});
+document.querySelectorAll('.seg').forEach(function(g){g.querySelectorAll('button').forEach(function(b){b.addEventListener('click',function(){g.querySelectorAll('button').forEach(function(o){o.setAttribute('aria-pressed','false')});b.setAttribute('aria-pressed','true')})})});</script>
+</body></html>
