@@ -18,7 +18,7 @@ Lightshot-style capture: a global shortcut freezes the screen, you drag an area,
 ## Tasks
 - [x] T1 (S5,S6) Brand: mark, app icon, menu-bar/tray icons, banner and `brand/gen_assets.py` (commit: b8e2636)
 - [x] T2 (S6) Design: `design/ceibo-shot/` with the overlay, logo and palette, Settings and tray menu (commit: 8bf35d3)
-- [ ] T3 (S2,S4,S11) Scaffold: Cargo workspace (`ceibo-shot-core`, `ceibo-shot-app`), Tauri 2, `AGENTS.md`, CI (build, clippy `-D warnings`, tests), policy tests for `unsafe`
+- [x] T3 (S2,S4,S11) Scaffold: Cargo workspace (`ceibo-shot-core`, `ceibo-shot-app`), Tauri 2, `AGENTS.md`, CI (build, clippy `-D warnings`, tests), policy tests for `unsafe` (commit: this T3 commit, `feat: scaffold`)
 - [ ] T4 (S7) Spike: macOS overlay latency. Frozen full-screen capture shown in a borderless webview; record the time from shortcut to first painted frame; decide Tauri overlay vs. a native macOS overlay if over 150 ms
 - [ ] T5 (S1,S7) `Capturer` trait and the macOS capture (ScreenCaptureKit), multi-monitor and HiDPI, screen-recording permission flow
 - [ ] T6 (S7,S8) Selection: drag, move, eight resize handles, size badge, Esc
@@ -40,3 +40,5 @@ Lightshot-style capture: a global shortcut freezes the screen, you drag an area,
 - L5: Design created in `design/ceibo-shot/` (01 overlay, 02 logo and palette, 03 Settings, 04 tray menu). Palette and gradients are taken from `ceibo-cap/brand/gen_assets.py`; only the record dot changes into viewfinder corners (`#ffb04a`).
 - L6: "guarda en engram de ceibo-short, tambien vamos a necesitar los file de instalacion de cada sistema y poder instalarlo por homebrew" (S12 added; old T13 split into T13 installers, T14 Homebrew, T15 docs. Engram project used: `ceibo-shot`, read as a typo of "ceibo-short")
 - L7: "guarda y seguimos en otra sesion" (session closed after T1-T2; next: T3 scaffold)
+- L8: "retome ceibo-shot-mvp" then "quiero que hagas todo de forma automatica hasta tener le mvp. solicita ya los permisos necesarios" (work continues on branch `feat/mvp`)
+- L9: Permissions answered on 2026-12-04: read `../ceibo-cap` this session: yes. GitHub: "Privado: crear y pushear la rama" (private `fcireza/ceibo-shot`, push `feat/mvp`). Release: "Sí, publicar v0.1.0 cuando esté verde". Global tools: "No, solo lo que ya hay" (no `cargo install tauri-cli` locally; bundling runs in CI). unsafe: "Solo crates seguros, sin unsafe propio" (`unsafe_code = forbid` everywhere, no exceptions; capture through safe crates). Open point for T14: a public Homebrew install from a private repo needs a token, so it needs a decision before T14.

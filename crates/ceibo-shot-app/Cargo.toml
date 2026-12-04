@@ -1,0 +1,20 @@
+[package]
+name = "ceibo-shot-app"
+edition.workspace = true
+version.workspace = true
+publish.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "ceibo-shot"
+path = "src/main.rs"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+ceibo-shot-core = { path = "../ceibo-shot-core" }
+tauri = { version = "2", features = ["tray-icon", "image-png"] }
+
+[lints]
+workspace = true
