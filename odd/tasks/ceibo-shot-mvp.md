@@ -15,8 +15,8 @@ Lightshot-style capture: a global shortcut freezes the screen, you drag an area,
 - S11 (derived): the Ceibo Cap rules apply: feature parity on every supported platform in the same change, `unsafe_code = forbid` (any exception needs approval and its own file), OS-only code gated with `cfg`.
 
 ## Tasks
-- [x] T1 (S5,S6) Brand: mark, app icon, menu-bar/tray icons, banner and `brand/gen_assets.py` (commit: pending)
-- [x] T2 (S6) Design: `design/ceibo-shot/` with the overlay, logo and palette, Settings and tray menu (commit: pending)
+- [x] T1 (S5,S6) Brand: mark, app icon, menu-bar/tray icons, banner and `brand/gen_assets.py` (commit: b8e2636)
+- [x] T2 (S6) Design: `design/ceibo-shot/` with the overlay, logo and palette, Settings and tray menu (commit: 8bf35d3)
 - [ ] T3 (S2,S4,S11) Scaffold: Cargo workspace (`ceibo-shot-core`, `ceibo-shot-app`), Tauri 2, `AGENTS.md`, CI (build, clippy `-D warnings`, tests), policy tests for `unsafe`
 - [ ] T4 (S7) Spike: macOS overlay latency. Frozen full-screen capture shown in a borderless webview; record the time from shortcut to first painted frame; decide Tauri overlay vs. a native macOS overlay if over 150 ms
 - [ ] T5 (S1,S7) `Capturer` trait and the macOS capture (ScreenCaptureKit), multi-monitor and HiDPI, screen-recording permission flow
