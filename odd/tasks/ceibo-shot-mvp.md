@@ -12,6 +12,7 @@ Lightshot-style capture: a global shortcut freezes the screen, you drag an area,
 - S8 (derived): MVP tools are pen, line, arrow, rectangle, text, marker, blur/pixelate and undo; outputs are copy (default action) and save to the Pictures folder; Esc cancels.
 - S9 (derived): default shortcut ⌥⌘S on macOS and Ctrl+Alt+S on Windows and Linux (the Ceibo Cap ⌥⌘R / Ctrl+Alt+R pattern), configurable; never ⌘⇧4, which macOS owns.
 - S10 (derived): Linux X11 captures directly; Linux Wayland uses the xdg-desktop-portal Screenshot and draws the overlay over the returned image; both are experimental until tried on a real machine, as in Ceibo Cap.
+- S12: "tambien vamos a necesitar los file de instalacion de cada sistema y poder instalarlo por homebrew" (an installable release file per system and a Homebrew install; derived detail following Ceibo Cap `docs/RELEASING.md`: macOS `.dmg` plus cask `Casks/ceibo-shot.rb`, Linux packages (`.deb`, `.AppImage`, `.tar.gz`) plus formula `Formula/ceibo-shot.rb`, Windows installer (`.msi` or NSIS `.exe`) when Windows lands; the tap lives in this repo: `brew tap fcireza/ceibo-shot https://github.com/fcireza/ceibo-shot`)
 - S11 (derived): the Ceibo Cap rules apply: feature parity on every supported platform in the same change, `unsafe_code = forbid` (any exception needs approval and its own file), OS-only code gated with `cfg`.
 
 ## Tasks
@@ -27,7 +28,9 @@ Lightshot-style capture: a global shortcut freezes the screen, you drag an area,
 - [ ] T10 (S10) Linux X11 capture
 - [ ] T11 (S10) Linux Wayland capture through the portal
 - [ ] T12 (S1) Windows capture (Windows.Graphics.Capture or DXGI)
-- [ ] T13 (S4,S5) Packaging and docs: Homebrew cask `ceibo-shot`, Linux packages, bilingual README with `brand/png/banner.png`, release workflow
+- [ ] T13 (S12) Installers per system: macOS `.dmg` (Tauri bundler, ad-hoc signed like Ceibo Cap), Linux `.deb`, `.AppImage` and `.tar.gz` (x86_64), Windows `.msi`/NSIS `.exe` (with T12); release workflow that uploads them and checksums
+- [ ] T14 (S12) Homebrew: `Casks/ceibo-shot.rb` (macOS) and `Formula/ceibo-shot.rb` (Linux), updated by a release script like Ceibo Cap `Builds/release/update-brew.sh`; `brew install --cask ceibo-shot` verified on a real Mac
+- [ ] T15 (S4,S5) Docs: bilingual README with `brand/png/banner.png`, install guide per system, `docs/RELEASING.md`
 
 ## Log
 - L1: "comoces Lightshot? sigiendo Ceibo Cap me gustaria generar CeiboShot  similar a esa app pero para MacOs, Linux y en un futuro para Windows. Podemos bajar la idea? la arquitectura, lenguaje, nombre (siguiendo ceibo-cap)"
@@ -35,3 +38,5 @@ Lightshot-style capture: a global shortcut freezes the screen, you drag an area,
 - L3: "Confirmo ceibo shot. genera el ODD y el design con el Logo y paleta de colores. siguiendo lo visual de ceibocap"
 - L4: Name availability checked read-only on 2026-12-04: `ceibo-shot` and `ceibo-shot-core` return 404 on crates.io, `fcireza/ceibo-shot` 404 on GitHub, `ceibo-shot` 404 as Homebrew formula and cask.
 - L5: Design created in `design/ceibo-shot/` (01 overlay, 02 logo and palette, 03 Settings, 04 tray menu). Palette and gradients are taken from `ceibo-cap/brand/gen_assets.py`; only the record dot changes into viewfinder corners (`#ffb04a`).
+- L6: "guarda en engram de ceibo-short, tambien vamos a necesitar los file de instalacion de cada sistema y poder instalarlo por homebrew" (S12 added; old T13 split into T13 installers, T14 Homebrew, T15 docs. Engram project used: `ceibo-shot`, read as a typo of "ceibo-short")
+- L7: "guarda y seguimos en otra sesion" (session closed after T1-T2; next: T3 scaffold)
