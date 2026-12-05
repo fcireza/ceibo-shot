@@ -175,3 +175,29 @@ fn portal_request() -> Result<RgbaImage, ceibo_shot_core::desktop::PortalFailure
         .map(|image| image.to_rgba8())
         .map_err(|e| PortalFailure::Other(format!("cannot read the screenshot: {e}")))
 }
+
+#[cfg(all(test, target_os = "linux"))]
+mod tests {
+    use ashpd::zbus::{fdo, Error as ZbusError};
+    use ceibo_shot_core::desktop::portal_missing;
+
+    fn shown(e: fdo::Error) -> String {
+        ashpd::Error::Zbus(ZbusError::FDO(Box::new(e))).to_string()
+    }
+
+    #[test]
+    fn real_dbus_errors_of_a_missing_portal_count_as_missing() {
+        for e in [
+            fdo::Error::ServiceUnknown("no org.freedesktop.portal.Desktop".into()),
+            fdo::Error::NameHasNoOwner("no owner".into()),
+            fdo::Error::UnknownMethod("Screenshot".into()),
+            fdo::Error::UnknownInterface("org.freedesktop.portal.Screenshot".into()),
+            fdo::Error::NotSupported("no backend".into()),
+        ] {
+            let text = shown(e);
+            assert!(portal_missing(&text), "{text}");
+        }
+        let denied = shown(fdo::Error::AccessDenied("no".into()));
+        assert!(!portal_missing(&denied), "{denied}");
+    }
+}
