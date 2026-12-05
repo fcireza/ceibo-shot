@@ -28,6 +28,32 @@ pub fn unscale(origin: (i32, i32), size: (u32, u32), scale: f64) -> Source {
     }
 }
 
+/// [`crate::monitor::choose`] for xcap's X11 sources, whose unscaled geometry can be off by
+/// up to the scale (xcap truncates after dividing). An exact choice wins; otherwise the one
+/// source whose origin and size are within `scale` pixels (rounded up) of the target.
+pub fn choose_near(target: Target, sources: &[Source], scale: f64) -> Option<usize> {
+    if let Some(i) = crate::monitor::choose(target, sources) {
+        return Some(i);
+    }
+    let slack = if scale.is_finite() && scale > 0.0 {
+        i64::from(scale.ceil() as i32)
+    } else {
+        1
+    };
+    let close = |a: i64, b: i64| (a - b).abs() <= slack;
+    let mut near = sources.iter().enumerate().filter(|(_, s)| {
+        matches!((s.origin, s.size), (Some((x, y)), Some((w, h)))
+            if close(x.into(), target.x.into())
+                && close(y.into(), target.y.into())
+                && close(w.into(), target.width.into())
+                && close(h.into(), target.height.into()))
+    });
+    match (near.next(), near.next()) {
+        (Some((i, _)), None) => Some(i),
+        _ => None,
+    }
+}
+
 /// A rectangle in image pixels.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Rect {
@@ -64,6 +90,13 @@ pub fn portal_crop(target: Target, monitors: &[Target], image: (u32, u32)) -> Re
         .map(|m| i64::from(m.y) + i64::from(m.height))
         .max()
         .unwrap_or(0);
+    // Only a whole monitor of this desktop is cropped, never an arbitrary rectangle.
+    let same = |m: &&Target| {
+        (m.x, m.y, m.width, m.height) == (target.x, target.y, target.width, target.height)
+    };
+    if !monitors.iter().any(|m| same(&m)) {
+        return Err(UNPLACEABLE.to_string());
+    }
     let (tx, ty) = (i64::from(target.x), i64::from(target.y));
     let (tr, tb) = (tx + i64::from(target.width), ty + i64::from(target.height));
     if right <= left || bottom <= top || tx < left || ty < top || tr > right || tb > bottom {
@@ -116,6 +149,19 @@ pub fn file_uri_path(uri: &str) -> Option<String> {
     String::from_utf8(out).ok()
 }
 
+/// True when a D-Bus error says the portal (or its Screenshot interface) is not there: not
+/// running, no backend, or a backend without Screenshot.
+pub fn portal_missing(error: &str) -> bool {
+    const MISSING: [&str; 5] = [
+        "org.freedesktop.DBus.Error.ServiceUnknown",
+        "org.freedesktop.DBus.Error.NameHasNoOwner",
+        "org.freedesktop.DBus.Error.UnknownMethod",
+        "org.freedesktop.DBus.Error.UnknownInterface",
+        "org.freedesktop.DBus.Error.NotSupported",
+    ];
+    MISSING.iter().any(|name| error.contains(name))
+}
+
 /// Why a portal screenshot request failed.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum PortalFailure {
@@ -123,6 +169,8 @@ pub enum PortalFailure {
     Denied,
     /// No xdg-desktop-portal, or no backend that implements Screenshot.
     Missing,
+    /// No reply in time (a permission dialog nobody answered, a hung backend).
+    NoAnswer,
     /// Anything else, with the portal's own description.
     Other(String),
 }
@@ -137,6 +185,9 @@ impl PortalFailure {
             Self::Missing => "Screenshots on Wayland need xdg-desktop-portal and your desktop's \
                               portal backend (for example xdg-desktop-portal-gnome or \
                               xdg-desktop-portal-kde)."
+                .to_string(),
+            Self::NoAnswer => "The desktop did not answer the screenshot request. If it asked \
+                               for permission, allow it, then try again."
                 .to_string(),
             Self::Other(reason) => format!("cannot capture the screen: {reason}"),
         }
@@ -272,6 +323,76 @@ mod tests {
     }
 
     #[test]
+    fn fractional_dpi_with_truncated_xcap_values_still_picks_the_monitor() {
+        // xcap: 1366 / 1.25 = 1092.8 -> 1092, which unscales to 1365.
+        let sources = [
+            unscale((0, 0), (1092, 614), 1.25),
+            unscale((1092, 0), (1536, 864), 1.25),
+        ];
+        let right = mon(1366, 0, 1920, 1080);
+        assert_eq!(choose_near(right, &sources, 1.25), Some(1));
+        let left = mon(0, 0, 1366, 768);
+        assert_eq!(choose_near(left, &sources, 1.25), Some(0));
+        // Exact matches still win, and the slack never reaches a different monitor.
+        assert_eq!(
+            choose_near(
+                mon(1920, 0, 1920, 1080),
+                &[unscale((1280, 0), (1280, 720), 1.5)],
+                1.5
+            ),
+            Some(0)
+        );
+        let far = [
+            unscale((0, 0), (1092, 614), 1.25),
+            unscale((1100, 0), (1500, 864), 1.25),
+        ];
+        assert_eq!(choose_near(mon(1366, 0, 1920, 1080), &far, 1.25), None);
+        // Two sources within the slack: a guess, so no choice.
+        let twins = [
+            unscale((1091, 0), (1536, 864), 1.25),
+            unscale((1094, 0), (1536, 864), 1.25),
+        ];
+        assert_eq!(choose_near(right, &twins, 1.25), None);
+    }
+
+    #[test]
+    fn crop_for_a_left_monitor_with_negative_x() {
+        let left = mon(-1920, 0, 1920, 1080);
+        let main = mon(0, 0, 1920, 1080);
+        assert_eq!(
+            portal_crop(left, &[left, main], (3840, 1080)),
+            Ok(Rect {
+                x: 0,
+                y: 0,
+                width: 1920,
+                height: 1080
+            })
+        );
+        assert!(portal_crop(mon(-1920, 0, 1921, 1080), &[left, main], (3840, 1080)).is_err());
+    }
+
+    #[test]
+    fn a_portal_that_is_not_running_counts_as_missing() {
+        assert!(portal_missing(
+            "org.freedesktop.DBus.Error.ServiceUnknown: The name org.freedesktop.portal.Desktop was not provided by any .service files"
+        ));
+        assert!(portal_missing(
+            "org.freedesktop.DBus.Error.NameHasNoOwner: no owner"
+        ));
+        assert!(portal_missing(
+            "org.freedesktop.DBus.Error.UnknownMethod: Screenshot"
+        ));
+        assert!(portal_missing(
+            "org.freedesktop.DBus.Error.UnknownInterface: x"
+        ));
+        assert!(portal_missing("org.freedesktop.DBus.Error.NotSupported: x"));
+        assert!(!portal_missing(
+            "org.freedesktop.DBus.Error.AccessDenied: no"
+        ));
+        assert!(!portal_missing("I/O error: broken pipe"));
+    }
+
+    #[test]
     fn decodes_file_uris() {
         assert_eq!(
             file_uri_path("file:///tmp/Screenshot.png").as_deref(),
@@ -300,6 +421,11 @@ mod tests {
             PortalFailure::Missing.message(),
             "Screenshots on Wayland need xdg-desktop-portal and your desktop's portal backend \
              (for example xdg-desktop-portal-gnome or xdg-desktop-portal-kde)."
+        );
+        assert_eq!(
+            PortalFailure::NoAnswer.message(),
+            "The desktop did not answer the screenshot request. If it asked for permission, \
+             allow it, then try again."
         );
         assert_eq!(
             PortalFailure::Other("timeout".into()).message(),

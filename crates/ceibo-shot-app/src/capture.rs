@@ -2,7 +2,7 @@
 //! covers macOS (CoreGraphics), Linux X11 (xcb) and Windows; Linux Wayland goes through the
 //! xdg-desktop-portal Screenshot (T11), which captures the whole desktop at once.
 
-use ceibo_shot_core::monitor::{self, Source, Target};
+use ceibo_shot_core::monitor::{Source, Target};
 use xcap::image::RgbaImage;
 
 /// Captures the pixels of one monitor.
@@ -43,7 +43,7 @@ impl Capturer for XcapCapturer {
         let monitors = xcap::Monitor::all().map_err(|e| format!("cannot list monitors: {e}"))?;
         // A backend error leaves that value unknown; it never matches a monitor.
         let sources: Vec<Source> = monitors.iter().map(source).collect();
-        let index = monitor::choose(target, &sources).ok_or(
+        let index = pick(target, &sources, &monitors).ok_or(
             "cannot tell which screen to capture: no monitor matches the one under the cursor",
         )?;
         monitors[index]
@@ -64,6 +64,21 @@ fn source(m: &xcap::Monitor) -> Source {
         ),
         _ => Source::default(),
     }
+}
+
+/// X11 sources can be off by up to the scale after [`source`] undoes xcap's truncation.
+#[cfg(target_os = "linux")]
+fn pick(target: Target, sources: &[Source], monitors: &[xcap::Monitor]) -> Option<usize> {
+    let scale = monitors
+        .first()
+        .and_then(|m| m.scale_factor().ok())
+        .map_or(1.0, f64::from);
+    ceibo_shot_core::desktop::choose_near(target, sources, scale)
+}
+
+#[cfg(not(target_os = "linux"))]
+fn pick(target: Target, sources: &[Source], _monitors: &[xcap::Monitor]) -> Option<usize> {
+    ceibo_shot_core::monitor::choose(target, sources)
 }
 
 #[cfg(not(target_os = "linux"))]
@@ -87,9 +102,12 @@ impl Capturer for PortalCapturer {
         let image = match portal_screenshot() {
             Ok(image) => image,
             Err(PortalFailure::Missing) => {
-                return XcapCapturer
-                    .capture(target, desktop)
-                    .map_err(|_| PortalFailure::Missing.message());
+                return XcapCapturer.capture(target, desktop).map_err(|e| {
+                    format!(
+                        "{} Fallback capture failed: {e}",
+                        PortalFailure::Missing.message()
+                    )
+                });
             }
             Err(failure) => return Err(failure.message()),
         };
@@ -98,11 +116,30 @@ impl Capturer for PortalCapturer {
     }
 }
 
-/// Asks the portal for a screenshot, reads it and deletes the file the portal wrote.
+/// How long the portal may take, a first-time permission dialog included.
+#[cfg(target_os = "linux")]
+const PORTAL_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(30);
+
+/// [`portal_request`] on a helper thread, bounded by [`PORTAL_TIMEOUT`]: a portal that never
+/// answers must not hold the one-capture-at-a-time guard forever. A late answer is still read
+/// and its file deleted by the helper; only the result is dropped.
 #[cfg(target_os = "linux")]
 fn portal_screenshot() -> Result<RgbaImage, ceibo_shot_core::desktop::PortalFailure> {
+    use ceibo_shot_core::desktop::PortalFailure;
+
+    let (tx, rx) = std::sync::mpsc::channel();
+    std::thread::spawn(move || {
+        let _ = tx.send(portal_request());
+    });
+    rx.recv_timeout(PORTAL_TIMEOUT)
+        .unwrap_or(Err(PortalFailure::NoAnswer))
+}
+
+/// Asks the portal for a screenshot, reads it and deletes the file the portal wrote.
+#[cfg(target_os = "linux")]
+fn portal_request() -> Result<RgbaImage, ceibo_shot_core::desktop::PortalFailure> {
     use ashpd::desktop::{screenshot::Screenshot, ResponseError};
-    use ceibo_shot_core::desktop::{file_uri_path, PortalFailure};
+    use ceibo_shot_core::desktop::{file_uri_path, portal_missing, PortalFailure};
 
     // Callers run on their own thread, never inside the async runtime.
     let reply = tauri::async_runtime::block_on(async {
@@ -115,10 +152,16 @@ fn portal_screenshot() -> Result<RgbaImage, ceibo_shot_core::desktop::PortalFail
     });
     let uri = match reply {
         Ok(shot) => shot.uri().as_str().to_string(),
-        Err(ashpd::Error::Response(ResponseError::Cancelled | ResponseError::Other)) => {
-            return Err(PortalFailure::Denied)
+        Err(ashpd::Error::Response(ResponseError::Cancelled)) => return Err(PortalFailure::Denied),
+        Err(ashpd::Error::Response(ResponseError::Other)) => {
+            return Err(PortalFailure::Other(
+                "the screenshot portal reported a failure".to_string(),
+            ))
         }
         Err(ashpd::Error::PortalNotFound(_)) => return Err(PortalFailure::Missing),
+        // Not running, no backend, or a backend without Screenshot: a D-Bus error, not
+        // PortalNotFound.
+        Err(e) if portal_missing(&e.to_string()) => return Err(PortalFailure::Missing),
         Err(e) => return Err(PortalFailure::Other(e.to_string())),
     };
     let path = file_uri_path(&uri)
