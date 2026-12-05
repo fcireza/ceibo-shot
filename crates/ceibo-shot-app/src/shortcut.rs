@@ -8,6 +8,10 @@ use ceibo_shot_core::settings::Settings;
 use tauri::{AppHandle, Manager, Runtime};
 use tauri_plugin_global_shortcut::{GlobalShortcutExt, ShortcutState};
 
+/// Shown instead of the shortcut on Wayland (the GlobalShortcuts portal is not used yet).
+const WAYLAND_NOTE: &str =
+    "Wayland does not let apps register global shortcuts yet: use Capture area in the tray menu";
+
 /// Why the shortcut is not active, or `None` when it is registered.
 #[derive(Default)]
 pub struct Status(Mutex<Option<String>>);
@@ -38,7 +42,13 @@ pub fn error(app: &AppHandle) -> Option<String> {
 pub fn register(app: &AppHandle, settings: &Settings) -> Result<(), String> {
     let result = register_inner(app, &settings.shortcut);
     if let Some(status) = app.try_state::<Status>() {
-        status.set(result.clone().err());
+        // On Wayland the registration "succeeds" but only fires while an X11 window has
+        // focus: say so instead of advertising a shortcut that does not work.
+        let note = result
+            .clone()
+            .err()
+            .or_else(|| crate::capture::wayland().then(|| WAYLAND_NOTE.to_string()));
+        status.set(note);
     }
     result
 }

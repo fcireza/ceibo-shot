@@ -389,6 +389,7 @@ dependencies = [
 name = "ceibo-shot-app"
 version = "0.1.0"
 dependencies = [
+ "ashpd",
  "ceibo-shot-core",
  "chrono",
  "dirs 6.0.0",

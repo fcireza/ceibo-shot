@@ -44,7 +44,10 @@ O bajá `CeiboShot-<versión>-macos-universal.dmg` y arrastrá la app a Aplicaci
 - **AppImage:** `chmod +x ceibo-shot-<versión>-linux-x86_64.AppImage && ./ceibo-shot-<versión>-linux-x86_64.AppImage`
 - **tar.gz:** `ceibo-shot-<versión>-linux-x86_64.tar.gz` trae el binario, los íconos y el `.desktop`.
 
-X11 captura directo. **Wayland es experimental:** usa el portal xdg-desktop-portal Screenshot y todavía no se probó en una máquina real.
+X11 captura directo. **Wayland es experimental:** usa el portal xdg-desktop-portal Screenshot (necesita `xdg-desktop-portal` y el backend de tu escritorio, que puede pedir permiso una vez) y todavía no se probó en una máquina real. En Wayland:
+
+- el atajo global todavía no funciona (Wayland no deja que las apps capturen teclas): usá **Capture area** en el menú de la bandeja;
+- la captura siempre abre en el monitor principal, porque Wayland no le dice a las apps dónde está el cursor.
 
 ### Windows (experimental)
 

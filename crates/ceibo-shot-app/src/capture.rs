@@ -1,15 +1,16 @@
-//! Capture backends. The overlay asks a [`Capturer`] for "the frame of this monitor"; xcap is
-//! the implementation for now (ScreenCaptureKit/CoreGraphics on macOS, X11 on Linux, Windows
-//! Graphics Capture on Windows). Linux Wayland (portal) and any native backend plug in here.
+//! Capture backends. The overlay asks a [`Capturer`] for "the frame of this monitor". xcap
+//! covers macOS (CoreGraphics), Linux X11 (xcb) and Windows; Linux Wayland goes through the
+//! xdg-desktop-portal Screenshot (T11), which captures the whole desktop at once.
 
 use ceibo_shot_core::monitor::{self, Source, Target};
 use xcap::image::RgbaImage;
 
 /// Captures the pixels of one monitor.
 pub trait Capturer: Send + Sync {
-    /// The frame of the monitor described by `target`. Errors are messages for people; a
-    /// monitor that cannot be identified is an error, never another screen.
-    fn capture(&self, target: Target) -> Result<RgbaImage, String>;
+    /// The frame of the monitor described by `target`; `desktop` is every monitor of the
+    /// window system (a whole-desktop capture is cropped with it). Errors are messages for
+    /// people; a monitor that cannot be identified is an error, never another screen.
+    fn capture(&self, target: Target, desktop: &[Target]) -> Result<RgbaImage, String>;
 }
 
 /// The app's capture backend, held in Tauri state.
@@ -17,23 +18,31 @@ pub struct Capture(pub Box<dyn Capturer>);
 
 impl Default for Capture {
     fn default() -> Self {
+        #[cfg(target_os = "linux")]
+        if wayland() {
+            return Self(Box::new(PortalCapturer));
+        }
         Self(Box::new(XcapCapturer))
     }
+}
+
+/// True in a Linux Wayland session: no cursor position, no window placement and no global
+/// shortcuts for apps; capture goes through the portal.
+pub fn wayland() -> bool {
+    cfg!(target_os = "linux")
+        && ceibo_shot_core::desktop::is_wayland(
+            std::env::var("XDG_SESSION_TYPE").ok().as_deref(),
+            std::env::var("WAYLAND_DISPLAY").ok().as_deref(),
+        )
 }
 
 pub struct XcapCapturer;
 
 impl Capturer for XcapCapturer {
-    fn capture(&self, target: Target) -> Result<RgbaImage, String> {
+    fn capture(&self, target: Target, _desktop: &[Target]) -> Result<RgbaImage, String> {
         let monitors = xcap::Monitor::all().map_err(|e| format!("cannot list monitors: {e}"))?;
         // A backend error leaves that value unknown; it never matches a monitor.
-        let sources: Vec<Source> = monitors
-            .iter()
-            .map(|m| Source {
-                origin: m.x().ok().zip(m.y().ok()),
-                size: m.width().ok().zip(m.height().ok()),
-            })
-            .collect();
+        let sources: Vec<Source> = monitors.iter().map(source).collect();
         let index = monitor::choose(target, &sources).ok_or(
             "cannot tell which screen to capture: no monitor matches the one under the cursor",
         )?;
@@ -41,4 +50,85 @@ impl Capturer for XcapCapturer {
             .capture_image()
             .map_err(|e| format!("cannot capture the screen: {e}"))
     }
+}
+
+/// xcap on Linux divides the X11 geometry by one global scale (`Xft.dpi / 96`); undo it so
+/// the source is in the physical pixels the window system reports.
+#[cfg(target_os = "linux")]
+fn source(m: &xcap::Monitor) -> Source {
+    match (m.x(), m.y(), m.width(), m.height()) {
+        (Ok(x), Ok(y), Ok(w), Ok(h)) => ceibo_shot_core::desktop::unscale(
+            (x, y),
+            (w, h),
+            m.scale_factor().map(f64::from).unwrap_or(1.0),
+        ),
+        _ => Source::default(),
+    }
+}
+
+#[cfg(not(target_os = "linux"))]
+fn source(m: &xcap::Monitor) -> Source {
+    Source {
+        origin: m.x().ok().zip(m.y().ok()),
+        size: m.width().ok().zip(m.height().ok()),
+    }
+}
+
+/// Wayland: one non-interactive portal screenshot of the whole desktop, cropped to `target`.
+/// Without a portal, xcap's own Wayland paths (GNOME Shell, wlroots) are tried instead.
+#[cfg(target_os = "linux")]
+pub struct PortalCapturer;
+
+#[cfg(target_os = "linux")]
+impl Capturer for PortalCapturer {
+    fn capture(&self, target: Target, desktop: &[Target]) -> Result<RgbaImage, String> {
+        use ceibo_shot_core::desktop::{portal_crop, PortalFailure};
+
+        let image = match portal_screenshot() {
+            Ok(image) => image,
+            Err(PortalFailure::Missing) => {
+                return XcapCapturer
+                    .capture(target, desktop)
+                    .map_err(|_| PortalFailure::Missing.message());
+            }
+            Err(failure) => return Err(failure.message()),
+        };
+        let rect = portal_crop(target, desktop, image.dimensions())?;
+        Ok(image::imageops::crop_imm(&image, rect.x, rect.y, rect.width, rect.height).to_image())
+    }
+}
+
+/// Asks the portal for a screenshot, reads it and deletes the file the portal wrote.
+#[cfg(target_os = "linux")]
+fn portal_screenshot() -> Result<RgbaImage, ceibo_shot_core::desktop::PortalFailure> {
+    use ashpd::desktop::{screenshot::Screenshot, ResponseError};
+    use ceibo_shot_core::desktop::{file_uri_path, PortalFailure};
+
+    // Callers run on their own thread, never inside the async runtime.
+    let reply = tauri::async_runtime::block_on(async {
+        Screenshot::request()
+            .interactive(false)
+            .modal(false)
+            .send()
+            .await?
+            .response()
+    });
+    let uri = match reply {
+        Ok(shot) => shot.uri().as_str().to_string(),
+        Err(ashpd::Error::Response(ResponseError::Cancelled | ResponseError::Other)) => {
+            return Err(PortalFailure::Denied)
+        }
+        Err(ashpd::Error::PortalNotFound(_)) => return Err(PortalFailure::Missing),
+        Err(e) => return Err(PortalFailure::Other(e.to_string())),
+    };
+    let path = file_uri_path(&uri)
+        .ok_or_else(|| PortalFailure::Other(format!("unexpected screenshot location {uri}")))?;
+    let decoded = image::open(&path);
+    // The portal saved the file for us (often in Pictures): it is ours to remove.
+    if let Err(e) = std::fs::remove_file(&path) {
+        eprintln!("ceibo-shot: cannot remove the portal screenshot {path}: {e}");
+    }
+    decoded
+        .map(|image| image.to_rgba8())
+        .map_err(|e| PortalFailure::Other(format!("cannot read the screenshot: {e}")))
 }

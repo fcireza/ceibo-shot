@@ -10,6 +10,8 @@ use tauri::{
     WebviewWindowBuilder,
 };
 
+use ceibo_shot_core::monitor::Target;
+
 use crate::capture::Capture;
 use crate::frame::{Frame, Frames};
 
@@ -45,9 +47,14 @@ pub fn create(app: &AppHandle) -> tauri::Result<WebviewWindow> {
         .build()
 }
 
-/// The window-system monitor under the cursor, or the primary one.
+/// The window-system monitor under the cursor, or the primary one. Wayland does not tell
+/// apps where the cursor is (tao reports 0,0), so there it is always the primary monitor.
 fn target_monitor(app: &AppHandle) -> Result<tauri::Monitor, String> {
-    let cursor = app.cursor_position().ok();
+    let cursor = if crate::capture::wayland() {
+        None
+    } else {
+        app.cursor_position().ok()
+    };
     if let Some(c) = cursor {
         if let Ok(Some(m)) = app.monitor_from_point(c.x, c.y) {
             return Ok(m);
@@ -105,16 +112,16 @@ fn open_inner(app: &AppHandle) -> Result<(FrameReady, Timings), String> {
     let monitor = target_monitor(app)?;
     let pos = monitor.position();
     let size = monitor.size();
-    let target = ceibo_shot_core::monitor::Target {
-        x: pos.x,
-        y: pos.y,
-        width: size.width,
-        height: size.height,
-        scale: monitor.scale_factor(),
-    };
+    let target = to_target(&monitor);
+    let desktop: Vec<Target> = app
+        .available_monitors()
+        .map_err(|e| e.to_string())?
+        .iter()
+        .map(to_target)
+        .collect();
 
     let t0 = Instant::now();
-    let image = app.state::<Capture>().0.capture(target)?;
+    let image = app.state::<Capture>().0.capture(target, &desktop)?;
     let capture = t0.elapsed();
 
     let t1 = Instant::now();
@@ -140,6 +147,10 @@ fn open_inner(app: &AppHandle) -> Result<(FrameReady, Timings), String> {
     window
         .set_simple_fullscreen(true)
         .map_err(|e| e.to_string())?;
+    // Wayland ignores window positions; fullscreen is the only way to cover a monitor (the
+    // compositor picks it), and on X11 it also keeps panels and docks below the overlay.
+    #[cfg(target_os = "linux")]
+    window.set_fullscreen(true).map_err(|e| e.to_string())?;
     window.show().map_err(|e| e.to_string())?;
     window.set_focus().map_err(|e| e.to_string())?;
     let ready = FrameReady { id, width, height };
@@ -157,11 +168,25 @@ fn open_inner(app: &AppHandle) -> Result<(FrameReady, Timings), String> {
     ))
 }
 
+/// A window-system monitor in physical pixels, as the capture backends match it.
+fn to_target(monitor: &tauri::Monitor) -> Target {
+    let (pos, size) = (monitor.position(), monitor.size());
+    Target {
+        x: pos.x,
+        y: pos.y,
+        width: size.width,
+        height: size.height,
+        scale: monitor.scale_factor(),
+    }
+}
+
 /// Hides the overlay and drops the frame.
 pub fn close(app: &AppHandle) {
     if let Some(window) = app.get_webview_window(LABEL) {
         #[cfg(target_os = "macos")]
         let _ = window.set_simple_fullscreen(false);
+        #[cfg(target_os = "linux")]
+        let _ = window.set_fullscreen(false);
         let _ = window.hide();
         // The page drops the previous frame so it never flashes on the next capture.
         let _ = app.emit_to(LABEL, "overlay-closed", ());

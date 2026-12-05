@@ -1,0 +1,309 @@
+//! Linux desktop logic that needs no OS calls: which session the app runs in, the monitor
+//! geometry xcap reports on X11, the crop of a whole-desktop portal screenshot (Wayland),
+//! the `file://` URI the portal answers with, and the messages for a failed portal request.
+
+use crate::monitor::{Source, Target};
+
+/// True when the app runs in a Wayland session (`XDG_SESSION_TYPE=wayland`, or a
+/// `WAYLAND_DISPLAY` is set). Anything else is treated as X11.
+pub fn is_wayland(session_type: Option<&str>, wayland_display: Option<&str>) -> bool {
+    session_type.is_some_and(|t| t.eq_ignore_ascii_case("wayland"))
+        || wayland_display.is_some_and(|d| !d.is_empty())
+}
+
+/// A capture source from xcap's X11 monitor geometry, which xcap divides by one global scale
+/// (`Xft.dpi / 96`) and truncates. Multiplying back gives the physical pixels the window
+/// system reports. A non-positive or non-finite scale counts as 1.
+pub fn unscale(origin: (i32, i32), size: (u32, u32), scale: f64) -> Source {
+    let scale = if scale.is_finite() && scale > 0.0 {
+        scale
+    } else {
+        1.0
+    };
+    let i = |v: i32| (f64::from(v) * scale).round() as i32;
+    let u = |v: u32| (f64::from(v) * scale).round() as u32;
+    Source {
+        origin: Some((i(origin.0), i(origin.1))),
+        size: Some((u(size.0), u(size.1))),
+    }
+}
+
+/// A rectangle in image pixels.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Rect {
+    pub x: u32,
+    pub y: u32,
+    pub width: u32,
+    pub height: u32,
+}
+
+/// Where `target` sits in a screenshot of the whole desktop made of `monitors` (the portal
+/// captures every screen at once). The desktop bounds map onto the image, so a scaled image
+/// still lines up. A target outside the desktop or a rectangle outside the image is an error,
+/// never a silently clamped crop of the wrong area.
+pub fn portal_crop(target: Target, monitors: &[Target], image: (u32, u32)) -> Result<Rect, String> {
+    const UNPLACEABLE: &str = "cannot find the screen in the desktop screenshot";
+    let (image_w, image_h) = image;
+    if monitors.is_empty()
+        || image_w == 0
+        || image_h == 0
+        || target.width == 0
+        || target.height == 0
+    {
+        return Err(UNPLACEABLE.to_string());
+    }
+    let left = monitors.iter().map(|m| i64::from(m.x)).min().unwrap_or(0);
+    let top = monitors.iter().map(|m| i64::from(m.y)).min().unwrap_or(0);
+    let right = monitors
+        .iter()
+        .map(|m| i64::from(m.x) + i64::from(m.width))
+        .max()
+        .unwrap_or(0);
+    let bottom = monitors
+        .iter()
+        .map(|m| i64::from(m.y) + i64::from(m.height))
+        .max()
+        .unwrap_or(0);
+    let (tx, ty) = (i64::from(target.x), i64::from(target.y));
+    let (tr, tb) = (tx + i64::from(target.width), ty + i64::from(target.height));
+    if right <= left || bottom <= top || tx < left || ty < top || tr > right || tb > bottom {
+        return Err(UNPLACEABLE.to_string());
+    }
+    let fx = f64::from(image_w) / (right - left) as f64;
+    let fy = f64::from(image_h) / (bottom - top) as f64;
+    // Both axes scale alike; anything else is not a picture of this desktop.
+    if (fx - fy).abs() > 0.02 * fx.max(fy) {
+        return Err(UNPLACEABLE.to_string());
+    }
+    let x0 = ((tx - left) as f64 * fx).round() as u32;
+    let y0 = ((ty - top) as f64 * fy).round() as u32;
+    let x1 = ((tr - left) as f64 * fx).round() as u32;
+    let y1 = ((tb - top) as f64 * fy).round() as u32;
+    if x1 > image_w || y1 > image_h || x1 <= x0 || y1 <= y0 {
+        return Err(UNPLACEABLE.to_string());
+    }
+    Ok(Rect {
+        x: x0,
+        y: y0,
+        width: x1 - x0,
+        height: y1 - y0,
+    })
+}
+
+/// The local path of a `file://` URI (empty or `localhost` host), percent-decoded. `None` for
+/// any other scheme, a remote host or an invalid encoding.
+pub fn file_uri_path(uri: &str) -> Option<String> {
+    let rest = uri.strip_prefix("file://")?;
+    let path = if rest.starts_with('/') {
+        rest
+    } else {
+        rest.strip_prefix("localhost")
+            .filter(|p| p.starts_with('/'))?
+    };
+    let bytes = path.as_bytes();
+    let mut out = Vec::with_capacity(bytes.len());
+    let mut i = 0;
+    while i < bytes.len() {
+        if bytes[i] == b'%' {
+            let hex = std::str::from_utf8(bytes.get(i + 1..i + 3)?).ok()?;
+            out.push(u8::from_str_radix(hex, 16).ok()?);
+            i += 3;
+        } else {
+            out.push(bytes[i]);
+            i += 1;
+        }
+    }
+    String::from_utf8(out).ok()
+}
+
+/// Why a portal screenshot request failed.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum PortalFailure {
+    /// The person (or the desktop's permission store) refused the screenshot.
+    Denied,
+    /// No xdg-desktop-portal, or no backend that implements Screenshot.
+    Missing,
+    /// Anything else, with the portal's own description.
+    Other(String),
+}
+
+impl PortalFailure {
+    /// The message shown to people.
+    pub fn message(&self) -> String {
+        match self {
+            Self::Denied => "The desktop did not allow the screenshot. Allow Ceibo Shot to take \
+                             screenshots in your desktop's privacy settings, then try again."
+                .to_string(),
+            Self::Missing => "Screenshots on Wayland need xdg-desktop-portal and your desktop's \
+                              portal backend (for example xdg-desktop-portal-gnome or \
+                              xdg-desktop-portal-kde)."
+                .to_string(),
+            Self::Other(reason) => format!("cannot capture the screen: {reason}"),
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn mon(x: i32, y: i32, width: u32, height: u32) -> Target {
+        Target {
+            x,
+            y,
+            width,
+            height,
+            scale: 1.0,
+        }
+    }
+
+    #[test]
+    fn detects_wayland_from_the_session_type_or_the_display() {
+        assert!(is_wayland(Some("wayland"), None));
+        assert!(is_wayland(Some("Wayland"), None));
+        assert!(is_wayland(None, Some("wayland-0")));
+        assert!(is_wayland(Some("tty"), Some("wayland-1")));
+        assert!(!is_wayland(Some("x11"), None));
+        assert!(!is_wayland(None, None));
+        assert!(!is_wayland(Some("x11"), Some("")));
+    }
+
+    #[test]
+    fn unscale_restores_physical_pixels() {
+        let s = unscale((1280, 0), (1280, 720), 1.5);
+        assert_eq!(s.origin, Some((1920, 0)));
+        assert_eq!(s.size, Some((1920, 1080)));
+        // Negative origins (a monitor left of or above the primary one).
+        assert_eq!(
+            unscale((-960, -540), (960, 540), 2.0).origin,
+            Some((-1920, -1080))
+        );
+        // A bad scale is ignored.
+        for bad in [0.0, -2.0, f64::NAN, f64::INFINITY] {
+            assert_eq!(unscale((10, 20), (30, 40), bad).origin, Some((10, 20)));
+            assert_eq!(unscale((10, 20), (30, 40), bad).size, Some((30, 40)));
+        }
+    }
+
+    #[test]
+    fn unscaled_fractional_dpi_monitors_are_chosen() {
+        // Xft.dpi 144 (scale 1.5) and GDK scale 1: the window system reports physical pixels.
+        let sources = [
+            unscale((0, 0), (1280, 720), 1.5),
+            unscale((1280, 0), (1280, 720), 1.5),
+        ];
+        let target = mon(1920, 0, 1920, 1080);
+        assert_eq!(crate::monitor::choose(target, &sources), Some(1));
+    }
+
+    #[test]
+    fn crops_one_monitor_of_the_desktop() {
+        let left = mon(0, 0, 1920, 1080);
+        let right = mon(1920, 0, 2560, 1440);
+        let all = [left, right];
+        assert_eq!(
+            portal_crop(right, &all, (4480, 1440)),
+            Ok(Rect {
+                x: 1920,
+                y: 0,
+                width: 2560,
+                height: 1440
+            })
+        );
+        assert_eq!(
+            portal_crop(left, &all, (4480, 1440)),
+            Ok(Rect {
+                x: 0,
+                y: 0,
+                width: 1920,
+                height: 1080
+            })
+        );
+    }
+
+    #[test]
+    fn crop_handles_negative_origins_and_scaled_images() {
+        let above = mon(0, -1080, 1920, 1080);
+        let main = mon(0, 0, 1920, 1080);
+        let all = [above, main];
+        assert_eq!(
+            portal_crop(main, &all, (1920, 2160)),
+            Ok(Rect {
+                x: 0,
+                y: 1080,
+                width: 1920,
+                height: 1080
+            })
+        );
+        // The portal returned the desktop at twice the size.
+        assert_eq!(
+            portal_crop(main, &all, (3840, 4320)),
+            Ok(Rect {
+                x: 0,
+                y: 2160,
+                width: 3840,
+                height: 2160
+            })
+        );
+        // A single monitor is the whole image.
+        assert_eq!(
+            portal_crop(main, &[main], (2880, 1620)),
+            Ok(Rect {
+                x: 0,
+                y: 0,
+                width: 2880,
+                height: 1620
+            })
+        );
+    }
+
+    #[test]
+    fn crop_refuses_what_it_cannot_place() {
+        let main = mon(0, 0, 1920, 1080);
+        let elsewhere = mon(5000, 0, 1920, 1080);
+        // The target is not part of the desktop.
+        assert!(portal_crop(elsewhere, &[main], (1920, 1080)).is_err());
+        // No monitors, an empty image or an empty target.
+        assert!(portal_crop(main, &[], (1920, 1080)).is_err());
+        assert!(portal_crop(main, &[main], (0, 1080)).is_err());
+        assert!(portal_crop(mon(0, 0, 0, 1080), &[mon(0, 0, 0, 1080)], (10, 10)).is_err());
+        // The image does not have the desktop's shape (wrong axis ratio).
+        assert!(portal_crop(main, &[main], (1080, 1920)).is_err());
+    }
+
+    #[test]
+    fn decodes_file_uris() {
+        assert_eq!(
+            file_uri_path("file:///tmp/Screenshot.png").as_deref(),
+            Some("/tmp/Screenshot.png")
+        );
+        assert_eq!(
+            file_uri_path("file://localhost/home/ana/Im%C3%A1genes/a%20b.png").as_deref(),
+            Some("/home/ana/Imágenes/a b.png")
+        );
+        assert_eq!(file_uri_path("https://example.com/a.png"), None);
+        assert_eq!(file_uri_path("file://host/a.png"), None);
+        assert_eq!(file_uri_path("file:///bad%zz.png"), None);
+        assert_eq!(file_uri_path("file:///bad%2"), None);
+        assert_eq!(file_uri_path("file:///bad%FF.png"), None);
+        assert_eq!(file_uri_path("file://"), None);
+    }
+
+    #[test]
+    fn portal_failures_have_messages_for_people() {
+        assert_eq!(
+            PortalFailure::Denied.message(),
+            "The desktop did not allow the screenshot. Allow Ceibo Shot to take screenshots \
+             in your desktop's privacy settings, then try again."
+        );
+        assert_eq!(
+            PortalFailure::Missing.message(),
+            "Screenshots on Wayland need xdg-desktop-portal and your desktop's portal backend \
+             (for example xdg-desktop-portal-gnome or xdg-desktop-portal-kde)."
+        );
+        assert_eq!(
+            PortalFailure::Other("timeout".into()).message(),
+            "cannot capture the screen: timeout"
+        );
+    }
+}

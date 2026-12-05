@@ -32,9 +32,14 @@ pub fn build(app: &AppHandle) -> tauri::Result<()> {
         .menu(&menu(app)?)
         .on_menu_event(|app, event| match event.id().as_ref() {
             "capture" => {
-                if let Err(e) = crate::overlay::open(app) {
-                    eprintln!("ceibo-shot: {e}");
-                }
+                // Like the shortcut: a capture (a portal round trip on Wayland) must not
+                // block the event loop.
+                let app = app.clone();
+                std::thread::spawn(move || {
+                    if let Err(e) = crate::overlay::open(&app) {
+                        eprintln!("ceibo-shot: {e}");
+                    }
+                });
             }
             "open_folder" => {
                 if let Err(e) = crate::settings::open_save_folder(app) {

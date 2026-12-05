@@ -44,7 +44,10 @@ Or download `CeiboShot-<version>-macos-universal.dmg` and drag the app to Applic
 - **AppImage:** `chmod +x ceibo-shot-<version>-linux-x86_64.AppImage && ./ceibo-shot-<version>-linux-x86_64.AppImage`
 - **tar.gz:** `ceibo-shot-<version>-linux-x86_64.tar.gz` holds the binary, the icons and the `.desktop` file.
 
-X11 captures directly. **Wayland is experimental:** it uses the xdg-desktop-portal Screenshot and has not been tried on a real machine yet.
+X11 captures directly. **Wayland is experimental:** it uses the xdg-desktop-portal Screenshot (it needs `xdg-desktop-portal` and your desktop's backend, and your desktop may ask once for permission) and has not been tried on a real machine yet. On Wayland:
+
+- the global shortcut does not work yet (Wayland does not let apps grab keys): use **Capture area** in the tray menu;
+- the capture always opens on the primary monitor, because Wayland does not tell apps where the cursor is.
 
 ### Windows (experimental)
 
