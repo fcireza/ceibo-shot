@@ -4,23 +4,35 @@
 use tauri::menu::{Menu, MenuItem};
 use tauri::tray::TrayIconBuilder;
 
+/// The menu-bar mark (a gray template image macOS tints) or the colored tray mark elsewhere.
+/// The bytes are embedded, so a bad file fails the start instead of leaving no icon.
+fn tray_icon() -> tauri::Result<tauri::image::Image<'static>> {
+    #[cfg(target_os = "macos")]
+    let bytes: &[u8] = include_bytes!("../icons/menubar-idle@2x.png");
+    #[cfg(not(target_os = "macos"))]
+    let bytes: &[u8] = include_bytes!("../icons/tray-idle@2x.png");
+    tauri::image::Image::from_bytes(bytes)
+}
+
 fn main() {
     let result = tauri::Builder::default()
         .setup(|app| {
             let quit = MenuItem::with_id(app, "quit", "Quit Ceibo Shot", true, None::<&str>)?;
             let menu = Menu::with_items(app, &[&quit])?;
-            let mut tray = TrayIconBuilder::with_id("main")
+            let builder = TrayIconBuilder::with_id("main");
+            #[cfg(target_os = "macos")]
+            let builder = builder.icon_templated(tray_icon()?);
+            #[cfg(not(target_os = "macos"))]
+            let builder = builder.icon(tray_icon()?);
+            builder
                 .tooltip(ceibo_shot_core::PRODUCT_NAME)
                 .menu(&menu)
                 .on_menu_event(|app, event| {
                     if event.id() == "quit" {
                         app.exit(0);
                     }
-                });
-            if let Some(icon) = app.default_window_icon() {
-                tray = tray.icon(icon.clone());
-            }
-            tray.build(app)?;
+                })
+                .build(app)?;
             #[cfg(target_os = "macos")]
             app.set_activation_policy(tauri::ActivationPolicy::Accessory);
             Ok(())

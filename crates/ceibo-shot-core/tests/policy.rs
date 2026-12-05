@@ -104,7 +104,9 @@ fn identifiers(src: &str) -> Vec<String> {
         } else if c[i] == '\'' {
             // Char ('a', '\n', '\'') or lifetime ('a with no closing quote).
             if next == Some('\\') {
-                i += 2;
+                // Skip the quote, the backslash and the escaped char (which may itself be a
+                // quote), then run to the closing quote ('\u{..}' has more chars).
+                i += 3;
                 while i < c.len() && c[i] != '\'' {
                     i += 1;
                 }
@@ -203,6 +205,17 @@ fn the_scanner_handles_byte_strings_and_raw_prefixes() {
     // An identifier ending in `r` or `br` is not a raw-string prefix.
     assert!(has_unsafe("let abr = 1; let s = abr; unsafe {}"));
     assert!(has_unsafe("let r = 1; let s = \"x\"; unsafe {}"));
+}
+
+#[test]
+fn the_scanner_closes_escaped_char_literals() {
+    // The closing quote of '\'' must not open a new literal that swallows the code after it.
+    assert!(has_unsafe("let q = '\\''; unsafe {}"));
+    assert!(has_unsafe("let q = '\\''; let s = 'x'; unsafe {}"));
+    assert!(!has_unsafe("let q = '\\''; let s = \"unsafe\";"));
+    assert!(has_unsafe("let u = '\\u{1F600}'; unsafe {}"));
+    // A leftover quote here used to pair with the next quote and open a string at '"'.
+    assert!(has_unsafe("let a = ['\\'','\"']; unsafe {}"));
 }
 
 #[test]
