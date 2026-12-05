@@ -11,6 +11,7 @@ mod shortcut;
 mod spike;
 mod tray;
 
+use ceibo_shot_core::cli::{self, Action};
 use tauri::{AppHandle, Manager};
 
 /// The overlay painted frame `id` (it reports it after the image is on screen).
@@ -25,8 +26,41 @@ fn overlay_close(app: AppHandle) {
     overlay::close(&app);
 }
 
+/// Opens the capture overlay on its own thread (the capture takes tens of milliseconds).
+fn open_capture(app: AppHandle) {
+    std::thread::spawn(move || {
+        if let Err(e) = overlay::open(&app) {
+            eprintln!("ceibo-shot: {e}");
+        }
+    });
+}
+
 fn main() {
+    let action = cli::parse(std::env::args().skip(1));
+    match &action {
+        Action::Help => {
+            println!("{}", cli::USAGE);
+            return;
+        }
+        Action::Version => {
+            println!("ceibo-shot {}", env!("CARGO_PKG_VERSION"));
+            return;
+        }
+        Action::Unknown(arg) => {
+            eprintln!("ceibo-shot: unknown argument `{arg}`\n{}", cli::USAGE);
+            std::process::exit(2);
+        }
+        Action::Run | Action::Capture => {}
+    }
+    let capture_on_start = action == Action::Capture;
     let result = tauri::Builder::default()
+        // Must be the first plugin: a second launch hands its arguments to the running
+        // instance and exits 0 before anything else starts.
+        .plugin(tauri_plugin_single_instance::init(|app, argv, _cwd| {
+            if cli::parse(argv.iter().skip(1)) == Action::Capture {
+                open_capture(app.clone());
+            }
+        }))
         .plugin(shortcut::plugin())
         .manage(shortcut::Status::default())
         .manage(frame::Frames::default())
@@ -47,7 +81,7 @@ fn main() {
             settings::set_settings,
             settings::close_settings
         ])
-        .setup(|app| {
+        .setup(move |app| {
             let loaded = settings::init(app.handle());
             if let Err(e) = shortcut::register(app.handle(), &loaded) {
                 eprintln!("ceibo-shot: shortcut unavailable: {e}");
@@ -58,6 +92,9 @@ fn main() {
             overlay::create(app.handle())?;
             if let Some(runs) = spike::requested_runs() {
                 spike::start(app.handle().clone(), runs);
+            }
+            if capture_on_start {
+                open_capture(app.handle().clone());
             }
             Ok(())
         })
