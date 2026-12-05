@@ -51,7 +51,14 @@ X11 captura directo. **Wayland es experimental:** usa el portal xdg-desktop-port
 
 ### Windows (experimental)
 
-Bajá `CeiboShot-<versión>-windows-x64.msi` (o el instalador `-setup.exe`). La captura en Windows todavía no se probó en una máquina real.
+Bajá uno de los dos instaladores de [Releases](https://github.com/fcireza/ceibo-shot/releases) y ejecutalo:
+
+- `CeiboShot-<versión>-windows-x64.msi` (instalador MSI), o
+- `CeiboShot-<versión>-windows-x64-setup.exe` (instalador NSIS, por usuario, sin permisos de administrador).
+
+Verificá el archivo con `SHA256SUMS` (`Get-FileHash <archivo>` en PowerShell). Los instaladores no están firmados, así que SmartScreen puede avisar: "Más información" y "Ejecutar de todas formas". Necesita WebView2 (ya viene en Windows 10/11; si falta, el instalador lo descarga).
+
+Atajo `Ctrl+Alt+S`; el ícono queda en la bandeja (si no lo ves, está en el menú de íconos ocultos). La captura cubre el monitor donde está el cursor, también la barra de tareas, con la escala de cada monitor. La captura en Windows todavía no se probó en una máquina real.
 
 ## Compilar desde el código
 

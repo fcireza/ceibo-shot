@@ -149,7 +149,9 @@ fn open_inner(app: &AppHandle) -> Result<(FrameReady, Timings), String> {
         .map_err(|e| e.to_string())?;
     // Wayland ignores window positions; fullscreen is the only way to cover a monitor (the
     // compositor picks it), and on X11 it also keeps panels and docks below the overlay.
-    #[cfg(target_os = "linux")]
+    // On Windows a borderless topmost window can still sit under the taskbar; borderless
+    // fullscreen on the monitor the window was just moved to covers it exactly.
+    #[cfg(any(target_os = "linux", windows))]
     window.set_fullscreen(true).map_err(|e| e.to_string())?;
     window.show().map_err(|e| e.to_string())?;
     window.set_focus().map_err(|e| e.to_string())?;
@@ -185,7 +187,7 @@ pub fn close(app: &AppHandle) {
     if let Some(window) = app.get_webview_window(LABEL) {
         #[cfg(target_os = "macos")]
         let _ = window.set_simple_fullscreen(false);
-        #[cfg(target_os = "linux")]
+        #[cfg(any(target_os = "linux", windows))]
         let _ = window.set_fullscreen(false);
         let _ = window.hide();
         // The page drops the previous frame so it never flashes on the next capture.

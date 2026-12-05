@@ -252,6 +252,10 @@ pub fn open_save_folder(app: &AppHandle) -> Result<(), String> {
     let opener = "open";
     #[cfg(windows)]
     let opener = "explorer";
+    // Explorer reads a path with `/` separators as something else and opens Documents; rebuild
+    // it with the native separator.
+    #[cfg(windows)]
+    let folder: PathBuf = folder.components().collect();
     #[cfg(all(not(target_os = "macos"), not(windows)))]
     let opener = "xdg-open";
     std::process::Command::new(opener)

@@ -51,7 +51,14 @@ X11 captures directly. **Wayland is experimental:** it uses the xdg-desktop-port
 
 ### Windows (experimental)
 
-Download `CeiboShot-<version>-windows-x64.msi` (or the `-setup.exe` installer). Windows capture has not been tried on a real machine yet.
+Download one of the two installers from [Releases](https://github.com/fcireza/ceibo-shot/releases) and run it:
+
+- `CeiboShot-<version>-windows-x64.msi` (MSI installer), or
+- `CeiboShot-<version>-windows-x64-setup.exe` (NSIS installer, per user, no administrator rights).
+
+Verify the file against `SHA256SUMS` (`Get-FileHash <file>` in PowerShell). The installers are not signed, so SmartScreen may warn: "More info", then "Run anyway". It needs WebView2 (already part of Windows 10/11; the installer downloads it if missing).
+
+Shortcut `Ctrl+Alt+S`; the icon lives in the tray (if you cannot see it, look in the hidden-icons menu). The capture covers the monitor under the cursor, taskbar included, at each monitor's own scale. Windows capture has not been tried on a real machine yet.
 
 ## Build from source
 

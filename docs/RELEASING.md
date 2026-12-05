@@ -24,7 +24,7 @@
 - `prepare`: takes the version from the tag, requires the tag commit to be on `main`, and fails unless Cargo and `tauri.conf.json` have the same version (`scripts/release/check-version.sh`).
 - `build-macos` (macos-15): installs the Tauri CLI in CI (`cargo install tauri-cli --version "=2.13.0" --locked`, pinned in `release.yml`), builds a universal (arm64 + x86_64) app, adds `NSScreenCaptureUsageDescription` to its `Info.plist`, signs it ad hoc and packs `CeiboShot-<v>-macos-universal.dmg` (`scripts/release/macos-dmg.sh`). Not notarized.
 - `build-linux` (ubuntu-22.04, glibc 2.35): `.deb`, `.AppImage` and a `.tar.gz` with the binary, icons and `.desktop` (`scripts/release/linux-tarball.sh`).
-- `build-windows` (windows-2025, experimental): `.msi` and NSIS `-setup.exe`.
+- `build-windows` (windows-2025, experimental): `.msi` and NSIS `-setup.exe` (`cargo tauri build --bundles msi,nsis`, retried up to 3 times because the bundler downloads WiX/NSIS; per-user NSIS install, WebView2 bootstrapper from `tauri.conf.json`). Not code-signed: SmartScreen warns.
 - `publish`: writes `SHA256SUMS` plus one `.sha256` per file, checks that every expected asset exists and the sums verify (`scripts/release/check-release-assets.sh`), and, on a tag push, creates the published GitHub Release.
 
 | Platform | Files |

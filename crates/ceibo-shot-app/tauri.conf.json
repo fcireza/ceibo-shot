@@ -33,6 +33,14 @@
       "minimumSystemVersion": "13.0",
       "signingIdentity": "-"
     },
+    "windows": {
+      "webviewInstallMode": {
+        "type": "downloadBootstrapper"
+      },
+      "nsis": {
+        "installMode": "currentUser"
+      }
+    },
     "linux": {
       "deb": {
         "depends": [

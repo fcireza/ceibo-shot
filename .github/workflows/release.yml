@@ -5,7 +5,7 @@ name: Release
 #      tauri.conf.json versions): builds every platform and PUBLISHES the GitHub Release with SHA256SUMS.
 #   2. Run it manually (Actions -> Release -> Run workflow): a DRY RUN. It builds and checks everything and
 #      keeps the files as workflow artifacts; it creates no tag and no release.
-# Windows is experimental (the Windows capture is not tried on a real machine yet).
+# Windows ships an .msi and an NSIS installer; it is experimental (the capture is not tried on a real machine yet).
 
 on:
   push:
@@ -147,7 +147,20 @@ jobs:
       - name: Tauri CLI
         run: cargo install tauri-cli --version "$TAURI_CLI_VERSION" --locked
       - name: Build the .msi and the NSIS installer
-        run: cargo tauri build --bundles msi,nsis
+        # The bundler downloads WiX and NSIS tools on first use: retry a flaky download.
+        run: |
+          set -euo pipefail
+          attempt=1
+          until cargo tauri build --bundles msi,nsis; do
+            rc=$?
+            if [ "$attempt" -ge 3 ]; then
+              echo "::error::cargo tauri build failed after 3 attempts (exit $rc)"
+              exit "$rc"
+            fi
+            echo "::warning::attempt $attempt/3 failed (exit $rc); retrying in $((attempt * 10))s"
+            sleep "$((attempt * 10))"
+            attempt=$((attempt + 1))
+          done
       - name: Name the installers
         env:
           VERSION: ${{ needs.prepare.outputs.version }}
