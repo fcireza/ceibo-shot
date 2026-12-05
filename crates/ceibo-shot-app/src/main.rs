@@ -20,6 +20,7 @@ fn main() {
             let quit = MenuItem::with_id(app, "quit", "Quit Ceibo Shot", true, None::<&str>)?;
             let menu = Menu::with_items(app, &[&quit])?;
             let builder = TrayIconBuilder::with_id("main");
+            // tauri 2.13 `icon_templated` (tray/mod.rs:272) replaces the deprecated `icon_as_template`.
             #[cfg(target_os = "macos")]
             let builder = builder.icon_templated(tray_icon()?);
             #[cfg(not(target_os = "macos"))]
@@ -52,5 +53,14 @@ fn main() {
             eprintln!("ceibo-shot: could not start: {e}");
             std::process::exit(1);
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn the_embedded_tray_icon_decodes() {
+        let icon = super::tray_icon().expect("tray icon decodes");
+        assert!(icon.width() > 0 && icon.height() > 0);
     }
 }
