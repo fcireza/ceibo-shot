@@ -22,7 +22,7 @@
 ## What the Release workflow does (`.github/workflows/release.yml`)
 
 - `prepare`: takes the version from the tag, requires the tag commit to be on `main`, and fails unless Cargo and `tauri.conf.json` have the same version (`scripts/release/check-version.sh`).
-- `build-macos` (macos-15): installs the Tauri CLI in CI (`cargo install tauri-cli --version "^2" --locked`), builds a universal (arm64 + x86_64) app, adds `NSScreenCaptureUsageDescription` to its `Info.plist`, signs it ad hoc and packs `CeiboShot-<v>-macos-universal.dmg` (`scripts/release/macos-dmg.sh`). Not notarized.
+- `build-macos` (macos-15): installs the Tauri CLI in CI (`cargo install tauri-cli --version "=2.13.0" --locked`, pinned in `release.yml`), builds a universal (arm64 + x86_64) app, adds `NSScreenCaptureUsageDescription` to its `Info.plist`, signs it ad hoc and packs `CeiboShot-<v>-macos-universal.dmg` (`scripts/release/macos-dmg.sh`). Not notarized.
 - `build-linux` (ubuntu-22.04, glibc 2.35): `.deb`, `.AppImage` and a `.tar.gz` with the binary, icons and `.desktop` (`scripts/release/linux-tarball.sh`).
 - `build-windows` (windows-2025, experimental): `.msi` and NSIS `-setup.exe`.
 - `publish`: writes `SHA256SUMS` plus one `.sha256` per file, checks that every expected asset exists and the sums verify (`scripts/release/check-release-assets.sh`), and, on a tag push, creates the published GitHub Release.
@@ -43,7 +43,7 @@ opens a PR `brew/ceibo-shot-<v>` titled `chore(brew): ceibo-shot <v>`. It never 
 file whose asset is missing from `SHA256SUMS` with a warning.
 
 - Setting needed once: Settings → Actions → General → *Allow GitHub Actions to create and approve pull requests*.
-- PRs opened with the workflow token do not start `pull_request` workflows, so the script starts CI on the brew branch with `workflow_dispatch`; its checks report on the PR commit and satisfy the `protect-main` ruleset (which has no bypass). Repo setting "Allow GitHub Actions to create and approve pull requests" must be on.
+- PRs opened with the workflow token do not start `pull_request` workflows, so the script starts CI on the brew branch with `workflow_dispatch`; its checks report on the PR commit and satisfy the `protect-main` ruleset (which has no bypass).
 - The cask and formula start with placeholder `0.0.0` and zero hashes; the first release replaces them.
 - Run the update by hand from Actions → **Update brew** → *Run workflow*.
 - Offline test of the update logic: `./scripts/release/update-brew.sh self-test`.
