@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { BINARY, captureArgv, noticeForError, noticeForExit } from "./capture.js";
+import { BINARY, acceptShortcut, captureArgv, noticeForError, noticeForExit } from "./capture.js";
 
 test("argv is the binary and --capture, never a shell string", () => {
   assert.deepEqual(captureArgv(), ["ceibo-shot", "--capture"]);
@@ -29,8 +29,22 @@ test("a spawn error without a message still has a body", () => {
 });
 
 test("exit 0 shows no notice; a failing exit does", () => {
-  assert.equal(noticeForExit(0), null);
-  const n = noticeForExit(2);
+  assert.equal(noticeForExit({ exited: true, status: 0 }), null);
+  const n = noticeForExit({ exited: true, status: 2 });
   assert.equal(n.title, "Ceibo Shot");
   assert.match(n.body, /2/);
+});
+
+test("a process ended by a signal (logout, the app quitting) shows no notice", () => {
+  assert.equal(noticeForExit({ exited: false, status: 15 }), null);
+  assert.equal(noticeForExit({ exited: true, status: 0 }), null);
+  assert.match(noticeForExit({ exited: true, status: 2 }).body, /status 2/);
+});
+
+test("a shortcut needs a key and at least one modifier", () => {
+  // Values as Gtk.accelerator_parse returns them: [ok, key, mods].
+  assert.equal(acceptShortcut([true, 115, 12]), true); // <Control><Alt>s
+  assert.equal(acceptShortcut([true, 115, 0]), false); // bare "s" would grab the key everywhere
+  assert.equal(acceptShortcut([true, 0, 12]), false); // modifiers only
+  assert.equal(acceptShortcut([false, 0, 0]), false); // not an accelerator
 });

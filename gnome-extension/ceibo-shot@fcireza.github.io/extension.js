@@ -29,7 +29,7 @@ const CeiboButton = GObject.registerClass(
       this.menu.addAction("Settings", () => extension.openPreferences());
     }
 
-    // Primary click captures; secondary click (or the keyboard) opens the menu.
+    // Primary click captures; any other button opens the menu (the menu handles the keyboard).
     vfunc_event(event) {
       if (event.type() === Clutter.EventType.BUTTON_PRESS) {
         if (event.get_button() === Clutter.BUTTON_PRIMARY) {
@@ -97,7 +97,8 @@ export default class CeiboShotExtension extends Extension {
       } catch (_e) {
         return; // cancelled by disable(); the app keeps running on its own
       }
-      const notice = noticeForExit(p.get_if_exited() ? p.get_exit_status() : -1);
+      const exited = p.get_if_exited();
+      const notice = noticeForExit({ exited, status: exited ? p.get_exit_status() : 0 });
       if (notice) this._notify(notice);
     });
   }

@@ -8,7 +8,8 @@ export function captureArgv(binary = BINARY) {
   return [binary, "--capture"];
 }
 
-/** Notice for a failure to start the process; `notFound` is G_IO_ERROR_NOT_FOUND. */
+/** Notice for a failure to start the process; `notFound`: the executable does not exist
+ * (GLib.SpawnError.NOENT, or Gio.IOErrorEnum.NOT_FOUND on some GLib versions). */
 export function noticeForError({ notFound, message } = {}) {
   if (notFound) {
     return {
@@ -19,8 +20,15 @@ export function noticeForError({ notFound, message } = {}) {
   return { title: TITLE, body: `Could not start Ceibo Shot: ${message || "unknown error"}` };
 }
 
-/** Notice for a finished process; null when it succeeded. */
-export function noticeForExit(status) {
-  if (status === 0) return null;
+/** Notice for a finished process; null when it succeeded or was ended by a signal (logout,
+ * or the app itself quitting when this launch became the running instance). */
+export function noticeForExit({ exited, status }) {
+  if (!exited || status === 0) return null;
   return { title: TITLE, body: `Ceibo Shot exited with status ${status}.` };
+}
+
+/** Whether a parsed accelerator ([ok, key, mods] from Gtk.accelerator_parse) may become the
+ * global shortcut: a bare key without modifiers would be grabbed everywhere. */
+export function acceptShortcut([ok, key, mods]) {
+  return Boolean(ok) && key !== 0 && mods !== 0;
 }
