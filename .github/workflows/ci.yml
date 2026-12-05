@@ -44,7 +44,7 @@ jobs:
               attempt=$((attempt + 1))
             done
           }
-          PKGS="libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libxdo-dev libssl-dev patchelf libxcb1-dev libxrandr-dev libdbus-1-dev libpipewire-0.3-dev libwayland-dev libegl-dev libgbm-dev clang"
+          PKGS="libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libxdo-dev libssl-dev patchelf libxcb1-dev libxrandr-dev libdbus-1-dev libpipewire-0.3-dev libwayland-dev libegl-dev libgbm-dev clang libglib2.0-bin"
           retry timeout -k 10 300 sudo apt-get update
           retry timeout -k 10 300 sudo apt-get install -y --no-install-recommends --download-only $PKGS
           sudo apt-get install -y --no-install-recommends $PKGS
@@ -52,6 +52,12 @@ jobs:
         run: rustup toolchain install stable --profile minimal --component rustfmt --component clippy
       - name: UI logic tests
         run: node --test crates/ceibo-shot-app/ui/logic.test.js crates/ceibo-shot-app/ui/annotate.test.js crates/ceibo-shot-app/ui/settings-logic.test.js
+      - name: GNOME extension (tests, schema)
+        if: runner.os == 'Linux'
+        run: |
+          set -euo pipefail
+          node --test gnome-extension/
+          glib-compile-schemas --strict --dry-run gnome-extension/ceibo-shot@fcireza.github.io/schemas
       - name: Format
         run: cargo fmt --all --check
       - name: Clippy

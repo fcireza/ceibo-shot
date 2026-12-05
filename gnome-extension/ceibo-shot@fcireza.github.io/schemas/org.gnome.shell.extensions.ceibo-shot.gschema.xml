@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<schemalist>
+  <schema id="org.gnome.shell.extensions.ceibo-shot" path="/org/gnome/shell/extensions/ceibo-shot/">
+    <key name="capture-shortcut" type="as">
+      <default><![CDATA[['<Control><Alt>s']]]></default>
+      <summary>Capture shortcut</summary>
+      <description>Global shortcut that opens the Ceibo Shot capture overlay. An empty list disables it.</description>
+    </key>
+  </schema>
+</schemalist>
