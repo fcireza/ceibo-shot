@@ -3,6 +3,9 @@
 
 pub mod bmp;
 pub mod monitor;
+pub mod output;
+pub mod settings;
+pub mod shortcut;
 
 /// Product name shown to people.
 pub const PRODUCT_NAME: &str = "Ceibo Shot";
