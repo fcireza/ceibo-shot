@@ -1,6 +1,7 @@
 //! The capture overlay: one borderless, always-on-top window, created hidden at startup so the
 //! webview is warm, then moved over the monitor under the cursor and shown on each capture.
 
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
 
 use serde::Serialize;
@@ -61,12 +62,24 @@ fn target_monitor(app: &AppHandle) -> Result<tauri::Monitor, String> {
 /// Needs the screen-recording permission (macOS); without it, asks for it and fails.
 /// An overlay that is already open is left alone: a second trigger must not tear it down.
 pub fn open(app: &AppHandle) -> Result<(), String> {
-    if is_open(app) {
+    // A double tap or key bounce: only one capture runs at a time, and an open overlay is kept.
+    if OPENING
+        .compare_exchange(false, true, Ordering::AcqRel, Ordering::Acquire)
+        .is_err()
+    {
         return Ok(());
     }
-    crate::permission::ensure()?;
-    open_unchecked(app).map(|_| ())
+    let result = if is_open(app) {
+        Ok(())
+    } else {
+        crate::permission::ensure().and_then(|()| open_unchecked(app).map(|_| ()))
+    };
+    OPENING.store(false, Ordering::Release);
+    result
 }
+
+/// Set while a capture is being opened (the window turns visible only at the end).
+static OPENING: AtomicBool = AtomicBool::new(false);
 
 fn is_open(app: &AppHandle) -> bool {
     app.get_webview_window(LABEL)

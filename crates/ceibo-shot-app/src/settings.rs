@@ -192,8 +192,13 @@ pub fn set_settings(app: AppHandle, settings: Settings) -> Result<View, Validati
     }
     let old = current(&app);
 
-    // Re-register first: a shortcut that cannot be taken must not be saved.
-    if new.shortcut != old.shortcut || crate::shortcut::error(&app).is_some() {
+    // A shortcut that stays unavailable (taken by another app, refused by the compositor) must
+    // not block saving the other fields: retry it quietly; the tray keeps showing why.
+    if new.shortcut == old.shortcut && crate::shortcut::error(&app).is_some() {
+        let _ = crate::shortcut::register(&app, &new);
+    }
+    // A changed shortcut is registered first: one that cannot be taken must not be saved.
+    if new.shortcut != old.shortcut {
         if let Err(why) = crate::shortcut::register(&app, &new) {
             let _ = crate::shortcut::register(&app, &old);
             let _ = crate::tray::refresh(&app);
