@@ -1,8 +1,10 @@
 // Release builds on Windows have no console window.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod capture;
 mod frame;
 mod overlay;
+mod permission;
 mod spike;
 
 use tauri::menu::{Menu, MenuItem};
@@ -34,6 +36,7 @@ fn overlay_close(app: AppHandle) {
 fn main() {
     let result = tauri::Builder::default()
         .manage(frame::Frames::default())
+        .manage(capture::Capture::default())
         .manage(spike::Painted::default())
         .register_uri_scheme_protocol(frame::SCHEME, |ctx, request| {
             frame::respond(&ctx.app_handle().state::<frame::Frames>(), &request)
@@ -41,7 +44,9 @@ fn main() {
         .invoke_handler(tauri::generate_handler![overlay_painted, overlay_close])
         .setup(|app| {
             let quit = MenuItem::with_id(app, "quit", "Quit Ceibo Shot", true, None::<&str>)?;
-            let menu = Menu::with_items(app, &[&quit])?;
+            // Until the global shortcut lands (T9), the tray starts a capture.
+            let capture = MenuItem::with_id(app, "capture", "Capture screen", true, None::<&str>)?;
+            let menu = Menu::with_items(app, &[&capture, &quit])?;
             let builder = TrayIconBuilder::with_id("main");
             // tauri 2.13 `icon_templated` (tray/mod.rs:272) replaces the deprecated `icon_as_template`.
             #[cfg(target_os = "macos")]
@@ -51,10 +56,14 @@ fn main() {
             builder
                 .tooltip(ceibo_shot_core::PRODUCT_NAME)
                 .menu(&menu)
-                .on_menu_event(|app, event| {
-                    if event.id() == "quit" {
-                        app.exit(0);
+                .on_menu_event(|app, event| match event.id().as_ref() {
+                    "quit" => app.exit(0),
+                    "capture" => {
+                        if let Err(e) = overlay::open(app) {
+                            eprintln!("ceibo-shot: {e}");
+                        }
                     }
+                    _ => {}
                 })
                 .build(app)?;
             #[cfg(target_os = "macos")]

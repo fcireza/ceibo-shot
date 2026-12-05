@@ -1,5 +1,6 @@
 //! T4 latency spike: `CEIBO_SHOT_SPIKE=<runs>` opens the overlay that many times and prints
 //! the time from the trigger to the first painted frame, then exits. Not part of normal use.
+//! It skips the screen-recording permission check: it measures latency, not content.
 
 use std::sync::mpsc::{self, Receiver, Sender};
 use std::sync::Mutex;
@@ -61,7 +62,7 @@ fn measure(app: &AppHandle, runs: usize) -> Result<(), String> {
     let mut totals = Vec::with_capacity(runs);
     for run in 1..=runs {
         let start = Instant::now();
-        let (ready, t) = crate::overlay::open(app)?;
+        let (ready, t) = crate::overlay::open_unchecked(app)?;
         loop {
             let id = rx
                 .recv_timeout(Duration::from_secs(5))

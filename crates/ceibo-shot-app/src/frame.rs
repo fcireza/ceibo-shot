@@ -58,6 +58,8 @@ pub fn respond(frames: &Frames, request: &Request<Vec<u8>>) -> Response<Vec<u8>>
             .status(StatusCode::OK)
             .header("Content-Type", "image/bmp")
             .header("Cache-Control", "no-store")
+            // Tauri 2.13 takes the body as `Into<Cow<'static, [u8]>>`: an `Arc` cannot be shared
+            // into it, so one copy per request is the cheapest option (one request per capture).
             .body(frame.bmp.clone()),
         _ => Response::builder()
             .status(StatusCode::NOT_FOUND)

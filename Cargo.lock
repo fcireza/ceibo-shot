@@ -369,6 +369,7 @@ name = "ceibo-shot-app"
 version = "0.1.0"
 dependencies = [
  "ceibo-shot-core",
+ "objc2-core-graphics",
  "serde",
  "tauri",
  "tauri-build",

@@ -9,6 +9,7 @@ use tauri::{
     WebviewWindowBuilder,
 };
 
+use crate::capture::Capture;
 use crate::frame::{Frame, Frames};
 
 pub const LABEL: &str = "overlay";
@@ -57,31 +58,40 @@ fn target_monitor(app: &AppHandle) -> Result<tauri::Monitor, String> {
 }
 
 /// Captures the monitor under the cursor, stores the frame and shows the overlay over it.
+/// Needs the screen-recording permission (macOS); without it, asks for it and fails.
 pub fn open(app: &AppHandle) -> Result<(FrameReady, Timings), String> {
+    crate::permission::ensure()?;
+    open_unchecked(app)
+}
+
+/// [`open`] without the permission check (the latency spike measures timing, not content).
+/// On any failure the overlay is closed again, so it never stays up on a half-built state.
+pub fn open_unchecked(app: &AppHandle) -> Result<(FrameReady, Timings), String> {
+    let result = open_inner(app);
+    if result.is_err() {
+        close(app);
+    }
+    result
+}
+
+fn open_inner(app: &AppHandle) -> Result<(FrameReady, Timings), String> {
     let window = app
         .get_webview_window(LABEL)
         .ok_or("the overlay window is missing")?;
+    // The window, the capture and the frame all follow this one monitor.
     let monitor = target_monitor(app)?;
     let pos = monitor.position();
+    let size = monitor.size();
     let target = ceibo_shot_core::monitor::Target {
         x: pos.x,
         y: pos.y,
+        width: size.width,
+        height: size.height,
         scale: monitor.scale_factor(),
     };
 
     let t0 = Instant::now();
-    let sources = xcap::Monitor::all().map_err(|e| format!("cannot list monitors: {e}"))?;
-    let origins: Vec<(i32, i32)> = sources
-        .iter()
-        .map(|m| (m.x().unwrap_or(i32::MIN), m.y().unwrap_or(i32::MIN)))
-        .collect();
-    let source = ceibo_shot_core::monitor::pick(target, &origins)
-        .and_then(|i| sources.get(i))
-        .or_else(|| sources.first())
-        .ok_or("no monitor to capture")?;
-    let image = source
-        .capture_image()
-        .map_err(|e| format!("cannot capture the screen: {e}"))?;
+    let image = app.state::<Capture>().0.capture(target)?;
     let capture = t0.elapsed();
 
     let t1 = Instant::now();
@@ -96,7 +106,7 @@ pub fn open(app: &AppHandle) -> Result<(FrameReady, Timings), String> {
     let encode = t1.elapsed();
 
     let t2 = Instant::now();
-    let size = monitor.size();
+    // Cover exactly the target monitor (position and size in its physical pixels).
     window
         .set_position(PhysicalPosition::new(pos.x, pos.y))
         .map_err(|e| e.to_string())?;
@@ -130,6 +140,8 @@ pub fn close(app: &AppHandle) {
         #[cfg(target_os = "macos")]
         let _ = window.set_simple_fullscreen(false);
         let _ = window.hide();
+        // The page drops the previous frame so it never flashes on the next capture.
+        let _ = app.emit_to(LABEL, "overlay-closed", ());
     }
     app.state::<Frames>().clear();
 }
