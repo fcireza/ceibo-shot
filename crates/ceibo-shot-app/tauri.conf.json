@@ -14,13 +14,33 @@
     }
   },
   "bundle": {
-    "active": false,
+    "active": true,
+    "targets": "all",
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",
       "icons/128x128@2x.png",
       "icons/icon.png",
       "icons/icon.ico"
-    ]
+    ],
+    "category": "Utility",
+    "publisher": "Federico Cireza",
+    "copyright": "Copyright (c) 2026 Federico Cireza",
+    "license": "MIT",
+    "shortDescription": "One-shortcut screenshots: select, annotate, copy or save",
+    "longDescription": "Ceibo Shot lives in the menu bar or tray. Press the shortcut, drag an area, annotate it and copy it to the clipboard or save it. No accounts, no cloud, no links.",
+    "macOS": {
+      "minimumSystemVersion": "13.0",
+      "signingIdentity": "-"
+    },
+    "linux": {
+      "deb": {
+        "depends": [
+          "libwebkit2gtk-4.1-0",
+          "libgtk-3-0",
+          "libayatana-appindicator3-1"
+        ]
+      }
+    }
   }
 }

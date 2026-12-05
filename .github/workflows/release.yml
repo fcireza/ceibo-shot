@@ -1,0 +1,207 @@
+name: Release
+
+# Two ways to run it:
+#   1. Push an annotated tag vX.Y.Z (the tag commit must be on main and X.Y.Z must match the Cargo and
+#      tauri.conf.json versions): builds every platform and PUBLISHES the GitHub Release with SHA256SUMS.
+#   2. Run it manually (Actions -> Release -> Run workflow): a DRY RUN. It builds and checks everything and
+#      keeps the files as workflow artifacts; it creates no tag and no release.
+# Windows is experimental (the Windows capture is not tried on a real machine yet).
+
+on:
+  push:
+    tags: ["v[0-9]+.[0-9]+.[0-9]+"]
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: release-${{ github.workflow }}
+  cancel-in-progress: false
+
+env:
+  TAURI_CLI_VERSION: "^2"
+
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      tag: ${{ steps.v.outputs.tag }}
+      version: ${{ steps.v.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - id: v
+        name: Derive the version and check it against Cargo.toml and tauri.conf.json
+        env:
+          EVENT: ${{ github.event_name }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          if [ "$EVENT" = "push" ]; then
+            version="${REF_NAME#v}"
+            git fetch --no-tags origin main
+            git merge-base --is-ancestor HEAD origin/main || { echo "::error::tag $REF_NAME is not on main"; exit 1; }
+          else
+            version="$(sed -n -E 's/^version = "([^"]+)"$/\1/p' Cargo.toml | head -n 1)"
+          fi
+          ./scripts/release/check-version.sh "$version"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "tag=v$version" >> "$GITHUB_OUTPUT"
+
+  build-macos:
+    needs: prepare
+    runs-on: macos-15
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Toolchain (both macOS targets)
+        run: rustup toolchain install stable --profile minimal --target aarch64-apple-darwin --target x86_64-apple-darwin
+      - name: Tauri CLI
+        run: cargo install tauri-cli --version "$TAURI_CLI_VERSION" --locked
+      - name: Build the universal app
+        run: cargo tauri build --target universal-apple-darwin --bundles app
+      - name: Info.plist, ad-hoc signature and dmg
+        env:
+          VERSION: ${{ needs.prepare.outputs.version }}
+        run: ./scripts/release/macos-dmg.sh "$VERSION" dist
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dist-macos
+          path: dist/*
+          if-no-files-found: error
+
+  build-linux:
+    needs: prepare
+    # Older glibc baseline (22.04 = glibc 2.35) so the binary runs on current mainstream distros.
+    runs-on: ubuntu-22.04
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Linux system libraries (Tauri, capture)
+        run: |
+          set -euo pipefail
+          retry() {
+            local attempt=1 max=3 rc
+            until "$@"; do
+              rc=$?
+              if [ "$attempt" -ge "$max" ]; then
+                echo "::error::failed after $max attempts (exit $rc): $*"
+                return "$rc"
+              fi
+              echo "::warning::attempt $attempt/$max failed (exit $rc): $*; retrying in $((attempt * 10))s"
+              sleep "$((attempt * 10))"
+              attempt=$((attempt + 1))
+            done
+          }
+          PKGS="libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libxdo-dev libssl-dev patchelf libxcb1-dev libxrandr-dev libdbus-1-dev libpipewire-0.3-dev libwayland-dev libegl-dev libgbm-dev clang file"
+          retry timeout -k 10 300 sudo apt-get update
+          retry timeout -k 10 300 sudo apt-get install -y --no-install-recommends --download-only $PKGS
+          sudo apt-get install -y --no-install-recommends $PKGS
+      - name: Toolchain
+        run: rustup toolchain install stable --profile minimal
+      - name: Tauri CLI
+        run: cargo install tauri-cli --version "$TAURI_CLI_VERSION" --locked
+      - name: Build the .deb and the .AppImage
+        env:
+          # The AppImage tools are AppImages themselves: run them extracted, runners have no FUSE.
+          APPIMAGE_EXTRACT_AND_RUN: "1"
+        run: cargo tauri build --bundles deb,appimage
+      - name: Package (tar.gz, renamed deb and AppImage)
+        env:
+          VERSION: ${{ needs.prepare.outputs.version }}
+        run: ./scripts/release/linux-tarball.sh "$VERSION" dist
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dist-linux
+          path: dist/*
+          if-no-files-found: error
+
+  build-windows:
+    needs: prepare
+    runs-on: windows-2025
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Toolchain
+        run: rustup toolchain install stable --profile minimal
+      - name: Tauri CLI
+        run: cargo install tauri-cli --version "$TAURI_CLI_VERSION" --locked
+      - name: Build the .msi and the NSIS installer
+        run: cargo tauri build --bundles msi,nsis
+      - name: Name the installers
+        env:
+          VERSION: ${{ needs.prepare.outputs.version }}
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          msi="$(find target/release/bundle/msi -maxdepth 1 -name '*.msi' | head -n 1)"
+          exe="$(find target/release/bundle/nsis -maxdepth 1 -name '*-setup.exe' | head -n 1)"
+          [ -n "$msi" ] && [ -n "$exe" ] || { echo "::error::missing .msi or NSIS installer"; exit 1; }
+          cp "$msi" "dist/CeiboShot-$VERSION-windows-x64.msi"
+          cp "$exe" "dist/CeiboShot-$VERSION-windows-x64-setup.exe"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dist-windows
+          path: dist/*
+          if-no-files-found: error
+
+  publish:
+    needs: [prepare, build-macos, build-linux, build-windows]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      # Checkout first: it empties a workspace that has no .git, which would delete downloaded assets.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: scripts/release
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: dist-*
+          merge-multiple: true
+          path: dist
+      - name: Checksums (one .sha256 per asset and SHA256SUMS)
+        run: ./scripts/release/release-checksums.sh dist
+      - name: Release gate (expected assets present, checksums verify)
+        env:
+          VERSION: ${{ needs.prepare.outputs.version }}
+        run: ./scripts/release/check-release-assets.sh dist "$VERSION"
+      - name: Dry run (manual runs), keep the files as an artifact, no release
+        if: ${{ github.event_name != 'push' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-dry-run
+          path: dist/*
+          if-no-files-found: error
+      - name: Create the release (tag pushes only)
+        if: ${{ github.event_name == 'push' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ needs.prepare.outputs.tag }}
+        run: |
+          set -euo pipefail
+          notes="Install guide: https://github.com/${GH_REPO}#readme. macOS builds are ad-hoc signed, not notarized. Linux Wayland and Windows are experimental."
+          gh release create "$TAG" dist/* --verify-tag --generate-notes --notes "$notes" --title "$TAG" --latest
