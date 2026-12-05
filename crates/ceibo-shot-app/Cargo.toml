@@ -14,7 +14,9 @@ tauri-build = { version = "2", features = [] }
 
 [dependencies]
 ceibo-shot-core = { path = "../ceibo-shot-core" }
+serde = { version = "1.0.229", features = ["derive"] }
 tauri = { version = "2", features = ["tray-icon", "image-png"] }
+xcap = "0.9"
 
 [lints]
 workspace = true

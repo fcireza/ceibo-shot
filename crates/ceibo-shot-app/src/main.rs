@@ -1,8 +1,13 @@
 // Release builds on Windows have no console window.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod frame;
+mod overlay;
+mod spike;
+
 use tauri::menu::{Menu, MenuItem};
 use tauri::tray::TrayIconBuilder;
+use tauri::{AppHandle, Manager};
 
 /// The menu-bar mark (a gray template image macOS tints) or the colored tray mark elsewhere.
 /// The bytes are embedded, so a bad file fails the start instead of leaving no icon.
@@ -14,8 +19,26 @@ fn tray_icon() -> tauri::Result<tauri::image::Image<'static>> {
     tauri::image::Image::from_bytes(bytes)
 }
 
+/// The overlay painted frame `id` (it reports it after the image is on screen).
+#[tauri::command]
+fn overlay_painted(app: AppHandle, id: u64) {
+    app.state::<spike::Painted>().notify(id);
+}
+
+/// Esc or a finished capture: hide the overlay.
+#[tauri::command]
+fn overlay_close(app: AppHandle) {
+    overlay::close(&app);
+}
+
 fn main() {
     let result = tauri::Builder::default()
+        .manage(frame::Frames::default())
+        .manage(spike::Painted::default())
+        .register_uri_scheme_protocol(frame::SCHEME, |ctx, request| {
+            frame::respond(&ctx.app_handle().state::<frame::Frames>(), &request)
+        })
+        .invoke_handler(tauri::generate_handler![overlay_painted, overlay_close])
         .setup(|app| {
             let quit = MenuItem::with_id(app, "quit", "Quit Ceibo Shot", true, None::<&str>)?;
             let menu = Menu::with_items(app, &[&quit])?;
@@ -36,6 +59,10 @@ fn main() {
                 .build(app)?;
             #[cfg(target_os = "macos")]
             app.set_activation_policy(tauri::ActivationPolicy::Accessory);
+            overlay::create(app.handle())?;
+            if let Some(runs) = spike::requested_runs() {
+                spike::start(app.handle().clone(), runs);
+            }
             Ok(())
         })
         .build(tauri::generate_context!());

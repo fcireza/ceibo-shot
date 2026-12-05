@@ -18,8 +18,8 @@ Lightshot-style capture: a global shortcut freezes the screen, you drag an area,
 ## Tasks
 - [x] T1 (S5,S6) Brand: mark, app icon, menu-bar/tray icons, banner and `brand/gen_assets.py` (commit: b8e2636)
 - [x] T2 (S6) Design: `design/ceibo-shot/` with the overlay, logo and palette, Settings and tray menu (commit: 8bf35d3)
-- [x] T3 (S2,S4,S11) Scaffold: Cargo workspace (`ceibo-shot-core`, `ceibo-shot-app`), Tauri 2, `AGENTS.md`, CI (build, clippy `-D warnings`, tests), policy tests for `unsafe` (commit: 81604b1, follow-up fixes in the next commit)
-- [ ] T4 (S7) Spike: macOS overlay latency. Frozen full-screen capture shown in a borderless webview; record the time from shortcut to first painted frame; decide Tauri overlay vs. a native macOS overlay if over 150 ms
+- [x] T3 (S2,S4,S11) Scaffold: Cargo workspace (`ceibo-shot-core`, `ceibo-shot-app`), Tauri 2, `AGENTS.md`, CI (build, clippy `-D warnings`, tests), policy tests for `unsafe` (commits: 81604b1, 097bd3e, a6f8242; native review approved both slices; first CI run failed on `node --test <dir>`, fixed in T4)
+- [x] T4 (S7) Spike: macOS overlay latency. Frozen full-screen capture shown in a borderless webview; record the time from shortcut to first painted frame; decide Tauri overlay vs. a native macOS overlay if over 150 ms. Result (L10): Tauri overlay kept (commit: see L10)
 - [ ] T5 (S1,S7) `Capturer` trait and the macOS capture (ScreenCaptureKit), multi-monitor and HiDPI, screen-recording permission flow
 - [ ] T6 (S7,S8) Selection: drag, move, eight resize handles, size badge, Esc
 - [ ] T7 (S8) Annotation canvas and tools, color palette, undo
@@ -42,3 +42,4 @@ Lightshot-style capture: a global shortcut freezes the screen, you drag an area,
 - L7: "guarda y seguimos en otra sesion" (session closed after T1-T2; next: T3 scaffold)
 - L8: "retome ceibo-shot-mvp" then "quiero que hagas todo de forma automatica hasta tener le mvp. solicita ya los permisos necesarios" (work continues on branch `feat/mvp`)
 - L9: Permissions answered on 2026-12-04: read `../ceibo-cap` this session: yes. GitHub: "Privado: crear y pushear la rama" (private `fcireza/ceibo-shot`, push `feat/mvp`). Release: "Sí, publicar v0.1.0 cuando esté verde". Global tools: "No, solo lo que ya hay" (no `cargo install tauri-cli` locally; bundling runs in CI). unsafe: "Solo crates seguros, sin unsafe propio" (`unsafe_code = forbid` everywhere, no exceptions; capture through safe crates). Open point for T14: a public Homebrew install from a private repo needs a token, so it needs a decision before T14.
+- L10: T4 spike on this Mac (release build, 2940x1912 frame, `CEIBO_SHOT_SPIKE=10`): min 89.8 ms, median 112.2 ms, max 194.6 ms (the first, cold run) from trigger to first painted frame; capture 21-84 ms (xcap, CGWindowListCreateImage), BMP encode 5-11 ms, webview 47-118 ms. Decision: keep the pre-warmed Tauri overlay (S7 budget met at the median; a cold first run exceeds it). The harness terminal has no Screen Recording permission: `screencapture` fails and xcap returns only wallpaper and menu bar, so the real-content check and the overlay coverage check wait for the user to grant it.

@@ -1,6 +1,9 @@
 //! Platform-independent logic of Ceibo Shot: geometry, annotations and output naming.
 //! No OS calls live here; the app crate owns capture, windows and the clipboard.
 
+pub mod bmp;
+pub mod monitor;
+
 /// Product name shown to people.
 pub const PRODUCT_NAME: &str = "Ceibo Shot";
 

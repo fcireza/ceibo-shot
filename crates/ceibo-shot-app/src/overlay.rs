@@ -1,0 +1,135 @@
+//! The capture overlay: one borderless, always-on-top window, created hidden at startup so the
+//! webview is warm, then moved over the monitor under the cursor and shown on each capture.
+
+use std::time::{Duration, Instant};
+
+use serde::Serialize;
+use tauri::{
+    AppHandle, Emitter, Manager, PhysicalPosition, PhysicalSize, WebviewUrl, WebviewWindow,
+    WebviewWindowBuilder,
+};
+
+use crate::frame::{Frame, Frames};
+
+pub const LABEL: &str = "overlay";
+
+/// What the overlay needs to show a frame.
+#[derive(Clone, Serialize)]
+pub struct FrameReady {
+    pub id: u64,
+    pub width: u32,
+    pub height: u32,
+}
+
+/// Time spent in each step of one capture, for the latency spike (T4).
+#[derive(Debug, Clone, Copy)]
+pub struct Timings {
+    pub capture: Duration,
+    pub encode: Duration,
+    pub show: Duration,
+}
+
+pub fn create(app: &AppHandle) -> tauri::Result<WebviewWindow> {
+    WebviewWindowBuilder::new(app, LABEL, WebviewUrl::App("overlay.html".into()))
+        .title("Ceibo Shot")
+        .visible(false)
+        .decorations(false)
+        .resizable(false)
+        .always_on_top(true)
+        .skip_taskbar(true)
+        .shadow(false)
+        .accept_first_mouse(true)
+        .visible_on_all_workspaces(true)
+        .build()
+}
+
+/// The window-system monitor under the cursor, or the primary one.
+fn target_monitor(app: &AppHandle) -> Result<tauri::Monitor, String> {
+    let cursor = app.cursor_position().ok();
+    if let Some(c) = cursor {
+        if let Ok(Some(m)) = app.monitor_from_point(c.x, c.y) {
+            return Ok(m);
+        }
+    }
+    app.primary_monitor()
+        .map_err(|e| e.to_string())?
+        .ok_or_else(|| "no monitor found".to_string())
+}
+
+/// Captures the monitor under the cursor, stores the frame and shows the overlay over it.
+pub fn open(app: &AppHandle) -> Result<(FrameReady, Timings), String> {
+    let window = app
+        .get_webview_window(LABEL)
+        .ok_or("the overlay window is missing")?;
+    let monitor = target_monitor(app)?;
+    let pos = monitor.position();
+    let target = ceibo_shot_core::monitor::Target {
+        x: pos.x,
+        y: pos.y,
+        scale: monitor.scale_factor(),
+    };
+
+    let t0 = Instant::now();
+    let sources = xcap::Monitor::all().map_err(|e| format!("cannot list monitors: {e}"))?;
+    let origins: Vec<(i32, i32)> = sources
+        .iter()
+        .map(|m| (m.x().unwrap_or(i32::MIN), m.y().unwrap_or(i32::MIN)))
+        .collect();
+    let source = ceibo_shot_core::monitor::pick(target, &origins)
+        .and_then(|i| sources.get(i))
+        .or_else(|| sources.first())
+        .ok_or("no monitor to capture")?;
+    let image = source
+        .capture_image()
+        .map_err(|e| format!("cannot capture the screen: {e}"))?;
+    let capture = t0.elapsed();
+
+    let t1 = Instant::now();
+    let bmp = ceibo_shot_core::bmp::rgba_to_bmp(image.width(), image.height(), image.as_raw())
+        .ok_or("the captured frame has an invalid size")?;
+    let frames = app.state::<Frames>();
+    let id = frames.next_id();
+    let frame = Frame { id, image, bmp };
+    // The overlay sizes itself from the stored pixels, which the final crop also uses.
+    let (width, height) = frame.image.dimensions();
+    frames.set(frame);
+    let encode = t1.elapsed();
+
+    let t2 = Instant::now();
+    let size = monitor.size();
+    window
+        .set_position(PhysicalPosition::new(pos.x, pos.y))
+        .map_err(|e| e.to_string())?;
+    window
+        .set_size(PhysicalSize::new(size.width, size.height))
+        .map_err(|e| e.to_string())?;
+    #[cfg(target_os = "macos")]
+    window
+        .set_simple_fullscreen(true)
+        .map_err(|e| e.to_string())?;
+    window.show().map_err(|e| e.to_string())?;
+    window.set_focus().map_err(|e| e.to_string())?;
+    let ready = FrameReady { id, width, height };
+    app.emit_to(LABEL, "frame", ready.clone())
+        .map_err(|e| e.to_string())?;
+    let show = t2.elapsed();
+
+    Ok((
+        ready,
+        Timings {
+            capture,
+            encode,
+            show,
+        },
+    ))
+}
+
+/// Hides the overlay and drops the frame.
+pub fn close(app: &AppHandle) {
+    if let Some(window) = app.get_webview_window(LABEL) {
+        #[cfg(target_os = "macos")]
+        let _ = window.set_simple_fullscreen(false);
+        let _ = window.hide();
+    }
+    app.state::<Frames>().clear();
+}

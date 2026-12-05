@@ -51,7 +51,7 @@ jobs:
       - name: Toolchain
         run: rustup toolchain install stable --profile minimal --component rustfmt --component clippy
       - name: UI logic tests
-        run: node --test crates/ceibo-shot-app/ui/
+        run: node --test crates/ceibo-shot-app/ui/logic.test.js
       - name: Format
         run: cargo fmt --all --check
       - name: Clippy
