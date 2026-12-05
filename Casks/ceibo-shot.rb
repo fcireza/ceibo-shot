@@ -12,15 +12,15 @@ cask "ceibo-shot" do
     strategy :github_latest
   end
 
-  depends_on macos: ">= :ventura"
+  depends_on macos: :ventura
 
   app "Ceibo Shot.app"
 
   # The app is signed ad hoc, not notarized: without this macOS asks to confirm the first launch.
-  postflight do
-    system_command "/usr/bin/xattr",
-                   args:         ["-dr", "com.apple.quarantine", "#{appdir}/Ceibo Shot.app"],
-                   must_succeed: false
+  postflight_steps do
+    run "/usr/bin/xattr",
+        args:         ["-dr", "com.apple.quarantine", "{{appdir}}/Ceibo Shot.app"],
+        must_succeed: false
   end
 
   zap trash: [
