@@ -20,7 +20,7 @@ Lightshot-style capture: a global shortcut freezes the screen, you drag an area,
 - [x] T2 (S6) Design: `design/ceibo-shot/` with the overlay, logo and palette, Settings and tray menu (commit: 8bf35d3)
 - [x] T3 (S2,S4,S11) Scaffold: Cargo workspace (`ceibo-shot-core`, `ceibo-shot-app`), Tauri 2, `AGENTS.md`, CI (build, clippy `-D warnings`, tests), policy tests for `unsafe` (commits: 81604b1, 097bd3e, a6f8242; native review approved both slices; first CI run failed on `node --test <dir>`, fixed in T4)
 - [x] T4 (S7) Spike: macOS overlay latency. Frozen full-screen capture shown in a borderless webview; record the time from shortcut to first painted frame; decide Tauri overlay vs. a native macOS overlay if over 150 ms. Result (L10): Tauri overlay kept (commit: fbffc8a; CI green on macOS, Linux, Windows)
-- [x] T5 (S1,S7) `Capturer` trait and the macOS capture (ScreenCaptureKit), multi-monitor and HiDPI, screen-recording permission flow (commit: T5 commit, see L12)
+- [x] T5 (S1,S7) `Capturer` trait and the macOS capture (ScreenCaptureKit), multi-monitor and HiDPI, screen-recording permission flow (commit: 06a6c38, see L12)
 - [ ] T6 (S7,S8) Selection: drag, move, eight resize handles, size badge, Esc
 - [ ] T7 (S8) Annotation canvas and tools, color palette, undo
 - [ ] T8 (S3,S8) Copy to clipboard and save (PNG default, JPG option), notices on failure
