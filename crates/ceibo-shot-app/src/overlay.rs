@@ -59,9 +59,19 @@ fn target_monitor(app: &AppHandle) -> Result<tauri::Monitor, String> {
 
 /// Captures the monitor under the cursor, stores the frame and shows the overlay over it.
 /// Needs the screen-recording permission (macOS); without it, asks for it and fails.
-pub fn open(app: &AppHandle) -> Result<(FrameReady, Timings), String> {
+/// An overlay that is already open is left alone: a second trigger must not tear it down.
+pub fn open(app: &AppHandle) -> Result<(), String> {
+    if is_open(app) {
+        return Ok(());
+    }
     crate::permission::ensure()?;
-    open_unchecked(app)
+    open_unchecked(app).map(|_| ())
+}
+
+fn is_open(app: &AppHandle) -> bool {
+    app.get_webview_window(LABEL)
+        .and_then(|w| w.is_visible().ok())
+        .unwrap_or(false)
 }
 
 /// [`open`] without the permission check (the latency spike measures timing, not content).

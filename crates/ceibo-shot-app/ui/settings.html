@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ceibo Shot Settings</title>
+<link rel="stylesheet" href="settings.css">
+</head>
+<body>
+<main class="win" aria-label="Ceibo Shot settings">
+ <header class="top"><svg xmlns="http://www.w3.org/2000/svg" viewBox="-15.42 -2.35 108.38 108.38"><defs><linearGradient id="g1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff7a3a"/><stop offset=".55" stop-color="#ec3a22"/><stop offset="1" stop-color="#b8161c"/></linearGradient><linearGradient id="g2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffb04a"/><stop offset=".6" stop-color="#ff6a2c"/><stop offset="1" stop-color="#e8351e"/></linearGradient></defs><g transform="translate(50 90)"><path d="M0 0C-30 -16 -36 -52 -9 -76C-24 -50 -17 -22 0 0Z" fill="url(#g1)" fill-opacity="0.35" transform="rotate(22)"/><path d="M0 0C-30 -16 -36 -52 -9 -76C-24 -50 -17 -22 0 0Z" fill="url(#g1)" fill-opacity="0.5" transform="rotate(11)"/><path d="M0 0C-30 -16 -36 -52 -9 -76C-24 -50 -17 -22 0 0Z" fill="url(#g2)" fill-opacity="0.65" transform="rotate(0)"/><path d="M0 0C-30 -16 -36 -52 -9 -76C-24 -50 -17 -22 0 0Z" fill="url(#g1)" fill-opacity="0.8" transform="rotate(-11)"/><path d="M0 0C-30 -16 -36 -52 -9 -76C-24 -50 -17 -22 0 0Z" fill="url(#g2)" fill-opacity="1" transform="rotate(-22)"/></g><path d="M-10.54 24.20V2.53H11.13 M66.41 2.53H88.08V24.20 M88.08 79.48V101.15H66.41 M11.13 101.15H-10.54V79.48" fill="none" stroke="#ffb04a" stroke-width="5.42" stroke-linecap="round" stroke-linejoin="round"/></svg><h1>Settings</h1><small id="version"></small></header>
+ <p id="notice" class="need" role="note" hidden></p>
+ <p id="general-error" class="error" role="alert" hidden></p>
+ <section aria-labelledby="h-shortcut"><h2 id="h-shortcut">Shortcut</h2>
+  <div class="r"><div><label for="shortcut-button">Capture an area</label><small id="shortcut-help"></small><small id="shortcut-error" class="error" role="alert" hidden></small></div>
+   <div class="c"><span id="shortcut-key" class="key"></span><button id="shortcut-button" type="button">Change…</button><button id="shortcut-reset" type="button">Reset</button></div></div>
+ </section>
+ <section aria-labelledby="h-capture"><h2 id="h-capture">When capturing</h2>
+  <div class="r"><div><label for="folder">Save to</label><small id="folder-help">Leave it empty to use the default folder. It is created if it does not exist.</small><small id="folder-error" class="error" role="alert" hidden></small></div>
+   <div class="c"><input id="folder" type="text" spellcheck="false" autocomplete="off" placeholder="Default folder"></div></div>
+  <div class="r"><div><label id="l-format">Format</label></div>
+   <div class="c"><span class="seg" role="group" aria-labelledby="l-format"><button type="button" data-format="png" aria-pressed="false">PNG</button><button type="button" data-format="jpg" aria-pressed="false">JPG</button></span></div></div>
+ </section>
+ <section aria-labelledby="h-general"><h2 id="h-general">General</h2>
+  <div class="r"><div><label id="l-appearance">Appearance</label></div>
+   <div class="c"><span class="seg" role="group" aria-labelledby="l-appearance"><button type="button" data-appearance="light" aria-pressed="false">Light</button><button type="button" data-appearance="dark" aria-pressed="false">Dark</button><button type="button" data-appearance="system" aria-pressed="false">System</button></span></div></div>
+ </section>
+ <footer><span id="status" role="status"></span><button id="cancel" type="button">Close</button><button id="save" type="button" class="primary" disabled>Save</button></footer>
+</main>
+<script src="settings-logic.js"></script>
+<script src="settings.js"></script>
+</body>
+</html>
