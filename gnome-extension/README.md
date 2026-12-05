@@ -49,7 +49,7 @@ On X11 the app registers its own global shortcut (default Ctrl+Alt+S) and the ex
 ## Development
 
 ```sh
-node --test gnome-extension/
+node --test gnome-extension/ceibo-shot@fcireza.github.io/capture.test.js
 glib-compile-schemas --strict --dry-run gnome-extension/ceibo-shot@fcireza.github.io/schemas
 ```
 

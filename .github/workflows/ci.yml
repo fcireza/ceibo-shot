@@ -56,7 +56,7 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           set -euo pipefail
-          node --test gnome-extension/
+          node --test gnome-extension/ceibo-shot@fcireza.github.io/capture.test.js
           glib-compile-schemas --strict --dry-run gnome-extension/ceibo-shot@fcireza.github.io/schemas
       - name: Format
         run: cargo fmt --all --check
