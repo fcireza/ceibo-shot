@@ -1,6 +1,7 @@
 name: Update brew
 
-# After every successful Release run, points Casks/ceibo-shot.rb (macOS) and Formula/ceibo-shot.rb (Linux) at
+# After every successful Release run, points Casks/ceibo-shot.rb (macOS), Formula/ceibo-shot.rb (Linux) and
+# packaging/aur/PKGBUILD + .SRCINFO (Arch, published to the AUR by hand) at
 # the newest stable release by opening a pull request (main is protected: it cannot be pushed to directly).
 # It can also be run by hand. Needs "Allow GitHub Actions to create and approve pull requests" in
 # Settings -> Actions -> General. Homebrew users install with:
@@ -35,7 +36,7 @@ jobs:
         with:
           ref: main
           persist-credentials: true
-      - name: Open a PR when the cask or the formula is behind the latest release
+      - name: Open a PR when the cask, the formula or the PKGBUILD is behind the latest release
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}

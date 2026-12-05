@@ -1,8 +1,10 @@
 #!/bin/bash
-# Points the Homebrew files of this tap at the newest stable release (see update-brew.yml):
+# Points the Homebrew and AUR files of this tap at the newest stable release (see update-brew.yml):
 #   Casks/ceibo-shot.rb    (macOS): version + sha256 of CeiboShot-<v>-macos-universal.dmg
 #   Formula/ceibo-shot.rb  (Linux): url + sha256 of ceibo-shot-<v>-linux-x86_64.tar.gz (no version line:
 #                          the version is read from the url)
+#   packaging/aur/PKGBUILD + .SRCINFO (Arch, ceibo-shot-bin): pkgver (pkgrel stays 1) + sha256 of the same
+#                          tarball. Publishing to the AUR is manual (docs/RELEASING.md).
 # A file is only updated when it is behind (never moved backwards). A file whose asset is missing from
 # SHA256SUMS is skipped with a ::warning:: (the other one is still updated).
 # Subcommands (all but `run` are offline):
@@ -17,6 +19,8 @@ set -euo pipefail
 
 cask_file="Casks/ceibo-shot.rb"
 formula_file="Formula/ceibo-shot.rb"
+pkgbuild_file="packaging/aur/PKGBUILD"
+srcinfo_file="packaging/aur/.SRCINFO"
 rel_base="https://github.com/fcireza/ceibo-shot/releases/download"
 
 die() { echo "$*" >&2; exit 1; }
@@ -63,6 +67,36 @@ formula_version() {
   echo "$1"
 }
 
+# aur_version <PKGBUILD> <.SRCINFO>: checks the contract (one `pkgver=X.Y.Z` and one `sha256sums=('<64 hex>')` in
+# the PKGBUILD; pkgver, source and sha256sums lines in .SRCINFO that agree with it) and prints X.Y.Z;
+# otherwise prints what is wrong and returns 1.
+aur_version() {
+  local p="$1" i="$2" v
+  [ "$(grep -c '^pkgver=' "$p" || true)" = 1 ] \
+    && v="$(sed -n -E 's/^pkgver=([0-9]+[.][0-9]+[.][0-9]+)$/\1/p' "$p")" && [ -n "$v" ] \
+    || { echo "$p: expected one pkgver=X.Y.Z line"; return 1; }
+  [ "$(grep -c '^sha256sums=' "$p" || true)" = 1 ] && grep -Eq "^sha256sums=\('[0-9a-f]{64}'\)$" "$p" \
+    || { echo "$p: expected one sha256sums=('<64 hex>') line"; return 1; }
+  [ "$(grep -c '^	pkgver = ' "$i" || true)" = 1 ] && grep -q "^	pkgver = $v$" "$i" \
+    || { echo "$i: pkgver does not match the PKGBUILD ($v)"; return 1; }
+  [ "$(grep -c '^	source = ' "$i" || true)" = 1 ] && [ "$(grep -c '^	sha256sums = ' "$i" || true)" = 1 ] \
+    || { echo "$i: expected one source and one sha256sums line"; return 1; }
+  echo "$v"
+}
+
+edit_aur() { # <PKGBUILD> <.SRCINFO> <version> <sha>
+  replace_in "$1" '
+    /^pkgver=/    { print "pkgver=" v; next }
+    /^sha256sums=/ { print "sha256sums=(\x27" s "\x27)"; next }
+    { print }' -v v="$3" -v s="$4"
+  replace_in "$2" '
+    /^\tpkgver = /    { print "\tpkgver = " v; next }
+    /^\tpkgrel = /    { print "\tpkgrel = 1"; next }
+    /^\tsource = /    { print "\tsource = " b "/v" v "/ceibo-shot-" v "-linux-x86_64.tar.gz"; next }
+    /^\tsha256sums = / { print "\tsha256sums = " s; next }
+    { print }' -v b="$rel_base" -v v="$3" -v s="$4"
+}
+
 # replace_in <file> <awk program> [awk -v args...]: rewrite through a temp file next to the target.
 replace_in() {
   local file="$1" prog="$2"; shift 2
@@ -85,7 +119,7 @@ edit_formula() { # <file> <version> <sha>
 
 # apply <version> <sums file> <root>: every lookup happens before any edit.
 apply() {
-  local version="$1" sums="$2" root="$3" cur cask_sha="" formula_sha="" updated="" skipped="" do_cask=0 do_formula=0
+  local version="$1" sums="$2" root="$3" cur cask_sha="" formula_sha="" aur_sha="" do_aur=0 updated="" skipped="" do_cask=0 do_formula=0
   validate_version "$version" || die "Unexpected version: $version"
   if [ -f "$root/$cask_file" ]; then
     cur="$(cask_version "$root/$cask_file")" || exit 1
@@ -108,11 +142,26 @@ apply() {
       skipped="${skipped:+$skipped; }$formula_file (ceibo-shot-$version-linux-x86_64.tar.gz missing from SHA256SUMS)"
     fi
   fi
+  if [ -f "$root/$pkgbuild_file" ] && [ -f "$root/$srcinfo_file" ]; then
+    if ! cur="$(aur_version "$root/$pkgbuild_file" "$root/$srcinfo_file")"; then
+      skipped="${skipped:+$skipped; }$pkgbuild_file ($cur)"
+    elif ! is_newer "$cur" "$version"; then
+      echo "PKGBUILD at $cur: not behind $version." >&2
+    elif aur_sha="$(sha_of "$sums" "ceibo-shot-$version-linux-x86_64.tar.gz")"; then
+      do_aur=1
+    else
+      skipped="${skipped:+$skipped; }$pkgbuild_file (ceibo-shot-$version-linux-x86_64.tar.gz missing from SHA256SUMS)"
+    fi
+  fi
   [ -z "$skipped" ] || echo "::warning::skipped: $skipped"
   if [ "$do_cask" = 1 ]; then edit_cask "$root/$cask_file" "$version" "$cask_sha"; updated="$cask_file"; fi
   if [ "$do_formula" = 1 ]; then
     edit_formula "$root/$formula_file" "$version" "$formula_sha"
     updated="${updated:+$updated }$formula_file"
+  fi
+  if [ "$do_aur" = 1 ]; then
+    edit_aur "$root/$pkgbuild_file" "$root/$srcinfo_file" "$version" "$aur_sha"
+    updated="${updated:+$updated }$pkgbuild_file $srcinfo_file"
   fi
   if [ -n "$updated" ]; then echo "updated: $updated"; else echo "nothing to do"; fi
   [ -z "$skipped" ] || echo "skipped: $skipped"
@@ -124,13 +173,15 @@ self_test() {
   repo="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
   tmp="$(mktemp -d)"
   trap 'rm -rf "$tmp"' RETURN
-  mkdir -p "$tmp/Casks" "$tmp/Formula"
+  mkdir -p "$tmp/Casks" "$tmp/Formula" "$tmp/packaging/aur"
   cp "$repo/$cask_file" "$tmp/Casks/"
   cp "$repo/$formula_file" "$tmp/Formula/"
+  cp "$repo/$pkgbuild_file" "$repo/$srcinfo_file" "$tmp/packaging/aur/"
   local a b
   a="$(printf 'a%.0s' $(seq 1 64))"
   b="$(printf 'b%.0s' $(seq 1 64))"
   printf '%s  CeiboShot-9.8.7-macos-universal.dmg\n%s  ceibo-shot-9.8.7-linux-x86_64.tar.gz\n' "$a" "$b" > "$tmp/SHA256SUMS"
+  local sums_other="$tmp/SUMS_OTHER"
   check() { # <description> <condition exit status>
     if [ "$2" = 0 ]; then echo "ok   - $1"; else echo "FAIL - $1" >&2; fail=1; fi
   }
@@ -139,7 +190,14 @@ self_test() {
   is_newer 0.1.0 0.10.0; check "is-newer compares numerically" $?
   ! is_newer 0.2.0 0.1.9; check "is-newer rejects older" $?
   out="$(apply 9.8.7 "$tmp/SHA256SUMS" "$tmp")"
-  [ "$out" = "updated: $cask_file $formula_file" ]; check "apply updates cask and formula ($out)" $?
+  [ "$out" = "updated: $cask_file $formula_file $pkgbuild_file $srcinfo_file" ]; check "apply updates cask, formula and AUR files ($out)" $?
+  grep -q "^pkgver=9.8.7$" "$tmp/$pkgbuild_file"; check "PKGBUILD pkgver" $?
+  grep -q "^sha256sums=('$b')$" "$tmp/$pkgbuild_file"; check "PKGBUILD sha256sums" $?
+  grep -q "^	pkgver = 9.8.7$" "$tmp/$srcinfo_file"; check ".SRCINFO pkgver" $?
+  grep -q "^	pkgrel = 1$" "$tmp/$srcinfo_file"; check ".SRCINFO pkgrel stays 1" $?
+  grep -q "^	source = $rel_base/v9.8.7/ceibo-shot-9.8.7-linux-x86_64.tar.gz$" "$tmp/$srcinfo_file"; check ".SRCINFO source url" $?
+  grep -q "^	sha256sums = $b$" "$tmp/$srcinfo_file"; check ".SRCINFO sha256sums" $?
+  [ "$(grep -c '^pkgver=' "$tmp/$pkgbuild_file")" = 1 ] && [ "$(grep -c 'sha256sums' "$tmp/$srcinfo_file")" = 1 ]; check "AUR files keep one pkgver and one sha256sums" $?
   grep -q "^  version \"9.8.7\"$" "$tmp/$cask_file"; check "cask version" $?
   grep -q "^  sha256 \"$a\"$" "$tmp/$cask_file"; check "cask sha256" $?
   grep -q "^  url \"$rel_base/v9.8.7/ceibo-shot-9.8.7-linux-x86_64.tar.gz\"$" "$tmp/$formula_file"; check "formula url" $?
@@ -148,6 +206,11 @@ self_test() {
   [ "$out" = "nothing to do" ]; check "second apply is idempotent" $?
   out="$(apply 9.8.6 "$tmp/SHA256SUMS" "$tmp" 2>/dev/null)"
   [ "$out" = "nothing to do" ]; check "never moves backwards" $?
+  # A PKGBUILD ahead of the release is left alone; one missing from SHA256SUMS is skipped.
+  printf '%s  CeiboShot-9.9.0-macos-universal.dmg\n' "$a" > "$sums_other"
+  out="$(apply 9.9.0 "$sums_other" "$tmp" 2>/dev/null)"
+  printf '%s' "$out" | grep -q "^skipped: .*$pkgbuild_file"; check "AUR files skipped when the tarball is missing from SHA256SUMS" $?
+  grep -q "^pkgver=9.8.7$" "$tmp/$pkgbuild_file"; check "PKGBUILD untouched when skipped" $?
   : > "$tmp/EMPTY"
   cp "$repo/$cask_file" "$tmp/$cask_file"
   out="$(apply 9.8.7 "$tmp/EMPTY" "$tmp" 2>/dev/null)"
@@ -189,7 +252,7 @@ run() {
   files="$(printf '%s\n' "$out" | sed -n 's/^updated: //p')"
   [ -n "$files" ] || exit 0
   skip="$(printf '%s\n' "$out" | sed -n 's/^skipped: //p')"
-  body="Points the Homebrew files ($files) at $tag (SHA-256 from the release's SHA256SUMS).${skip:+ Skipped: $skip.} CI was started with workflow_dispatch on this branch (bot PRs do not trigger it), so the required checks report on this commit."
+  body="Points the Homebrew and AUR files ($files) at $tag (SHA-256 from the release's SHA256SUMS).${skip:+ Skipped: $skip.} CI was started with workflow_dispatch on this branch (bot PRs do not trigger it), so the required checks report on this commit."
   # A spent branch (merged PR) is skipped: the follow-up uses <base>-2, -3, ... A branch with no open and
   # no merged PR is a run whose PR creation failed: open its PR.
   branch="$base"; n=1

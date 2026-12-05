@@ -1,0 +1,28 @@
+# Maintainer: Federico Cireza <fcireza@gmail.com>
+# Binary package built from the release tarball. pkgver and sha256sums are kept in step with each
+# release by scripts/release/update-brew.sh (see docs/RELEASING.md); never lower pkgver.
+pkgname=ceibo-shot-bin
+pkgver=0.0.0
+pkgrel=1
+pkgdesc='One-shortcut screenshots: select, annotate, copy or save'
+arch=('x86_64')
+url='https://github.com/fcireza/ceibo-shot'
+license=('MIT')
+depends=('webkit2gtk-4.1' 'gtk3' 'libayatana-appindicator')
+optdepends=('xdg-desktop-portal: screen capture on Wayland')
+provides=('ceibo-shot')
+conflicts=('ceibo-shot')
+options=('!strip')
+source=("https://github.com/fcireza/ceibo-shot/releases/download/v$pkgver/ceibo-shot-$pkgver-linux-x86_64.tar.gz")
+sha256sums=('0000000000000000000000000000000000000000000000000000000000000000')
+
+package() {
+  cd "$srcdir/ceibo-shot-$pkgver-linux-x86_64"
+  install -Dm755 ceibo-shot "$pkgdir/usr/bin/ceibo-shot"
+  install -Dm644 ceibo-shot.desktop "$pkgdir/usr/share/applications/ceibo-shot.desktop"
+  local size
+  for size in 32x32 128x128 256x256 512x512; do
+    install -Dm644 "icons/$size.png" "$pkgdir/usr/share/icons/hicolor/$size/apps/ceibo-shot.png"
+  done
+  install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+}

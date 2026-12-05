@@ -48,6 +48,16 @@
           "libgtk-3-0",
           "libayatana-appindicator3-1"
         ]
+      },
+      "rpm": {
+        "depends": [
+          "webkit2gtk4.1",
+          "gtk3",
+          "libayatana-appindicator-gtk3"
+        ],
+        "recommends": [
+          "xdg-desktop-portal"
+        ]
       }
     }
   }

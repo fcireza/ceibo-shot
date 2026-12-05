@@ -106,7 +106,7 @@ jobs:
               attempt=$((attempt + 1))
             done
           }
-          PKGS="libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libxdo-dev libssl-dev patchelf libxcb1-dev libxrandr-dev libdbus-1-dev libpipewire-0.3-dev libwayland-dev libegl-dev libgbm-dev clang file"
+          PKGS="libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libxdo-dev libssl-dev patchelf zip libglib2.0-bin libxcb1-dev libxrandr-dev libdbus-1-dev libpipewire-0.3-dev libwayland-dev libegl-dev libgbm-dev clang file"
           retry timeout -k 10 300 sudo apt-get update
           retry timeout -k 10 300 sudo apt-get install -y --no-install-recommends --download-only $PKGS
           sudo apt-get install -y --no-install-recommends $PKGS
@@ -114,15 +114,23 @@ jobs:
         run: rustup toolchain install stable --profile minimal
       - name: Tauri CLI
         run: cargo install tauri-cli --version "$TAURI_CLI_VERSION" --locked
-      - name: Build the .deb and the .AppImage
+      - name: Build the .deb, the .rpm and the .AppImage
         env:
           # The AppImage tools are AppImages themselves: run them extracted, runners have no FUSE.
           APPIMAGE_EXTRACT_AND_RUN: "1"
-        run: cargo tauri build --bundles deb,appimage
-      - name: Package (tar.gz, renamed deb and AppImage)
+        run: cargo tauri build --bundles deb,rpm,appimage
+      - name: Package (tar.gz, renamed deb, rpm and AppImage)
         env:
           VERSION: ${{ needs.prepare.outputs.version }}
         run: ./scripts/release/linux-tarball.sh "$VERSION" dist
+      - name: Pack the GNOME Shell extension
+        env:
+          VERSION: ${{ needs.prepare.outputs.version }}
+        run: |
+          set -euo pipefail
+          pack_dir="$(mktemp -d)"
+          ./gnome-extension/pack.sh "$pack_dir"
+          cp "$pack_dir/ceibo-shot@fcireza.github.io.shell-extension.zip" "dist/ceibo-shot-gnome-extension-$VERSION.zip"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: dist-linux
