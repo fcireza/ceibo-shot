@@ -1,10 +1,10 @@
 # Packaging
 
-Install-section drafts for the main READMEs (the parent merges them), plus the package sources.
+Fedora and Arch install notes (also in the main READMEs) and the package sources.
 
 ## Fedora (`.rpm`)
 
-Download `ceibo-shot-<version>-linux-x86_64.rpm` from the [latest release](https://github.com/fcireza/ceibo-shot/releases/latest) and install it (dnf pulls `webkit2gtk4.1`, `gtk3` and `libayatana-appindicator-gtk3`):
+Download `ceibo-shot-<version>-linux-x86_64.rpm` from the [latest release](https://github.com/fcireza/ceibo-shot/releases/latest) and install it (dnf pulls `webkit2gtk4.1`, `gtk3`, `libayatana-appindicator-gtk3` and `pipewire-libs`):
 
 ```sh
 sudo dnf install ./ceibo-shot-<version>-linux-x86_64.rpm
@@ -27,7 +27,7 @@ Once published on the AUR, use an AUR helper instead:
 yay -S ceibo-shot-bin    # or paru -S ceibo-shot-bin
 ```
 
-Dependencies: `webkit2gtk-4.1`, `gtk3`, `libayatana-appindicator`; optional `xdg-desktop-portal` for Wayland capture.
+Dependencies: `webkit2gtk-4.1`, `gtk3`, `libayatana-appindicator`, `libpipewire`; optional `xdg-desktop-portal` for Wayland capture.
 
 ## Files
 
