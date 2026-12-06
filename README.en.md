@@ -48,6 +48,8 @@ Or download `CeiboShot-<version>-macos-universal.dmg` (universal: Apple Silicon 
 - **AppImage:** `chmod +x ceibo-shot-<version>-linux-x86_64.AppImage && ./ceibo-shot-<version>-linux-x86_64.AppImage`
 - **tar.gz:** `ceibo-shot-<version>-linux-x86_64.tar.gz` holds the binary, the icons and the `.desktop` file.
 
+The Linux packages are x86_64 and need glibc 2.36 or newer: Debian 12+, Ubuntu 24.04+, current Fedora and Arch (Ubuntu 22.04 is not supported).
+
 X11 captures directly. **Wayland is experimental:** it uses the xdg-desktop-portal Screenshot (it needs `xdg-desktop-portal` and your desktop's backend, and your desktop may ask once for permission) and has not been tried on a real machine yet. On Wayland:
 
 - the app cannot register a global shortcut (Wayland does not let apps grab keys): on GNOME install the extension below; elsewhere use **Capture area** in the tray menu or bind `ceibo-shot --capture` to a shortcut in your desktop's settings;
