@@ -14,10 +14,10 @@ Ceibo Shot v0.1.0 is released. This feature brings over the Ceibo Cap practices 
 - S10: Interface language: "Todo en español" — Settings, the tray menu, notices and the overlay in Spanish, like Ceibo Cap; the READMEs stay bilingual.
 
 ## Tasks
-- [ ] T1 (S2,S3,S4) CI: packages on every PR, zizmor, gitleaks, rerun workflow, brew-formula job, GNOME extension ESLint (route: worker)
-- [ ] T2 (S5,S6) Settings: missing permissions/requirements block and the new options, with docs/{en,es}/settings.md (route: worker)
-- [ ] T5 (S9,S10) Implement design 02 and the Spanish interface (route: the T2 worker, steered)
-- [ ] T3 (S7) Docs and READMEs in the Ceibo Cap format (route: worker, after T2 because both touch docs/)
+- [x] T1 (S2,S3,S4) CI: packages on every PR, zizmor, gitleaks, rerun workflow, brew-formula job, GNOME extension ESLint (route: worker; commits: cc28539, 68bc553)
+- [x] T2 (S5,S6) Settings: missing permissions/requirements block and the new options, with docs/{en,es}/settings.md (route: worker; commits: dc93dd7, 764ab83, 3996af6)
+- [x] T5 (S9,S10) Implement design 02 and the Spanish interface (route: the T2 worker, steered; commits: dc93dd7, 9fe6d37 for the GNOME extension)
+- [x] T3 (S7) Docs and READMEs in the Ceibo Cap format (route: two workers, es and en, after a first worker stopped on a quota error; commits: ce1ed4b, 79f3915)
 - [x] T4 (S8) Parity rule for fixes in AGENTS.md and CLAUDE.md (route: inline; commit: e404450)
 
 ## Log
@@ -27,4 +27,5 @@ Ceibo Shot v0.1.0 is released. This feature brings over the Ceibo Cap practices 
 - L4: "abrene un design antes de mergear a main" — before merging this feature to main, open a design of the new Settings panel on the canvas for the user to review; apply their comments first.
 - L5: Design for review (L4): `design/ajustes-v2/` with 01-una-pagina.html (Una página), 02-tarjetas-plegables.html (Tarjetas plegables, Ceibo Cap style) and 03-barra-lateral.html (Barra lateral); design system synced into design/system.md and design/system.html from settings.css and overlay.css. Waiting for the user to choose a direction and comment.
 - L6: Answers: "02 Tarjetas plegables"; "Ruta + Cambiar… (selector nativo)"; "Cancelar / Guardar"; interface language "Todo en español". Handoff: design/ajustes-v2/02-tarjetas-plegables.html is the chosen artboard (01 and 03 are alternatives).
+- L7: Evidence. T1: native review approved cc28539 (no findings); independent verify: no blockers; advisory fixed in 68bc553 (`brew trust` only where Homebrew has it); zizmor and gitleaks ran clean in docker; the Linux packaging scripts ran in the release container. T2/T5: native review approved dc93dd7+9fe6d37 with advisories (portal command, upgrade behavior, unbounded probes), verify met S5/S6/S9/S10 with advisories (copy/save failures did not notify); all fixed test-first in 764ab83 (Linux clippy and tests in docker), docs in 3996af6; native review approved the fixes with advisories left as follow-ups: a D-Bus call that never answers leaves its probe thread alive (one or two per focus event), partial hand-edited settings files read missing switches as off. Interface strings and the GNOME extension in Spanish (9fe6d37, test-first). Docs: link checks 0 broken in both languages. Unverified here: Windows compile (CI), real Wayland/GNOME sessions, the Settings window and overlay in a running GUI (no Screen Recording here).
 

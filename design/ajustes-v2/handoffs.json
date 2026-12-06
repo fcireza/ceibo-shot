@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "chosen": "02-tarjetas-plegables.html",
+  "handoffs": {
+    "02-tarjetas-plegables.html": {
+      "status": "in_progress",
+      "queued": false,
+      "sentAt": "2026-12-06T11:28:03.382Z",
+      "startedAt": "2026-12-06T11:28:17.596Z",
+      "implementedAt": null,
+      "feature": "odd/tasks/ci-settings-v2.md",
+      "note": "Implementing in the Tauri settings window (worker), with native folder picker, Cancelar/Guardar and Spanish UI."
+    }
+  }
+}
