@@ -1,0 +1,18 @@
+# colors-sounds-updates: custom colors, notification sounds, updates and the macOS permission menu item
+Features the user picked from the design review of design/ceibo-shot (01 capture overlay, 06 Settings sidebar iteration): free colors with the last ones used, sounds for notifications, in-app updates, and a tray item to grant the macOS Screen Recording permission. Parity per AGENTS.md (features and fixes on macOS, Linux X11, Linux Wayland, Windows). Previous plan: odd/tasks/ci-settings-v2.md (S12, L10-L14).
+
+## Specs
+- S1: Canvas comment on 01-captura.html #palette: "Mue gustaria el cuadro RGB para yo poder elegir los colores, ademas de los ultimo tres usados y el actaul". Picked to implement: "Colores libres + últimos usados" — the overlay color group shows the current color, the five presets, the last three used colors (kept across captures) and "Más colores", which opens a picker (saturation/brightness square, hue slider, hex field) as in design/ceibo-shot/01-captura.html.
+- S2: Canvas comment on the Settings notices: "Seria Notificaciones, y colocaria si hacer sonido o no, en caso de que si seleccionar un sonido del sistema (elegible)". Picked: "Sonido en las notificaciones" — a Sonido on/off switch and, when on, a selectable system sound with a Probar button, in the shipped Settings (the card layout; the sidebar layout of 06 is not being implemented).
+- S3: Canvas comment: "Agrega una opcion de Actualizar, si hay disponible indica eso. Puede ser manual, o que corra cada ves que se inicie la app". Picked: "Actualizaciones" — Buscar actualizaciones (manual) and "Buscar al iniciar la app"; states available (version, Instalar) / up to date / checking / error; an indicator when an update is available. Signing: "Generala vos y cargala en GitHub" with the private key kept "Solo en GitHub". Package-managed installs: "Avisar y mostrar el comando" — Homebrew, .deb and .rpm installs only show the version and the command (brew upgrade --cask ceibo-shot, apt, dnf); the .dmg, AppImage and Windows installs update themselves.
+- S4: "Sí, agregar ítem \"Dar permiso de pantalla…\"" (ci-settings-v2 L10): a macOS tray item, shown while Screen Recording is missing, that requests it / opens the right System Settings pane. Linux and Windows have no such permission: not applicable there.
+
+## Tasks
+- [ ] T1 (S3 signing) Generate the updater key pair, store the private key and its password as repository secrets, the public key in tauri.conf.json (route: parent)
+- [ ] T2 (S1) Custom colors and last used colors in the overlay (route: worker)
+- [ ] T3 (S2) Notification sounds (route: worker)
+- [ ] T4 (S3) Updates: Tauri updater, release artifacts (latest.json, signatures), install-source detection, Settings UI and tray indicator (route: worker, after T3: both touch Settings)
+- [ ] T5 (S4) macOS tray item "Dar permiso de pantalla…" (route: worker or inline)
+
+## Log
+- L1: Answers in the design review: implement "Colores libres + últimos usados, Sonido en las notificaciones, Actualizaciones"; keep commenting the design ("Sigo comentando", the design branch stays open). Updater signing: "Generala vos y cargala en GitHub"; key copy: "Solo en GitHub". Homebrew/.deb/.rpm: "Avisar y mostrar el comando". Branch feat/colors-sounds-updates stacked on design/sync-implemented.
