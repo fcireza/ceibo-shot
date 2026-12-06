@@ -97,10 +97,15 @@
    * them reads as: off, the behavior before they existed (a new install gets its defaults from
    * the app, which always sends all four).
    */
-  const SWITCHES = { open_at_login: false, reveal_after_save: false, notify_saved: false, notify_copied: false };
+  const SWITCHES = { open_at_login: false, reveal_after_save: false, notify_saved: false, notify_copied: false, sound_enabled: false };
 
   function switchValue(settings, key) {
     return typeof settings[key] === "boolean" ? settings[key] : SWITCHES[key];
+  }
+
+  /** The chosen sound name, or null (an old file has none: the system default is used). */
+  function soundName(settings) {
+    return typeof settings.sound_name === "string" && settings.sound_name !== "" ? settings.sound_name : null;
   }
 
   /** The editable draft of the window, from the saved settings. */
@@ -110,6 +115,7 @@
       folderText: saved.save_folder || "",
       format: saved.format,
       appearance: saved.appearance,
+      sound_name: soundName(saved),
     };
     Object.keys(SWITCHES).forEach((key) => { draft[key] = switchValue(saved, key); });
     return draft;
@@ -122,6 +128,7 @@
       save_folder: folderFromText(draft.folderText),
       format: draft.format,
       appearance: draft.appearance,
+      sound_name: soundName(draft),
     };
     Object.keys(SWITCHES).forEach((key) => { next[key] = switchValue(draft, key); });
     return next;
@@ -134,6 +141,7 @@
       next.save_folder !== (saved.save_folder || null) ||
       next.format !== saved.format ||
       next.appearance !== saved.appearance ||
+      next.sound_name !== soundName(saved) ||
       Object.keys(SWITCHES).some((key) => next[key] !== switchValue(saved, key))
     );
   }
@@ -200,26 +208,95 @@
     return error === "busy";
   }
 
-  const APPEARANCE_LABELS = { light: "Claro", system: "Auto", dark: "Oscuro" };
-
-  /** The last folder name of a path typed with `/` or `\`, ignoring a trailing separator. */
-  function folderName(path) {
-    const parts = String(path || "").split(/[\\/]+/).filter(Boolean);
-    return parts.length ? parts[parts.length - 1] : String(path || "");
+  /** The sound the select shows: the saved one, else the system default, else the first. */
+  function soundChoice(draft, sounds, defaultName) {
+    const list = Array.isArray(sounds) ? sounds : [];
+    const name = soundName(draft);
+    if (name !== null && list.includes(name)) return name;
+    if (defaultName && list.includes(defaultName)) return defaultName;
+    return list.length ? list[0] : null;
   }
 
-  /** The value each collapsed card shows next to its title. */
-  function summaries(draft, platform) {
-    const notices = [];
-    if (draft.notify_saved) notices.push("Guardada");
-    if (draft.notify_copied) notices.push("Copiada");
-    const custom = folderFromText(draft.folderText);
-    return {
-      shortcut: formatAccelerator(draft.shortcut, platform),
-      capture: String(draft.format).toUpperCase() + " · carpeta " + (custom ? folderName(custom) : "Ceibo Shot"),
-      notices: notices.length ? notices.join(" · ") : "Solo fallos",
-      general: (APPEARANCE_LABELS[draft.appearance] || APPEARANCE_LABELS.system) + (draft.open_at_login ? " · abre al iniciar" : ""),
-    };
+  /** The draft with `name` as the sound. */
+  function withSound(draft, name) {
+    return { ...draft, sound_name: name || null };
+  }
+
+  /** What the sound row draws: the select, or why there is none. */
+  function soundRow(view) {
+    const hasSounds = Array.isArray(view.sounds) && view.sounds.length > 0;
+    return { hasSounds, message: hasSounds ? "" : String(view.no_sounds_message || "") };
+  }
+
+  /**
+   * The sidebar entries in order. The permissions/requirements entry comes first, with the number
+   * of missing rows, only while something is missing; the other sections always show.
+   */
+  function panes(block) {
+    const list = [];
+    if (block && Array.isArray(block.rows) && block.rows.length > 0) {
+      const n = block.rows.length;
+      const perm = block.kind === "permissions";
+      list.push({
+        id: "need",
+        label: perm ? "Permisos" : "Requisitos",
+        badge: String(n),
+        badgeHelp: perm ? (n === 1 ? " permiso falta" : " permisos faltan") : (n === 1 ? " requisito falta" : " requisitos faltan"),
+      });
+    }
+    list.push(
+      { id: "general", label: "General" },
+      { id: "capture", label: "Al capturar" },
+      { id: "notices", label: "Notificaciones" },
+      { id: "about", label: "Acerca de" },
+    );
+    return list;
+  }
+
+  /**
+   * The section to show. Something missing selects its entry until the person picks another
+   * section; an entry that went away (the permission was granted) falls back to General.
+   */
+  function currentPane(current, hasMissing, userPicked) {
+    if (hasMissing && !userPicked) return "need";
+    if (current === "need" && !hasMissing) return "general";
+    return current;
+  }
+
+  /** The entry a navigation key moves to (wrapping), or null for any other key. */
+  function paneAfterKey(ids, current, key) {
+    if (!ids.length) return null;
+    const at = ids.indexOf(current);
+    if (key === "Home") return ids[0];
+    if (key === "End") return ids[ids.length - 1];
+    if (key === "ArrowDown" || key === "ArrowRight") return ids[(at + 1) % ids.length];
+    if (key === "ArrowUp" || key === "ArrowLeft") return ids[(at <= 0 ? ids.length : at) - 1];
+    return null;
+  }
+
+  /** The section that holds the field of an error slot, so an error never hides. */
+  function paneForSlot(slot) {
+    return { shortcut: "general", save_folder: "capture" }[slot] || null;
+  }
+
+  /** The theme icon buttons: value, accessible name and whether it is the chosen one. */
+  function themeButtons(appearance) {
+    return [
+      { value: "light", label: "Claro" },
+      { value: "system", label: "Auto: sigue al sistema" },
+      { value: "dark", label: "Oscuro" },
+    ].map((b) => ({ ...b, pressed: b.value === appearance }));
+  }
+
+  /** The rows of "Acerca de"; `link` is the id the app opens in the browser. */
+  function aboutRows(version) {
+    return [
+      { label: "Versión", text: String(version || "") },
+      { label: "Repositorio", link: "repository", text: "github.com/fcireza/ceibo-shot" },
+      { label: "Licencia", text: "MIT" },
+      { label: "Desarrollado por", text: "Federico Cireza" },
+      { label: "Proyecto hermano", help: "Ceibo Cap, el grabador de pantalla de un clic.", link: "ceibo-cap", text: "github.com/fcireza/ceibo-cap" },
+    ];
   }
 
   /** What the "Guardar en" row shows: the chosen folder, else the default one. */
@@ -255,7 +332,7 @@
     return appearance === "light" || appearance === "dark" ? appearance : "";
   }
 
-  const api = { keyFromCode, recordKey, formatAccelerator, shortcutProblem, folderFromText, draftFrom, buildSettings, isDirty, resetShortcut, blockView, createRefresher, isBusy, summaries, folderDisplay, withFolder, statusLine, errorSlot, themeAttribute };
+  const api = { keyFromCode, recordKey, formatAccelerator, shortcutProblem, folderFromText, draftFrom, buildSettings, isDirty, resetShortcut, blockView, createRefresher, isBusy, folderDisplay, withFolder, statusLine, errorSlot, themeAttribute, soundChoice, withSound, soundRow, panes, currentPane, paneAfterKey, paneForSlot, themeButtons, aboutRows };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.CeiboSettings = api;
 })(typeof window !== "undefined" ? window : globalThis);

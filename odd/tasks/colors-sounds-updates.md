@@ -11,7 +11,7 @@ Features the user picked from the design review of design/ceibo-shot (01 capture
 
 ## Tasks
 - [ ] T1 (S3 signing) Generate the updater key pair, store the private key and its password as repository secrets, the public key in tauri.conf.json (route: parent)
-- [ ] T2 (S1) Custom colors and last used colors in the overlay (route: worker)
+- [x] T2 (S1,S5) Current and most used colors with a custom picker, movable toolbar (route: worker; commits: 24fcde7, 51d4bd0)
 - [ ] T3 (S2,S6) Settings sidebar (design 06) with notification sounds (route: worker, after T6)
 - [ ] T4 (S3) Updates: Tauri updater, release artifacts (latest.json, signatures), install-source detection, Settings UI and tray indicator (route: worker, after T3: both touch Settings)
 - [x] T6 (S5) Apply the second round of canvas comments to the design (route: worker)
@@ -23,4 +23,5 @@ Features the user picked from the design review of design/ceibo-shot (01 capture
 - L3: T2 and T3 workers stopped on a quota error with partial, uncommitted work (ui/colors.js, colors.test.js, overlay changes; core/src/sound.rs, settings.rs); their spec changed with S5 before they finished.
 - L4: "Sí, implementar el 06" (S6): T3 now builds the sidebar Settings with sounds; T4 adds Actualizaciones to it.
 - L5: T6 done: 03-ajustes.html deleted (its implemented-handoff record removed; the card layout stays in git history and in the app until T3); 01 without presets, "Más usados" (default red, white, black), draggable toolbar; 06 is now "Ajustes: barra lateral" with Acerca de, theme icons, no footer version; 04 shows "Izq. captura · Der. menú" on every variant.
+- L6: T2 evidence: node 108 tests pass; native review approved 24fcde7 (advisory: grip arrow keys could also nudge the selection); independent verify ran the overlay in headless Chrome with a Tauri stub (14 checks pass) and listed 4 low advisories; all fixed in 51d4bd0 (assess: not due). Not run in the real app (no Screen Recording here).
 

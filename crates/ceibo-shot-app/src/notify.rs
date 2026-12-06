@@ -8,7 +8,8 @@ use tauri_plugin_notification::NotificationExt;
 /// Shows `body` when the settings ask for `notice`. A notification that cannot be shown is
 /// logged, never an error for the capture.
 pub fn show(app: &AppHandle, notice: Notice, body: &str) {
-    if !crate::settings::current(app).notifies(notice) {
+    let settings = crate::settings::current(app);
+    if !settings.notifies(notice) {
         return;
     }
     if let Err(e) = app
@@ -19,7 +20,9 @@ pub fn show(app: &AppHandle, notice: Notice, body: &str) {
         .show()
     {
         eprintln!("ceibo-shot: cannot show a notification: {e}");
+        return;
     }
+    crate::sound::after_notification(&settings);
 }
 
 /// A failure: logged and always shown, whatever the toggles say.

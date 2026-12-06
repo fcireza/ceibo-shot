@@ -1,4 +1,4 @@
-//! The Settings window (design 03) and the settings state: loaded at start from the app config
+//! The Settings window (sidebar design 06) and the settings state: loaded at start from the app config
 //! dir, changed through `get_settings` / `set_settings`, applied live (shortcut, tray, theme).
 
 use std::path::{Path, PathBuf};
@@ -32,6 +32,12 @@ pub struct View {
     /// The folder used while `save_folder` is empty.
     default_folder: Option<PathBuf>,
     version: &'static str,
+    /// The system sounds (names, sorted); empty when the system has none.
+    sounds: Vec<String>,
+    /// The sound used when none is chosen: the OS default, else the first one.
+    sound_default: Option<String>,
+    /// Why the sound list is empty, shown in its place.
+    no_sounds_message: String,
     /// Shown once: the settings file was unreadable and the defaults were loaded.
     notice: Option<String>,
 }
@@ -163,7 +169,14 @@ fn view(app: &AppHandle, mut settings: Settings, take_notice: bool) -> View {
     } else {
         None
     };
+    let sounds: Vec<String> = crate::sound::available()
+        .into_iter()
+        .map(|s| s.name)
+        .collect();
     View {
+        sound_default: ceibo_shot_core::sound::resolve(platform, None, &sounds),
+        no_sounds_message: ceibo_shot_core::sound::no_sounds_message(platform),
+        sounds,
         shortcut_display: shortcut::display(&settings.shortcut, platform),
         default_shortcut_display: shortcut::display(&default_shortcut, platform),
         default_shortcut,
@@ -186,8 +199,8 @@ pub fn show(app: &AppHandle) -> tauri::Result<()> {
     let window =
         WebviewWindowBuilder::new(app, WINDOW_LABEL, WebviewUrl::App("settings.html".into()))
             .title("Ajustes de Ceibo Shot")
-            .inner_size(600.0, 760.0)
-            .min_inner_size(560.0, 480.0)
+            .inner_size(820.0, 620.0)
+            .min_inner_size(600.0, 460.0)
             .center()
             .build()?;
     window.set_focus()
@@ -235,6 +248,24 @@ pub async fn choose_folder(
     }
 }
 
+/// A link of "Acerca de": opened in the default browser. The window sends an id from a closed
+/// set (`ceibo_shot_core::about::Link`), never a URL.
+#[tauri::command]
+pub fn open_link(id: String) -> Result<(), String> {
+    let link = ceibo_shot_core::about::Link::from_id(&id).ok_or("enlace desconocido")?;
+    #[cfg(target_os = "macos")]
+    let opener = "open";
+    #[cfg(windows)]
+    let opener = "explorer";
+    #[cfg(all(not(target_os = "macos"), not(windows)))]
+    let opener = "xdg-open";
+    std::process::Command::new(opener)
+        .arg(link.url())
+        .spawn()
+        .map(|_| ())
+        .map_err(|e| format!("no se pudo abrir {}: {e}", link.url()))
+}
+
 /// The "Copiar" button of a missing requirement: puts its commands on the clipboard.
 #[tauri::command]
 pub fn copy_text(app: AppHandle, text: String) -> Result<(), String> {
@@ -249,7 +280,13 @@ pub fn copy_text(app: AppHandle, text: String) -> Result<(), String> {
 #[tauri::command]
 pub fn set_settings(app: AppHandle, settings: Settings) -> Result<View, ValidationError> {
     let platform = Platform::current();
-    let new = settings.validated(platform)?;
+    let sound_names: Vec<String> = crate::sound::available()
+        .into_iter()
+        .map(|s| s.name)
+        .collect();
+    let new = settings
+        .validated(platform)?
+        .with_sound_checked(platform, &sound_names);
     if let Some(folder) = &new.save_folder {
         ensure_folder(folder)?;
     }
