@@ -88,6 +88,10 @@ jobs:
     container:
       # Pinned by digest (rust:1-bookworm multi-arch index), like the actions.
       image: rust:1-bookworm@sha256:e8e9a26557403bec5a37ba8b0c3f57ec0992f984ade7dee820071ab418a86b85
+    # Container steps default to sh; the steps use bash (pipefail, functions).
+    defaults:
+      run:
+        shell: bash
     timeout-minutes: 45
     permissions:
       contents: read
