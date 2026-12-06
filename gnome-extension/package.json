@@ -1,1 +1,10 @@
-{ "type": "module" }
+{
+  "name": "ceibo-shot-gnome-extension",
+  "private": true,
+  "type": "module",
+  "description": "Pinned lint tooling for CI only; nothing here ships in the extension zip.",
+  "devDependencies": {
+    "@eslint/js": "9.39.5",
+    "eslint": "9.39.5"
+  }
+}

@@ -4,10 +4,12 @@
 
 use std::fs::OpenOptions;
 use std::io::{ErrorKind, Write};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
 use ceibo_shot_core::output::{self, Format, SaveOptions, Stamp};
+use ceibo_shot_core::settings::Notice;
+use ceibo_shot_core::shortcut::Platform;
 use chrono::{Datelike, Timelike};
 use image::codecs::jpeg::JpegEncoder;
 use image::{ExtendedColorType, ImageFormat, RgbaImage};
@@ -50,14 +52,14 @@ fn now() -> Stamp {
 fn body_bytes<'a>(request: &'a Request<'_>) -> Result<&'a [u8], String> {
     match request.body() {
         InvokeBody::Raw(bytes) => Ok(bytes),
-        InvokeBody::Json(_) => Err("expected the image as binary data".to_string()),
+        InvokeBody::Json(_) => Err("se esperaba la imagen como datos binarios".to_string()),
     }
 }
 
 fn decode_png(bytes: &[u8]) -> Result<RgbaImage, String> {
     image::load_from_memory_with_format(bytes, ImageFormat::Png)
         .map(|image| image.into_rgba8())
-        .map_err(|e| format!("the image is not a valid PNG: {e}"))
+        .map_err(|e| format!("la imagen no es un PNG válido: {e}"))
 }
 
 /// The bytes to write for `format`: the PNG as it came (after checking it decodes), or JPEG.
@@ -76,7 +78,7 @@ fn encode(png: &[u8], format: Format) -> Result<Vec<u8>, String> {
                     rgb.height(),
                     ExtendedColorType::Rgb8,
                 )
-                .map_err(|e| format!("cannot encode the JPEG: {e}"))?;
+                .map_err(|e| format!("no se pudo codificar el JPEG: {e}"))?;
             Ok(out)
         }
     }
@@ -86,22 +88,22 @@ fn encode(png: &[u8], format: Format) -> Result<Vec<u8>, String> {
 /// create means an existing file (even one made a moment ago) is never overwritten.
 fn write_unique(options: &SaveOptions, stamp: Stamp, bytes: &[u8]) -> Result<PathBuf, String> {
     std::fs::create_dir_all(&options.folder)
-        .map_err(|e| format!("cannot create {}: {e}", options.folder.display()))?;
+        .map_err(|e| format!("no se pudo crear {}: {e}", options.folder.display()))?;
     for path in output::candidates(options, stamp) {
         match OpenOptions::new().write(true).create_new(true).open(&path) {
             Ok(mut file) => {
                 if let Err(e) = file.write_all(bytes) {
                     drop(file);
                     let _ = std::fs::remove_file(&path);
-                    return Err(format!("cannot write {}: {e}", path.display()));
+                    return Err(format!("no se pudo escribir {}: {e}", path.display()));
                 }
                 return Ok(path);
             }
             Err(e) if e.kind() == ErrorKind::AlreadyExists => continue,
-            Err(e) => return Err(format!("cannot save {}: {e}", path.display())),
+            Err(e) => return Err(format!("no se pudo guardar {}: {e}", path.display())),
         }
     }
-    Err("too many screenshots with the same name".to_string())
+    Err("hay demasiadas capturas con el mismo nombre".to_string())
 }
 
 /// Raw RGBA of the rectangle `x, y, w, h` (frame pixels) of `image`; `None` when it is empty
@@ -126,34 +128,101 @@ pub fn frame_crop(app: AppHandle, x: u32, y: u32, w: u32, h: u32) -> Result<Resp
     let frame = app
         .state::<Frames>()
         .current()
-        .ok_or("there is no capture to crop")?;
+        .ok_or("no hay una captura para recortar")?;
     crop_rgba(&frame.image, x, y, w, h)
         .map(Response::new)
-        .ok_or_else(|| "the selection is outside the captured screen".to_string())
+        .ok_or_else(|| "la selección está fuera de la pantalla capturada".to_string())
+}
+
+/// Passes `result` through; an error also raises the failure notification (always shown), on
+/// top of the inline message the overlay draws from the returned error.
+fn notified<T>(app: &AppHandle, result: Result<T, String>) -> Result<T, String> {
+    if let Err(message) = &result {
+        crate::notify::failure(app, message);
+    }
+    result
 }
 
 /// Copies the PNG in the request body to the clipboard as an image.
 #[tauri::command]
 pub async fn output_copy(app: AppHandle, request: Request<'_>) -> Result<(), String> {
-    let image = decode_png(body_bytes(&request)?)?;
+    let result = copy(&app, &request);
+    notified(&app, result)
+}
+
+fn copy(app: &AppHandle, request: &Request<'_>) -> Result<(), String> {
+    let image = decode_png(body_bytes(request)?)?;
     let (w, h) = image.dimensions();
     app.clipboard()
         .write_image(&tauri::image::Image::new_owned(image.into_raw(), w, h))
-        .map_err(|e| format!("cannot copy to the clipboard: {e}"))
+        .map_err(|e| format!("no se pudo copiar al portapapeles: {e}"))?;
+    crate::notify::show(app, Notice::Copied, "Captura copiada al portapapeles.");
+    Ok(())
 }
 
 /// Saves the PNG in the request body as a new file; returns its path.
 #[tauri::command]
 pub async fn output_save(app: AppHandle, request: Request<'_>) -> Result<String, String> {
+    let result = save(&app, &request);
+    notified(&app, result)
+}
+
+fn save(app: &AppHandle, request: &Request<'_>) -> Result<String, String> {
     let options = app
         .state::<Save>()
         .0
         .lock()
-        .map_err(|_| "the save settings are unavailable")?
+        .map_err(|_| "los ajustes de guardado no están disponibles")?
         .clone()
-        .ok_or("cannot find the Pictures folder")?;
-    let bytes = encode(body_bytes(&request)?, options.format)?;
-    write_unique(&options, now(), &bytes).map(|path| path.display().to_string())
+        .ok_or("no se encontró la carpeta Imágenes")?;
+    let bytes = encode(body_bytes(request)?, options.format)?;
+    let path = write_unique(&options, now(), &bytes)?;
+    if crate::settings::current(app).reveal_after_save {
+        reveal(&path);
+    }
+    let name = path
+        .file_name()
+        .map_or_else(String::new, |n| n.to_string_lossy().into_owned());
+    crate::notify::show(app, Notice::Saved, &format!("Captura guardada: {name}"));
+    Ok(path.display().to_string())
+}
+
+/// Shows the saved file in the file manager (see `ceibo_shot_core::reveal`). A file manager that
+/// cannot start is logged: the screenshot is already saved.
+fn reveal(path: &Path) {
+    let plan = ceibo_shot_core::reveal::command(Platform::current(), path);
+    let mut command = std::process::Command::new(plan.program);
+    add_args(&mut command, &plan);
+    match command.spawn() {
+        // Reap the child so it does not linger as a zombie.
+        Ok(mut child) => {
+            std::thread::spawn(move || {
+                let _ = child.wait();
+            });
+        }
+        Err(e) => eprintln!(
+            "ceibo-shot: cannot show the file with {}: {e}",
+            plan.program
+        ),
+    }
+}
+
+/// Explorer wants its `/select,"path"` argument untouched, so it is passed raw.
+#[cfg(windows)]
+fn add_args(command: &mut std::process::Command, plan: &ceibo_shot_core::reveal::Command) {
+    use std::os::windows::process::CommandExt;
+    if plan.raw_args {
+        for arg in &plan.args {
+            command.raw_arg(arg);
+        }
+    } else {
+        command.args(&plan.args);
+    }
+}
+
+#[cfg(not(windows))]
+fn add_args(command: &mut std::process::Command, plan: &ceibo_shot_core::reveal::Command) {
+    command.args(&plan.args);
 }
 
 #[cfg(test)]

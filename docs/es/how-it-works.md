@@ -1,0 +1,71 @@
+# Cómo funciona
+
+## Piezas
+
+```
+crates/ceibo-shot-core        lógica pura, con tests unitarios: geometría y monitores, nombres
+                              de archivo, ajustes, atajos, requisitos, línea de comandos
+crates/ceibo-shot-app         la app (Rust + Tauri 2): ventanas, captura, portapapeles, bandeja
+  src/                          overlay, capture, output, settings, tray, shortcut, permission, requirements
+  ui/                           las páginas web: el overlay (overlay.html) y Ajustes (settings.html)
+gnome-extension/              extensión de GNOME Shell: botón y atajo que ejecutan `ceibo-shot --capture`
+```
+
+Es un solo stack para todos los sistemas: Rust + Tauri 2. Lo que depende del sistema (captura, atajo, permisos, bandeja, inicio de sesión) vive en `ceibo-shot-app` y se compila solo donde existe; lo que no (geometría, anotaciones, nombres de archivo, ajustes) vive en `ceibo-shot-core`.
+
+## Qué pasa al capturar
+
+1. El atajo, **Capturar área** en el menú o `ceibo-shot --capture` piden una captura. En macOS se comprueba antes el permiso de **Grabación de pantalla**.
+2. La app elige el monitor que está bajo el cursor (en Wayland, siempre el principal) y **captura primero**: la pantalla se congela en una imagen.
+3. La imagen se guarda en memoria (los píxeles originales, para el recorte final, y un BMP que el overlay muestra por un protocolo propio, `frame://`).
+4. Recién entonces se mueve el overlay encima del monitor y se muestra. El overlay es una ventana sin bordes, siempre arriba, que se crea oculta al iniciar la app para que el webview ya esté cargado y la captura sea rápida. En macOS cubre la pantalla en modo de pantalla completa simple; en Linux y Windows, en pantalla completa sin bordes (así tapa también los paneles y la barra de tareas).
+5. En el overlay elegís el área y anotás. Al **Copiar** o **Guardar**, la página recorta los píxeles originales a resolución completa, les dibuja encima las anotaciones y le manda el PNG a la app, que lo copia al portapapeles o lo guarda (en JPG si así lo configuraste, calidad 92).
+6. El overlay se oculta y el cuadro de memoria se descarta.
+
+Solo corre una captura a la vez: un segundo disparo mientras se abre el overlay, o con el overlay ya abierto, se ignora.
+
+### La puerta de «overlay listo»
+
+Si la captura llega justo después de iniciar la app (la extensión de GNOME arrancándola con `--capture`, o el atajo apretado enseguida), la página del overlay puede no estar escuchando todavía y el cuadro se perdería: el overlay quedaría en blanco. Por eso la página avisa cuando está lista (`overlay_ready`) y la captura espera hasta 3 segundos esa señal. Si no llega, lo anota en stderr y captura igual.
+
+## Captura por sistema
+
+| Sistema | Cómo captura |
+| --- | --- |
+| macOS | `xcap` (CoreGraphics), con el permiso de Grabación de pantalla. Sin el permiso macOS solo entrega el fondo de pantalla, por eso se comprueba antes de cada captura. |
+| Windows | `xcap`. Cubre el monitor donde está el cursor, la barra de tareas incluida. Experimental. |
+| Linux X11 | `xcap` (xcb). La geometría de X11 se desescala (`Xft.dpi / 96`) para trabajar en píxeles físicos. |
+| Linux Wayland | El portal `xdg-desktop-portal` Screenshot, no interactivo (con un límite de 30 segundos, un diálogo de permiso incluido): captura todo el escritorio de una vez y se recorta al monitor elegido. La app borra el archivo que deja el portal. Si no hay portal, prueba las vías propias de `xcap` (GNOME Shell, wlroots). Experimental. |
+
+Un monitor que no se puede identificar es un error, nunca otra pantalla. Wayland no le dice a las apps dónde está el cursor ni les deja registrar atajos globales ni ubicar ventanas: de ahí el monitor principal fijo, la pantalla completa del overlay y la extensión de GNOME.
+
+## Una sola instancia
+
+`tauri-plugin-single-instance` es el primer plugin: un segundo `ceibo-shot` le pasa sus argumentos a la instancia que corre y sale con código 0. Si el argumento es `--capture`, la instancia en marcha abre el overlay. Es lo que hace funcionar la extensión de GNOME y un atajo del escritorio que ejecute `ceibo-shot --capture`.
+
+## El atajo y los ajustes
+
+El atajo global se registra al iniciar y se vuelve a registrar al guardar Ajustes. Un atajo que no se puede registrar no se guarda al cambiarlo; si más tarde deja de estar disponible, el menú de la bandeja y Ajustes muestran el motivo. En Wayland el registro «anda» pero solo dispara con una ventana de X11 enfocada, así que la app lo avisa en vez de anunciar un atajo que no funciona. Los permisos y requisitos que faltan (**Faltan permisos**, **Faltan requisitos**) se calculan en el núcleo como lógica pura y la app solo hace las comprobaciones del sistema (ver [Ajustes](settings.md)).
+
+## Dónde se guardan los datos
+
+| Qué | macOS | Linux | Windows |
+| --- | --- | --- | --- |
+| Ajustes (`settings.json`) | `~/Library/Application Support/dev.fcireza.ceiboshot/` | `~/.config/dev.fcireza.ceiboshot/` (o `$XDG_CONFIG_HOME/…`) | `%APPDATA%\dev.fcireza.ceiboshot\` |
+| Capturas (por defecto) | `~/Pictures/Ceibo Shot` | `~/Pictures/Ceibo Shot` (o la carpeta Imágenes de XDG) | `Imágenes\Ceibo Shot` |
+| Abrir al iniciar sesión | un LaunchAgent | una entrada en `~/.config/autostart/` | la clave `Run` del usuario en el registro |
+
+Las claves de `settings.json` están en [Ajustes](settings.md#dónde-se-guardan). Las capturas se guardan como `Ceibo Shot AAAA-MM-DD at HH.MM.SS.png` (o `.jpg`), sin pisar nunca un archivo existente. La app no escribe ningún archivo de registro: sus mensajes van a stderr.
+
+## Privacidad
+
+Todo ocurre en tu equipo. Ceibo Shot no sube nada, no pide cuentas, no genera links y no tiene telemetría. La imagen vive en memoria hasta que la copiás o la guardás. Solo pide el permiso de Grabación de pantalla en macOS y, si activás los avisos, enviar notificaciones.
+
+## Identificadores que conviene conocer
+
+| Qué | Valor |
+| --- | --- |
+| Identificador de la app | `dev.fcireza.ceiboshot` |
+| Binario | `ceibo-shot` |
+| Extensión de GNOME | `ceibo-shot@fcireza.github.io` |
+| App de macOS | `Ceibo Shot.app` |

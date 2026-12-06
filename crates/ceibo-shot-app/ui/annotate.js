@@ -8,11 +8,11 @@
 
   // The Ceibo Shot palette (design/ceibo-shot/01-captura.html).
   const PALETTE = [
-    { name: "Red", color: "#ec3a22" },
-    { name: "Amber", color: "#ffb04a" },
-    { name: "Green", color: "#28c840" },
-    { name: "Blue", color: "#0a84ff" },
-    { name: "White", color: "#ffffff" },
+    { name: "Rojo", color: "#ec3a22" },
+    { name: "Ámbar", color: "#ffb04a" },
+    { name: "Verde", color: "#28c840" },
+    { name: "Azul", color: "#0a84ff" },
+    { name: "Blanco", color: "#ffffff" },
   ];
 
   const MARKER_ALPHA = 0.4;

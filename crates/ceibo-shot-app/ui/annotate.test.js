@@ -9,6 +9,10 @@ test("the palette is the design's five colors, red first", () => {
   assert.deepEqual(A.TOOLS, ["pen", "line", "arrow", "rect", "text", "marker", "blur"]);
 });
 
+test("the palette names (tooltips and screen reader labels) are in Spanish", () => {
+  assert.deepEqual(A.PALETTE.map((p) => p.name), ["Rojo", "Ámbar", "Verde", "Azul", "Blanco"]);
+});
+
 test("styleFor scales widths by frame pixels per CSS pixel", () => {
   assert.equal(A.styleFor("pen", 2).width, 6);
   assert.equal(A.styleFor("marker", 2).width, 28);

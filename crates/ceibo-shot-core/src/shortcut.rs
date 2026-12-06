@@ -49,19 +49,23 @@ pub enum ShortcutError {
 impl fmt::Display for ShortcutError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            ShortcutError::Empty => write!(f, "Press a key combination."),
+            ShortcutError::Empty => write!(f, "Presioná una combinación de teclas."),
             ShortcutError::ModifierOnly => {
-                write!(f, "Add a key to the modifiers (for example S).")
+                write!(f, "Agregá una tecla a los modificadores (por ejemplo S).")
             }
             ShortcutError::NeedsModifier => {
                 write!(
                     f,
-                    "Add a modifier key (Ctrl, Alt, Shift or the system key)."
+                    "Agregá una tecla modificadora (Ctrl, Alt, Shift o la tecla del sistema)."
                 )
             }
-            ShortcutError::UnknownKey(k) => write!(f, "\"{k}\" is not a supported key."),
-            ShortcutError::MoreThanOneKey => write!(f, "Use only one non-modifier key."),
-            ShortcutError::Reserved(s) => write!(f, "{s} is reserved by macOS for screenshots."),
+            ShortcutError::UnknownKey(k) => write!(f, "\"{k}\" no es una tecla admitida."),
+            ShortcutError::MoreThanOneKey => {
+                write!(f, "Usá una sola tecla que no sea modificadora.")
+            }
+            ShortcutError::Reserved(s) => {
+                write!(f, "macOS reserva {s} para las capturas de pantalla.")
+            }
         }
     }
 }
@@ -339,13 +343,38 @@ mod tests {
     }
 
     #[test]
+    fn every_shortcut_problem_is_explained_in_spanish() {
+        let said = |e: ShortcutError| e.to_string();
+        assert_eq!(
+            said(ShortcutError::Empty),
+            "Presioná una combinación de teclas."
+        );
+        assert_eq!(
+            said(ShortcutError::ModifierOnly),
+            "Agregá una tecla a los modificadores (por ejemplo S)."
+        );
+        assert_eq!(
+            said(ShortcutError::NeedsModifier),
+            "Agregá una tecla modificadora (Ctrl, Alt, Shift o la tecla del sistema)."
+        );
+        assert_eq!(
+            said(ShortcutError::UnknownKey("Banana".into())),
+            "\"Banana\" no es una tecla admitida."
+        );
+        assert_eq!(
+            said(ShortcutError::MoreThanOneKey),
+            "Usá una sola tecla que no sea modificadora."
+        );
+    }
+
+    #[test]
     fn macos_screenshot_shortcuts_are_reserved() {
         for n in ["3", "4", "5"] {
             let err = parse(&format!("Cmd+Shift+{n}"), MacOs).unwrap_err();
             assert_eq!(err, ShortcutError::Reserved(format!("⇧⌘{n}")));
             assert_eq!(
                 err.to_string(),
-                format!("⇧⌘{n} is reserved by macOS for screenshots.")
+                format!("macOS reserva ⇧⌘{n} para las capturas de pantalla.")
             );
         }
         // Extra modifiers make a different shortcut; other systems do not reserve them.

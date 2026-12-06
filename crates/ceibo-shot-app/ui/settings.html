@@ -1,31 +1,54 @@
 <!doctype html>
-<html lang="en">
+<html lang="es">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Ceibo Shot Settings</title>
+<title>Ajustes de Ceibo Shot</title>
 <link rel="stylesheet" href="settings.css">
 </head>
 <body>
-<main class="win" aria-label="Ceibo Shot settings">
- <header class="top"><svg xmlns="http://www.w3.org/2000/svg" viewBox="-15.42 -2.35 108.38 108.38"><defs><linearGradient id="g1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff7a3a"/><stop offset=".55" stop-color="#ec3a22"/><stop offset="1" stop-color="#b8161c"/></linearGradient><linearGradient id="g2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffb04a"/><stop offset=".6" stop-color="#ff6a2c"/><stop offset="1" stop-color="#e8351e"/></linearGradient></defs><g transform="translate(50 90)"><path d="M0 0C-30 -16 -36 -52 -9 -76C-24 -50 -17 -22 0 0Z" fill="url(#g1)" fill-opacity="0.35" transform="rotate(22)"/><path d="M0 0C-30 -16 -36 -52 -9 -76C-24 -50 -17 -22 0 0Z" fill="url(#g1)" fill-opacity="0.5" transform="rotate(11)"/><path d="M0 0C-30 -16 -36 -52 -9 -76C-24 -50 -17 -22 0 0Z" fill="url(#g2)" fill-opacity="0.65" transform="rotate(0)"/><path d="M0 0C-30 -16 -36 -52 -9 -76C-24 -50 -17 -22 0 0Z" fill="url(#g1)" fill-opacity="0.8" transform="rotate(-11)"/><path d="M0 0C-30 -16 -36 -52 -9 -76C-24 -50 -17 -22 0 0Z" fill="url(#g2)" fill-opacity="1" transform="rotate(-22)"/></g><path d="M-10.54 24.20V2.53H11.13 M66.41 2.53H88.08V24.20 M88.08 79.48V101.15H66.41 M11.13 101.15H-10.54V79.48" fill="none" stroke="#ffb04a" stroke-width="5.42" stroke-linecap="round" stroke-linejoin="round"/></svg><h1>Settings</h1><small id="version"></small></header>
- <p id="notice" class="need" role="note" hidden></p>
- <p id="general-error" class="error" role="alert" hidden></p>
- <section aria-labelledby="h-shortcut"><h2 id="h-shortcut">Shortcut</h2>
-  <div class="r"><div><label for="shortcut-button">Capture an area</label><small id="shortcut-help"></small><small id="shortcut-error" class="error" role="alert" hidden></small></div>
-   <div class="c"><span id="shortcut-key" class="key"></span><button id="shortcut-button" type="button">Change…</button><button id="shortcut-reset" type="button">Reset</button></div></div>
- </section>
- <section aria-labelledby="h-capture"><h2 id="h-capture">When capturing</h2>
-  <div class="r"><div><label for="folder">Save to</label><small id="folder-help">Leave it empty to use the default folder. It is created if it does not exist.</small><small id="folder-error" class="error" role="alert" hidden></small></div>
-   <div class="c"><input id="folder" type="text" spellcheck="false" autocomplete="off" placeholder="Default folder"></div></div>
-  <div class="r"><div><label id="l-format">Format</label></div>
-   <div class="c"><span class="seg" role="group" aria-labelledby="l-format"><button type="button" data-format="png" aria-pressed="false">PNG</button><button type="button" data-format="jpg" aria-pressed="false">JPG</button></span></div></div>
- </section>
- <section aria-labelledby="h-general"><h2 id="h-general">General</h2>
-  <div class="r"><div><label id="l-appearance">Appearance</label></div>
-   <div class="c"><span class="seg" role="group" aria-labelledby="l-appearance"><button type="button" data-appearance="light" aria-pressed="false">Light</button><button type="button" data-appearance="dark" aria-pressed="false">Dark</button><button type="button" data-appearance="system" aria-pressed="false">System</button></span></div></div>
- </section>
- <footer><span id="status" role="status"></span><button id="cancel" type="button">Close</button><button id="save" type="button" class="primary" disabled>Save</button></footer>
+<main class="win" aria-label="Ajustes de Ceibo Shot">
+ <div class="wm" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" viewBox="-15.42 -2.35 108.38 108.38"><defs><linearGradient id="g1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff7a3a"/><stop offset=".55" stop-color="#ec3a22"/><stop offset="1" stop-color="#b8161c"/></linearGradient><linearGradient id="g2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffb04a"/><stop offset=".6" stop-color="#ff6a2c"/><stop offset="1" stop-color="#e8351e"/></linearGradient></defs><g transform="translate(50 90)"><path d="M0 0C-30 -16 -36 -52 -9 -76C-24 -50 -17 -22 0 0Z" fill="url(#g1)" fill-opacity="0.35" transform="rotate(22)"/><path d="M0 0C-30 -16 -36 -52 -9 -76C-24 -50 -17 -22 0 0Z" fill="url(#g1)" fill-opacity="0.5" transform="rotate(11)"/><path d="M0 0C-30 -16 -36 -52 -9 -76C-24 -50 -17 -22 0 0Z" fill="url(#g2)" fill-opacity="0.65" transform="rotate(0)"/><path d="M0 0C-30 -16 -36 -52 -9 -76C-24 -50 -17 -22 0 0Z" fill="url(#g1)" fill-opacity="0.8" transform="rotate(-11)"/><path d="M0 0C-30 -16 -36 -52 -9 -76C-24 -50 -17 -22 0 0Z" fill="url(#g2)" fill-opacity="1" transform="rotate(-22)"/></g><path d="M-10.54 24.20V2.53H11.13 M66.41 2.53H88.08V24.20 M88.08 79.48V101.15H66.41 M11.13 101.15H-10.54V79.48" fill="none" stroke="#ffb04a" stroke-width="5.42" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+ <h1 class="sr">Ajustes</h1>
+ <div class="body">
+  <section id="missing" class="need" aria-labelledby="missing-title" hidden>
+   <h2 id="missing-title"><svg class="wi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 2 20h20z"/><path d="M12 10v5M12 18v.5"/></svg><span id="missing-name"></span></h2>
+   <div id="missing-rows"></div>
+   <p class="refresh">Se actualiza al abrir esta ventana y al volver a ella.</p>
+  </section>
+  <p id="notice" class="need note" role="note" hidden></p>
+  <p id="general-error" class="error" role="alert" hidden></p>
+  <details class="sec" open><summary><h2 id="h-shortcut">Atajo</h2><span class="sum" id="sum-shortcut"></span></summary>
+   <div class="card">
+    <div class="r"><div><span class="lb" id="l-shortcut">Capturar un área</span><small id="shortcut-help"></small><small id="shortcut-error" class="error" role="alert" hidden></small></div>
+     <div class="c"><kbd id="shortcut-key" class="key" aria-labelledby="l-shortcut"></kbd><button id="shortcut-button" type="button">Cambiar…</button><button id="shortcut-reset" type="button" aria-label="Restablecer el atajo al predeterminado">Restablecer</button></div></div>
+   </div></details>
+  <details class="sec" open><summary><h2 id="h-capture">Al capturar</h2><span class="sum" id="sum-capture"></span></summary>
+   <div class="card">
+    <div class="r"><div><span class="lb" id="l-folder">Guardar en</span><small id="folder-help">Se crea si no existe.</small><small id="folder-error" class="error" role="alert" hidden></small></div>
+     <div class="c"><span id="folder-path" class="path" aria-labelledby="l-folder"></span><button id="folder-button" type="button" aria-describedby="l-folder">Cambiar…</button><button id="folder-reset" type="button" aria-label="Usar la carpeta predeterminada" hidden>Predeterminada</button></div></div>
+    <div class="r"><div><span class="lb" id="l-format">Formato</span></div>
+     <div class="c"><span class="seg" role="group" aria-labelledby="l-format"><button type="button" data-format="png" aria-pressed="false">PNG</button><button type="button" data-format="jpg" aria-pressed="false">JPG</button></span></div></div>
+    <div class="r"><div><label for="reveal-after-save" class="lb">Mostrar la carpeta al guardar</label><small id="reveal-help"></small></div>
+     <input id="reveal-after-save" class="sw" type="checkbox" role="switch" data-switch="reveal_after_save"></div>
+   </div></details>
+  <details class="sec"><summary><h2 id="h-notices">Avisos</h2><span class="sum" id="sum-notices"></span></summary>
+   <div class="card">
+    <div class="r"><div><label for="notify-saved" class="lb">Captura guardada</label><small>Avisa con el nombre del archivo.</small></div>
+     <input id="notify-saved" class="sw" type="checkbox" role="switch" data-switch="notify_saved"></div>
+    <div class="r"><div><label for="notify-copied" class="lb">Captura copiada</label><small>Avisa cuando la imagen queda en el portapapeles.</small></div>
+     <input id="notify-copied" class="sw" type="checkbox" role="switch" data-switch="notify_copied"></div>
+    <div class="r"><div><span class="lb">Fallos</span><small>Siempre se avisan: no se pueden apagar.</small></div><span class="always">Siempre</span></div>
+   </div></details>
+  <details class="sec"><summary><h2 id="h-general">General</h2><span class="sum" id="sum-general"></span></summary>
+   <div class="card">
+    <div class="r"><div><span class="lb" id="l-appearance">Apariencia</span></div>
+     <div class="c"><span class="seg" role="group" aria-labelledby="l-appearance"><button type="button" data-appearance="light" aria-pressed="false">Claro</button><button type="button" data-appearance="system" aria-pressed="false">Auto</button><button type="button" data-appearance="dark" aria-pressed="false">Oscuro</button></span></div></div>
+    <div class="r"><div><label for="open-at-login" class="lb">Abrir al iniciar sesión</label><small>Inicia Ceibo Shot al entrar a tu sesión.</small></div>
+     <input id="open-at-login" class="sw" type="checkbox" role="switch" data-switch="open_at_login"></div>
+   </div></details>
+ </div>
+ <div class="foot"><span id="version" class="ver"></span><span id="st" class="st" role="status" aria-live="polite"><i aria-hidden="true"></i><span id="status"></span></span><button id="cancel" type="button" disabled>Cancelar</button><button id="save" type="button" class="primary" disabled>Guardar</button></div>
 </main>
 <script src="settings-logic.js"></script>
 <script src="settings.js"></script>

@@ -1,0 +1,118 @@
+# Instalación
+
+Las versiones están en [GitHub Releases](https://github.com/fcireza/ceibo-shot/releases/latest); también se puede compilar desde el código. Para publicar una versión, ver [Lanzar una versión](../RELEASING.md).
+
+Cada release trae `SHA256SUMS` (las sumas de todos los archivos) y un `.sha256` por archivo. En los ejemplos, cambiá `<versión>` por la que bajes.
+
+**Verificar una descarga.** Bajá `SHA256SUMS` a la misma carpeta y:
+
+```sh
+shasum -a 256 -c --ignore-missing SHA256SUMS      # macOS (en Linux también sha256sum -c --ignore-missing SHA256SUMS)
+```
+
+```powershell
+# Windows: compará con la línea del archivo en SHA256SUMS
+Get-FileHash .\CeiboShot-<versión>-windows-x64.msi -Algorithm SHA256
+```
+
+## macOS
+
+Requisitos: macOS 13 o superior (Apple Silicon o Intel; el `.dmg` es universal).
+
+### Con Homebrew
+
+```sh
+brew tap fcireza/ceibo-shot https://github.com/fcireza/ceibo-shot
+brew trust fcireza/ceibo-shot     # Homebrew 7 o posterior pide confiar en taps de terceros; las versiones anteriores no tienen este comando
+brew install --cask ceibo-shot
+```
+
+Instala la última versión publicada. La app va firmada ad hoc y sin notarizar, pero el cask quita la marca de cuarentena, así que abre sin avisos. Se actualiza con `brew upgrade --cask ceibo-shot`, y `brew uninstall --cask --zap ceibo-shot` la quita con sus datos.
+
+### Con el `.dmg`
+
+Bajá `CeiboShot-<versión>-macos-universal.dmg` de Releases, abrilo y arrastrá **Ceibo Shot** a Aplicaciones.
+
+### La primera vez que abrís la app desde el `.dmg`
+
+La app no está notarizada por Apple, así que macOS la bloquea la primera vez («no se puede verificar…»). Para permitirla:
+
+1. Intentá abrir **Ceibo Shot** una vez y cerrá el aviso.
+2. Abrí **Ajustes del Sistema → Privacidad y seguridad**, bajá hasta el mensaje sobre «Ceibo Shot» y tocá **Abrir igualmente**.
+3. Confirmá con tu contraseña o Touch ID y volvé a abrirla. Después de esto no te lo vuelve a pedir.
+
+Por Terminal: `xattr -dr com.apple.quarantine "/Applications/Ceibo Shot.app"`. Con Homebrew no hace falta nada de esto.
+
+### Permiso de Grabación de pantalla
+
+Para capturar, macOS pide **Grabación de pantalla** (Ajustes del Sistema → Privacidad y seguridad → Grabación de pantalla). Activalo para Ceibo Shot y volvé a abrir la app. Al ir firmada ad hoc, macOS puede pedirlo de nuevo después de cada actualización. Si falta, Ajustes muestra **Faltan permisos** con un botón **Abrir Ajustes** (ver [Ajustes](settings.md#faltan-permisos-macos)).
+
+## Linux
+
+Requisitos: x86_64 con glibc 2.36 o más nuevo (Debian 12+, Ubuntu 24.04+, Fedora y Arch actuales). **Ubuntu 22.04 no está soportado.** Las librerías `webkit2gtk-4.1`, `gtk3`, `ayatana-appindicator` y `libpipewire` tienen que estar en el sistema (los paquetes `.deb`, `.rpm` y el de Arch las declaran).
+
+| Formato | Cómo |
+| --- | --- |
+| `.deb` (Debian, Ubuntu) | `sudo apt install ./ceibo-shot-<versión>-linux-amd64.deb` |
+| `.rpm` (Fedora) | `sudo dnf install ./ceibo-shot-<versión>-linux-x86_64.rpm` |
+| `.AppImage` | `chmod +x ceibo-shot-<versión>-linux-x86_64.AppImage && ./ceibo-shot-<versión>-linux-x86_64.AppImage` |
+| `.tar.gz` | `ceibo-shot-<versión>-linux-x86_64.tar.gz` trae el binario, los íconos y el `.desktop` |
+| AUR (Arch) | desde un clon del repo, `cd packaging/aur && makepkg -si` (paquete `ceibo-shot-bin`, armado desde el `tar.gz` del release); cuando esté publicado en el AUR, `yay -S ceibo-shot-bin` |
+| Homebrew | ver abajo |
+
+### Con Homebrew
+
+Hay una fórmula `ceibo-shot` (el mismo tap que el cask de macOS) para Linux x86_64:
+
+```sh
+brew tap fcireza/ceibo-shot https://github.com/fcireza/ceibo-shot
+brew trust fcireza/ceibo-shot     # Homebrew 7 o posterior
+brew install ceibo-shot           # sin --cask: en Linux es una fórmula
+```
+
+Las bibliotecas del sistema no vienen con Homebrew: instalá `webkit2gtk-4.1`, `gtk3`, `ayatana-appindicator` y `libpipewire` con el gestor de paquetes de tu distribución (la fórmula muestra los nombres de Debian/Ubuntu al terminar). Se actualiza con `brew upgrade ceibo-shot` y se quita con `brew uninstall ceibo-shot`.
+
+### X11 y Wayland
+
+X11 captura directo. **Wayland es experimental:** usa el portal `xdg-desktop-portal` Screenshot (necesita `xdg-desktop-portal` y el backend de tu escritorio, que puede pedir permiso una vez). En Wayland:
+
+- la app no puede registrar un atajo global: en GNOME instalá la [extensión](#extensión-de-gnome); en otros escritorios usá **Capturar área** en el menú de la bandeja o asigná `ceibo-shot --capture` a un atajo de tu escritorio;
+- la captura siempre abre en el monitor principal, porque Wayland no le dice a las apps dónde está el cursor.
+
+## Windows (experimental)
+
+Bajá uno de los dos instaladores de Releases y ejecutalo:
+
+- `CeiboShot-<versión>-windows-x64.msi` (instalador MSI), o
+- `CeiboShot-<versión>-windows-x64-setup.exe` (instalador NSIS, por usuario, sin permisos de administrador).
+
+Los instaladores no están firmados, así que SmartScreen puede avisar: **Más información** y **Ejecutar de todas formas**. Necesita WebView2 (si falta, el instalador lo descarga). El atajo es Ctrl+Alt+S y el ícono queda en la bandeja (si no lo ves, está en el menú de íconos ocultos). Windows es experimental: compila y pasa los tests en CI, pero no se probó en una PC real.
+
+## Extensión de GNOME
+
+GNOME en Wayland no deja que una app registre un atajo global. La extensión agrega un botón en el panel superior (clic: capturar; clic derecho: **Capturar área** y **Ajustes del atajo…**) y el atajo Ctrl+Alt+S, y ambos ejecutan `ceibo-shot --capture`. Sirve para GNOME 45 a 51; la app tiene que estar instalada y `ceibo-shot` en el `PATH`.
+
+```sh
+gnome-extensions install --force ceibo-shot-gnome-extension-<versión>.zip
+# cerrá sesión y volvé a entrar (Wayland), y después:
+gnome-extensions enable ceibo-shot@fcireza.github.io
+```
+
+Es experimental: nunca se cargó en un GNOME Shell real. El atajo se cambia en las preferencias de la extensión; en X11 la app también registra el suyo, así que dejá activo uno solo. Detalles en el [README de la extensión](../../gnome-extension/README.md) (en inglés). Desde el código: `gnome-extension/pack.sh`.
+
+## Desde el código
+
+Ver [Desarrollo](development.md).
+
+## Actualizar
+
+- **macOS:** `brew upgrade --cask ceibo-shot`, o bajá el `.dmg` nuevo de [Releases](https://github.com/fcireza/ceibo-shot/releases/latest).
+- **Linux:** `brew upgrade ceibo-shot`, o instalá el paquete nuevo con el gestor de tu distribución.
+- **Windows:** ejecutá el instalador nuevo.
+- **GNOME:** volvé a instalar el `ceibo-shot-gnome-extension-<versión>.zip` nuevo; la extensión no se actualiza sola.
+
+## Quitar
+
+- **macOS:** `brew uninstall --cask --zap ceibo-shot`, o mové `Ceibo Shot.app` a la papelera. Tus capturas no se tocan.
+- **Linux y Windows:** desinstalá con el gestor de paquetes (`apt remove ceibo-shot`, `dnf remove ceibo-shot`), con **Aplicaciones instaladas** de Windows, o borrá el binario. Los ajustes quedan en la carpeta de configuración (ver [Cómo funciona](how-it-works.md#dónde-se-guardan-los-datos)).
+- **GNOME:** `gnome-extensions disable ceibo-shot@fcireza.github.io` y `gnome-extensions uninstall ceibo-shot@fcireza.github.io`.
