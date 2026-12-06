@@ -7,6 +7,7 @@ pub mod cli;
 pub mod desktop;
 pub mod monitor;
 pub mod output;
+pub mod permission;
 pub mod requirements;
 pub mod reveal;
 pub mod settings;

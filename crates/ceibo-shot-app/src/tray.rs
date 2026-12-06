@@ -5,6 +5,8 @@
 use ceibo_shot_core::shortcut::{self, Platform};
 use tauri::menu::{Menu, MenuItem, PredefinedMenuItem};
 use tauri::tray::TrayIconBuilder;
+#[cfg(target_os = "macos")]
+use tauri::tray::TrayIconEvent;
 use tauri::AppHandle;
 
 const TRAY_ID: &str = "main";
@@ -19,6 +21,16 @@ pub fn icon() -> tauri::Result<tauri::image::Image<'static>> {
     tauri::image::Image::from_bytes(bytes)
 }
 
+/// Whether the current menu shows "Dar permiso de pantalla…" (macOS only; elsewhere it never does).
+#[cfg(target_os = "macos")]
+static GRANT_SHOWN: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// The item must show now: Screen Recording is missing (macOS only).
+#[cfg(target_os = "macos")]
+fn grant_item_wanted() -> bool {
+    ceibo_shot_core::permission::show_grant_item(crate::permission::screen_recording_granted())
+}
+
 /// Creates the tray icon with its menu. Needs the settings state ([`crate::settings::init`]).
 pub fn build(app: &AppHandle) -> tauri::Result<()> {
     let builder = TrayIconBuilder::with_id(TRAY_ID);
@@ -30,7 +42,27 @@ pub fn build(app: &AppHandle) -> tauri::Result<()> {
     builder
         .tooltip(tooltip(app))
         .menu(&menu(app)?)
+        // Tauri has no "menu about to open" event; the pointer entering the icon is the closest
+        // one, so the permission item is up to date before the click (macOS only).
+        .on_tray_icon_event(|tray, event| {
+            #[cfg(target_os = "macos")]
+            if matches!(event, TrayIconEvent::Enter { .. })
+                && grant_item_wanted() != GRANT_SHOWN.load(std::sync::atomic::Ordering::Relaxed)
+            {
+                let _ = refresh(tray.app_handle());
+            }
+            #[cfg(not(target_os = "macos"))]
+            let _ = (tray, event);
+        })
         .on_menu_event(|app, event| match event.id().as_ref() {
+            #[cfg(target_os = "macos")]
+            "grant_screen" => {
+                let app = app.clone();
+                std::thread::spawn(move || {
+                    crate::permission::request_and_open_pane();
+                    let _ = refresh(&app);
+                });
+            }
             "capture" => {
                 // Like the shortcut: a capture (a portal round trip on Wayland) must not
                 // block the event loop.
@@ -39,6 +71,9 @@ pub fn build(app: &AppHandle) -> tauri::Result<()> {
                     if let Err(e) = crate::overlay::open(&app) {
                         crate::notify::failure(&app, &e);
                     }
+                    // The attempt may have changed the permission (macOS item).
+                    #[cfg(target_os = "macos")]
+                    let _ = refresh(&app);
                 });
             }
             "open_folder" => {
@@ -129,7 +164,28 @@ fn menu(app: &AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
 
     let separator = PredefinedMenuItem::separator(app)?;
     let separator2 = PredefinedMenuItem::separator(app)?;
-    let mut items: Vec<&dyn tauri::menu::IsMenuItem<tauri::Wry>> = vec![&capture];
+    let mut items: Vec<&dyn tauri::menu::IsMenuItem<tauri::Wry>> = Vec::new();
+    // macOS: while Screen Recording is missing, the grant item goes first, with a separator.
+    #[cfg(target_os = "macos")]
+    let (grant, grant_separator);
+    #[cfg(target_os = "macos")]
+    {
+        let wanted = grant_item_wanted();
+        GRANT_SHOWN.store(wanted, std::sync::atomic::Ordering::Relaxed);
+        if wanted {
+            grant = MenuItem::with_id(
+                app,
+                "grant_screen",
+                "Dar permiso de pantalla…",
+                true,
+                None::<&str>,
+            )?;
+            grant_separator = PredefinedMenuItem::separator(app)?;
+            items.push(&grant);
+            items.push(&grant_separator);
+        }
+    }
+    items.push(&capture);
     let unavailable;
     if let Some(why) = &failure {
         unavailable = MenuItem::with_id(

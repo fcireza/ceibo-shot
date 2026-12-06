@@ -37,10 +37,11 @@ En la carpeta de **Guardar en** de [Ajustes](settings.md), por defecto `Ceibo Sh
 
 ## El menú del ícono
 
-Clic en el ícono de la barra de menú (macOS) o de la bandeja (Windows y Linux). Es el mismo en todos los sistemas:
+Clic en el ícono de la barra de menú (macOS) o de la bandeja (Windows y Linux). Es el mismo en todos los sistemas, salvo el primer ítem (solo macOS):
 
 | Ítem | Qué hace |
 | --- | --- |
+| **Dar permiso de pantalla…** | Solo en macOS y solo mientras falta el permiso de Grabación de pantalla: arriba del menú, lo pide y abre Ajustes del Sistema en esa sección. Desaparece cuando se concede. |
 | **Capturar área** | Abre el overlay. Muestra el atajo a la derecha mientras está registrado; si no pudo registrarse, aparece debajo una línea deshabilitada **Atajo no disponible: …** con el motivo. |
 | **Abrir carpeta** | Abre la carpeta de destino de las capturas. |
 | **Ajustes…** | Abre la ventana de [Ajustes](settings.md) (⌘, en macOS, Ctrl+, en el resto). |

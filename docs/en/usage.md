@@ -60,6 +60,7 @@ Click (or right click, depending on the system) the icon in the menu bar or tray
 
 | Item | What it does |
 | --- | --- |
+| **Dar permiso de pantalla…** (Grant screen permission…) | macOS only, at the top, and only while the Screen Recording permission is missing: it requests it and opens System Settings on that pane. It disappears once granted. |
 | **Capturar área** (Capture area) | Starts a capture. It shows the saved shortcut on the right while the shortcut is registered. |
 | **Atajo no disponible: …** (Shortcut not available: …) | Only shown when the shortcut cannot be registered (another app owns it, or Wayland); it says why. |
 | **Abrir carpeta** (Open folder) | Opens the save folder. |
