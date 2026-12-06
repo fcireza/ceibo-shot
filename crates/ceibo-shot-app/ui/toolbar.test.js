@@ -69,3 +69,16 @@ test("popoverPlacement aligns to the right edge of the anchor unless that leaves
   assert.equal(T.popoverPlacement({ left: 300, right: 700, top: 300, bottom: 348 }, pop, bounds).horizontal, "right");
   assert.equal(T.popoverPlacement({ left: 0, right: 150, top: 300, bottom: 348 }, pop, bounds).horizontal, "left");
 });
+
+test("stepping from a stored position beyond the bounds moves 10 px from the clamped position", () => {
+  const clamped = T.clampPosition({ x: 5000, y: 20 }, size, bounds);
+  const next = T.clampPosition(T.stepPosition(clamped, "ArrowLeft", false), size, bounds);
+  assert.deepEqual(next, { x: clamped.x - 10, y: 20 });
+});
+
+test("the grip keys (arrows, Home) are not overlay shortcuts, so they only ever move the toolbar", () => {
+  const L = require("./logic.js");
+  for (const key of ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Home"]) {
+    assert.equal(L.keyAction({ key }, { editing: false, hasSelection: true }), null, key);
+  }
+});

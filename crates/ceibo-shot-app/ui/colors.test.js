@@ -162,3 +162,12 @@ test("the old stored shape (recents) is ignored", () => {
 test("storage key", () => {
   assert.equal(C.STORAGE_KEY, "ceibo-shot.colors");
 });
+
+test("parseStored over the cap keeps the most used entries, not the first in storage order", () => {
+  const many = Array.from({ length: C.MAX_TRACKED + 6 }, (_, i) => [C.toHex([i, 1, 1]), i < C.MAX_TRACKED ? 1 : 5]);
+  const { uses } = C.parseStored(JSON.stringify({ uses: many }));
+  assert.equal(uses.length, C.MAX_TRACKED);
+  for (const [c] of many.slice(C.MAX_TRACKED)) assert.ok(uses.some((u) => u[0] === c && u[1] === 5), c);
+  // the first-stored entries with the lowest rank (latest among ties) are the ones dropped
+  assert.ok(!uses.some((u) => u[0] === many[C.MAX_TRACKED - 1][0]));
+});

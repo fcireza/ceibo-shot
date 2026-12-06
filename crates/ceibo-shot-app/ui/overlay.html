@@ -31,7 +31,7 @@
     <span id="recent" role="group" aria-label="Más usados"></span>
     <button type="button" id="pkb" aria-haspopup="dialog" aria-expanded="false" aria-controls="pop" title="Más colores: cuadro RGB" aria-label="Más colores: cuadro RGB"></button>
     <div id="pop" role="dialog" aria-label="Elegir un color" hidden>
-      <div id="sv" tabindex="0" role="application" aria-roledescription="selector de saturación y brillo" aria-label="Saturación y brillo"><i id="svt"></i></div>
+      <div id="sv" tabindex="0" role="slider" aria-roledescription="selector de saturación y brillo" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100" aria-label="Saturación y brillo"><i id="svt"></i></div>
       <label class="hl">Matiz<input type="range" id="hue" min="0" max="359" value="0"></label>
       <div class="hx"><span id="prev" aria-hidden="true"></span><label>Hex<input type="text" id="hex" maxlength="7" spellcheck="false" autocomplete="off"></label><output id="rgb" aria-label="Valores RGB"></output></div>
       <div class="pb"><button type="button" id="pcancel">Cancelar</button><button type="button" id="puse" class="primary">Usar color</button></div>

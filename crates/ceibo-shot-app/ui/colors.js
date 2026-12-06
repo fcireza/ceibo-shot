@@ -131,8 +131,15 @@
         const n = Math.min(MAX_COUNT, count);
         const seen = uses.find((u) => u[0] === c);
         if (seen) seen[1] = Math.min(MAX_COUNT, seen[1] + n);
-        else if (uses.length < MAX_TRACKED) uses.push([c, n]);
+        else uses.push([c, n]);
       }
+    }
+    if (uses.length > MAX_TRACKED) {
+      // keep the most used (ties: first stored), in storage order
+      const keep = new Set(
+        uses.map((u, i) => ({ u, i })).sort((a, b) => b.u[1] - a.u[1] || a.i - b.i).slice(0, MAX_TRACKED).map((e) => e.u),
+      );
+      return { current, uses: uses.filter((u) => keep.has(u)) };
     }
     return { current, uses };
   }

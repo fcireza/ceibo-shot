@@ -115,6 +115,8 @@
     state.drag = null;
     state.editing = null;
     state.busy = false;
+    gripDrag = null;
+    tb.classList.remove("moving");
     state.stack.clear();
     textInput.hidden = true;
     textInput.value = "";
@@ -221,6 +223,7 @@
     hue.value = String(Math.round(hsv.h) % 360);
     $("prev").style.background = x;
     $("rgb").textContent = rgb.join(", ");
+    sv.setAttribute("aria-valuenow", String(Math.round(hsv.s * 100)));
     sv.setAttribute("aria-valuetext", `Saturación ${Math.round(hsv.s * 100)} %, brillo ${Math.round(hsv.v * 100)} %`);
     if (!fromHex) hex.value = x.toUpperCase();
     hex.removeAttribute("aria-invalid");
@@ -346,6 +349,7 @@
   let gripDrag = null;
   grip.addEventListener("pointerdown", (ev) => {
     if (ev.button !== 0) return;
+    commitText(); // preventDefault below suppresses mousedown, which would have committed it
     gripDrag = { dx: ev.clientX - tb.offsetLeft, dy: ev.clientY - tb.offsetTop };
     grip.setPointerCapture(ev.pointerId);
     tb.classList.add("moving");
@@ -368,13 +372,16 @@
   grip.addEventListener("pointercancel", endGripDrag);
   grip.addEventListener("keydown", (ev) => {
     if (ev.key === "Home") {
+      ev.stopPropagation();
       ev.preventDefault();
       state.tbPos = null; // back to following the selection
     } else {
-      const from = state.tbPos || { x: tb.offsetLeft, y: tb.offsetTop };
+      const stored = state.tbPos || { x: tb.offsetLeft, y: tb.offsetTop };
+      const from = T.clampPosition(stored, tbSize(), bounds());
       const next = T.stepPosition(from, ev.key, ev.shiftKey);
       if (!next) return;
       ev.preventDefault();
+      ev.stopPropagation();
       state.tbPos = T.clampPosition(next, tbSize(), bounds());
     }
     closePicker(false);
