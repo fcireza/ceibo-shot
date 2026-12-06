@@ -53,4 +53,13 @@ node --test gnome-extension/ceibo-shot@fcireza.github.io/capture.test.js
 glib-compile-schemas --strict --dry-run gnome-extension/ceibo-shot@fcireza.github.io/schemas
 ```
 
+Lint with the GNOME Shell ESLint rules (`eslint.config.mjs`; the tooling is pinned in `package.json` and `package-lock.json` and installed outside the checkout, like CI does):
+
+```sh
+export CEIBO_LINT_DEPS="$(mktemp -d)"
+cp gnome-extension/package.json gnome-extension/package-lock.json "$CEIBO_LINT_DEPS/"
+(cd "$CEIBO_LINT_DEPS" && npm ci --no-audit --no-fund)
+(cd gnome-extension && "$CEIBO_LINT_DEPS/node_modules/.bin/eslint" --config eslint.config.mjs .)   # add --fix for the style findings
+```
+
 The pure logic (argv, error notices) is in `capture.js` and tested without GNOME; `extension.js` and `prefs.js` need a real GNOME Shell. The panel icon `icons/ceibo-shot-symbolic.svg` is the menu-bar mark from `brand/svg/menubar-idle.svg` recolored for symbolic use.

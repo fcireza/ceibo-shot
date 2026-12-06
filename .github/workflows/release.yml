@@ -18,9 +18,6 @@ concurrency:
   group: release-${{ github.workflow }}
   cancel-in-progress: false
 
-env:
-  TAURI_CLI_VERSION: "=2.13.0"
-
 jobs:
   prepare:
     runs-on: ubuntu-latest
@@ -66,13 +63,11 @@ jobs:
       - name: Toolchain (both macOS targets)
         run: rustup toolchain install stable --profile minimal --target aarch64-apple-darwin --target x86_64-apple-darwin
       - name: Tauri CLI
-        run: cargo install tauri-cli --version "$TAURI_CLI_VERSION" --locked
-      - name: Build the universal app
-        run: cargo tauri build --target universal-apple-darwin --bundles app
-      - name: Info.plist, ad-hoc signature and dmg
+        run: ./scripts/release/install-tauri-cli.sh
+      - name: Build the universal app, Info.plist, ad-hoc signature and dmg
         env:
           VERSION: ${{ needs.prepare.outputs.version }}
-        run: ./scripts/release/macos-dmg.sh "$VERSION" dist
+        run: ./scripts/release/build-macos.sh "$VERSION" dist
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: dist-macos
@@ -100,47 +95,15 @@ jobs:
         with:
           persist-credentials: false
       - name: Linux system libraries (Tauri, capture)
-        run: |
-          set -euo pipefail
-          retry() {
-            local attempt=1 max=3 rc
-            until "$@"; do
-              rc=$?
-              if [ "$attempt" -ge "$max" ]; then
-                echo "::error::failed after $max attempts (exit $rc): $*"
-                return "$rc"
-              fi
-              echo "::warning::attempt $attempt/$max failed (exit $rc): $*; retrying in $((attempt * 10))s"
-              sleep "$((attempt * 10))"
-              attempt=$((attempt + 1))
-            done
-          }
-          PKGS="libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libxdo-dev libssl-dev patchelf zip libglib2.0-bin libxcb1-dev libxrandr-dev libdbus-1-dev libpipewire-0.3-dev libwayland-dev libegl-dev libgbm-dev clang file"
-          export DEBIAN_FRONTEND=noninteractive
-          retry timeout -k 10 300 apt-get update
-          retry timeout -k 10 300 apt-get install -y --no-install-recommends --download-only $PKGS
-          apt-get install -y --no-install-recommends $PKGS
+        run: ./scripts/release/linux-build-deps.sh
       - name: Toolchain
         run: rustup toolchain install stable --profile minimal
       - name: Tauri CLI
-        run: cargo install tauri-cli --version "$TAURI_CLI_VERSION" --locked
-      - name: Build the .deb, the .rpm and the .AppImage
-        env:
-          # The AppImage tools are AppImages themselves: run them extracted, runners have no FUSE.
-          APPIMAGE_EXTRACT_AND_RUN: "1"
-        run: cargo tauri build --bundles deb,rpm,appimage
-      - name: Package (tar.gz, renamed deb, rpm and AppImage)
+        run: ./scripts/release/install-tauri-cli.sh
+      - name: Build the .deb, .rpm, .AppImage, .tar.gz and the GNOME extension zip
         env:
           VERSION: ${{ needs.prepare.outputs.version }}
-        run: ./scripts/release/linux-tarball.sh "$VERSION" dist
-      - name: Pack the GNOME Shell extension
-        env:
-          VERSION: ${{ needs.prepare.outputs.version }}
-        run: |
-          set -euo pipefail
-          pack_dir="$(mktemp -d)"
-          ./gnome-extension/pack.sh "$pack_dir"
-          cp "$pack_dir/ceibo-shot@fcireza.github.io.shell-extension.zip" "dist/ceibo-shot-gnome-extension-$VERSION.zip"
+        run: ./scripts/release/build-linux.sh "$VERSION" dist
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: dist-linux
@@ -163,33 +126,11 @@ jobs:
       - name: Toolchain
         run: rustup toolchain install stable --profile minimal
       - name: Tauri CLI
-        run: cargo install tauri-cli --version "$TAURI_CLI_VERSION" --locked
+        run: ./scripts/release/install-tauri-cli.sh
       - name: Build the .msi and the NSIS installer
-        # The bundler downloads WiX and NSIS tools on first use: retry a flaky download.
-        run: |
-          set -euo pipefail
-          attempt=1
-          until cargo tauri build --bundles msi,nsis; do
-            rc=$?
-            if [ "$attempt" -ge 3 ]; then
-              echo "::error::cargo tauri build failed after 3 attempts (exit $rc)"
-              exit "$rc"
-            fi
-            echo "::warning::attempt $attempt/3 failed (exit $rc); retrying in $((attempt * 10))s"
-            sleep "$((attempt * 10))"
-            attempt=$((attempt + 1))
-          done
-      - name: Name the installers
         env:
           VERSION: ${{ needs.prepare.outputs.version }}
-        run: |
-          set -euo pipefail
-          mkdir -p dist
-          msi="$(find target/release/bundle/msi -maxdepth 1 -name '*.msi' | head -n 1)"
-          exe="$(find target/release/bundle/nsis -maxdepth 1 -name '*-setup.exe' | head -n 1)"
-          [ -n "$msi" ] && [ -n "$exe" ] || { echo "::error::missing .msi or NSIS installer"; exit 1; }
-          cp "$msi" "dist/CeiboShot-$VERSION-windows-x64.msi"
-          cp "$exe" "dist/CeiboShot-$VERSION-windows-x64-setup.exe"
+        run: ./scripts/release/build-windows.sh "$VERSION" dist
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: dist-windows
