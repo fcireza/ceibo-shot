@@ -1,0 +1,22 @@
+[workspace]
+resolver = "2"
+members = ["crates/ceibo-shot-core", "crates/ceibo-shot-app"]
+
+[workspace.package]
+edition = "2021"
+version = "0.1.0"
+publish = false
+license = "MIT"
+
+# No exceptions: Ceibo Shot has no unsafe code of its own (L9). Every crate uses
+# `[lints] workspace = true`; `crates/ceibo-shot-core/tests/policy.rs` enforces both.
+[workspace.lints.rust]
+unsafe_code = "forbid"
+
+[workspace.lints.clippy]
+unwrap_used = "warn"
+
+[profile.release]
+lto = true
+codegen-units = 1
+strip = true

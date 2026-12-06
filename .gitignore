@@ -1,3 +1,4 @@
 target/
 node_modules/
 .DS_Store
+crates/ceibo-shot-app/gen/

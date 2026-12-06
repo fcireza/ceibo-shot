@@ -2,6 +2,76 @@
 
 **Un atajo y captura.** **Ceibo Shot** (Ceibo Screenshot) vive en la barra de menú (o en la bandeja): apretás el atajo, arrastrás un área, anotás y copiás o guardás. Sin cuentas, sin nube, sin links.
 
-> Estado: diseño y marca. El código todavía no empezó; el plan está en [`odd/tasks/ceibo-shot-mvp.md`](odd/tasks/ceibo-shot-mvp.md) y el diseño en [`design/ceibo-shot/`](design/ceibo-shot/).
+[English](README.en.md)
 
-Hermana de [Ceibo Cap](https://github.com/fcireza/ceibo-cap), el grabador de pantalla de un clic. macOS y Linux primero, Windows después. Un solo stack: Rust + Tauri 2.
+Hermana de [Ceibo Cap](https://github.com/fcireza/ceibo-cap), el grabador de pantalla de un clic. macOS y Linux primero, Windows después (experimental). Un solo stack: Rust + Tauri 2.
+
+> Estado: MVP en desarrollo. El plan está en [`odd/tasks/ceibo-shot-mvp.md`](odd/tasks/ceibo-shot-mvp.md) y el diseño en [`design/ceibo-shot/`](design/ceibo-shot/).
+
+## Qué hace
+
+- Congela la pantalla y te deja arrastrar el área que querés.
+- Anota: lápiz, línea, flecha, rectángulo, texto, marcador y difuminado, con deshacer.
+- Copia al portapapeles (acción por defecto) o guarda en Imágenes. `Esc` cancela.
+- Vive en la barra de menú o la bandeja. Sin cuentas ni nube.
+
+## Atajo
+
+| Sistema | Atajo (configurable) |
+|---|---|
+| macOS | ⌥⌘S |
+| Linux y Windows | Ctrl+Alt+S |
+
+## Instalación
+
+Los archivos están en [Releases](https://github.com/fcireza/ceibo-shot/releases); cada release trae `SHA256SUMS`.
+
+### macOS (Homebrew)
+
+```sh
+brew tap fcireza/ceibo-shot https://github.com/fcireza/ceibo-shot
+brew install --cask ceibo-shot
+```
+
+O bajá `CeiboShot-<versión>-macos-universal.dmg` y arrastrá la app a Aplicaciones. La app está firmada ad hoc, sin notarizar: la primera vez abrila desde Ajustes del Sistema > Privacidad y seguridad > Abrir igualmente.
+
+**Permiso de Grabación de pantalla:** para capturar, macOS pide el permiso en Ajustes del Sistema > Privacidad y seguridad > Grabación de pantalla. Activalo para Ceibo Shot y volvé a abrir la app. Al ir firmada ad hoc, macOS puede pedirlo de nuevo después de cada actualización.
+
+### Linux
+
+- **Homebrew (x86_64):** `brew tap fcireza/ceibo-shot https://github.com/fcireza/ceibo-shot` y `brew install ceibo-shot`. Necesita `webkit2gtk-4.1`, `gtk3` y `ayatana-appindicator` del sistema.
+- **Debian/Ubuntu:** `sudo apt install ./ceibo-shot-<versión>-linux-amd64.deb`
+- **AppImage:** `chmod +x ceibo-shot-<versión>-linux-x86_64.AppImage && ./ceibo-shot-<versión>-linux-x86_64.AppImage`
+- **tar.gz:** `ceibo-shot-<versión>-linux-x86_64.tar.gz` trae el binario, los íconos y el `.desktop`.
+
+X11 captura directo. **Wayland es experimental:** usa el portal xdg-desktop-portal Screenshot (necesita `xdg-desktop-portal` y el backend de tu escritorio, que puede pedir permiso una vez) y todavía no se probó en una máquina real. En Wayland:
+
+- el atajo global todavía no funciona (Wayland no deja que las apps capturen teclas): usá **Capture area** en el menú de la bandeja;
+- la captura siempre abre en el monitor principal, porque Wayland no le dice a las apps dónde está el cursor.
+
+### Windows (experimental)
+
+Bajá uno de los dos instaladores de [Releases](https://github.com/fcireza/ceibo-shot/releases) y ejecutalo:
+
+- `CeiboShot-<versión>-windows-x64.msi` (instalador MSI), o
+- `CeiboShot-<versión>-windows-x64-setup.exe` (instalador NSIS, por usuario, sin permisos de administrador).
+
+Verificá el archivo con `SHA256SUMS` (`Get-FileHash <archivo>` en PowerShell). Los instaladores no están firmados, así que SmartScreen puede avisar: "Más información" y "Ejecutar de todas formas". Necesita WebView2 (ya viene en Windows 10/11; si falta, el instalador lo descarga).
+
+Atajo `Ctrl+Alt+S`; el ícono queda en la bandeja (si no lo ves, está en el menú de íconos ocultos). La captura cubre el monitor donde está el cursor, también la barra de tareas, con la escala de cada monitor. La captura en Windows todavía no se probó en una máquina real.
+
+## Compilar desde el código
+
+Necesitás Rust estable y, en Linux, las librerías de Tauri (`libwebkit2gtk-4.1-dev`, `libayatana-appindicator3-dev`, `librsvg2-dev`, `libxdo-dev`, `libssl-dev`, `patchelf` y las de captura).
+
+```sh
+cargo build -p ceibo-shot-app --release     # binario en target/release/ceibo-shot
+cargo install tauri-cli --version "^2" --locked
+cargo tauri build                           # instaladores del sistema actual
+```
+
+Cómo se publica una versión: [`docs/RELEASING.md`](docs/RELEASING.md).
+
+## Licencia
+
+MIT, ver [`LICENSE`](LICENSE).

@@ -1,0 +1,61 @@
+# Releasing Ceibo Shot
+
+`main` is protected by a ruleset: changes land through pull requests with the three CI checks
+(`rust (macos-15)`, `rust (ubuntu-latest)`, `rust (windows-2025)`). Nothing here pushes to `main`.
+
+## Cut v0.1.0 (or any X.Y.Z)
+
+1. Bump the version in **both** places, to the same value:
+   - `version = "X.Y.Z"` under `[workspace.package]` in `Cargo.toml` (then `cargo check` so `Cargo.lock` follows);
+   - `"version": "X.Y.Z"` in `crates/ceibo-shot-app/tauri.conf.json`.
+   `./scripts/release/check-version.sh X.Y.Z` checks both locally.
+2. Open a PR to `main`, wait for the three checks, merge it.
+3. (Optional dry run) Actions → **Release** → *Run workflow* on `main`: builds every platform, runs the asset gate and keeps the files as the `release-dry-run` artifact. No tag, no release.
+4. Tag the merge commit on `main` and push the tag:
+   ```sh
+   git checkout main && git pull
+   git tag -a vX.Y.Z -m "Ceibo Shot X.Y.Z"
+   git push origin vX.Y.Z
+   ```
+   Pushing a tag is not a push to `main`, so the ruleset does not block it.
+
+## What the Release workflow does (`.github/workflows/release.yml`)
+
+- `prepare`: takes the version from the tag, requires the tag commit to be on `main`, and fails unless Cargo and `tauri.conf.json` have the same version (`scripts/release/check-version.sh`).
+- `build-macos` (macos-15): installs the Tauri CLI in CI (`cargo install tauri-cli --version "=2.13.0" --locked`, pinned in `release.yml`), builds a universal (arm64 + x86_64) app, adds `NSScreenCaptureUsageDescription` to its `Info.plist`, signs it ad hoc and packs `CeiboShot-<v>-macos-universal.dmg` (`scripts/release/macos-dmg.sh`). Not notarized.
+- `build-linux` (ubuntu-22.04, glibc 2.35): `.deb`, `.AppImage` and a `.tar.gz` with the binary, icons and `.desktop` (`scripts/release/linux-tarball.sh`).
+- `build-windows` (windows-2025, experimental): `.msi` and NSIS `-setup.exe` (`cargo tauri build --bundles msi,nsis`, retried up to 3 times because the bundler downloads WiX/NSIS; per-user NSIS install, WebView2 bootstrapper from `tauri.conf.json`). Not code-signed: SmartScreen warns.
+- `publish`: writes `SHA256SUMS` plus one `.sha256` per file, checks that every expected asset exists and the sums verify (`scripts/release/check-release-assets.sh`), and, on a tag push, creates the published GitHub Release.
+
+| Platform | Files |
+|---|---|
+| macOS | `CeiboShot-<v>-macos-universal.dmg` |
+| Linux x86_64 | `ceibo-shot-<v>-linux-amd64.deb`, `ceibo-shot-<v>-linux-x86_64.AppImage`, `ceibo-shot-<v>-linux-x86_64.tar.gz` |
+| Windows x64 | `CeiboShot-<v>-windows-x64.msi`, `CeiboShot-<v>-windows-x64-setup.exe` |
+| All | `SHA256SUMS`, `<file>.sha256` |
+
+## How the Homebrew PR lands
+
+When a **Release** run succeeds, **Update brew** (`.github/workflows/update-brew.yml`) runs
+`scripts/release/update-brew.sh run`: it reads the latest published release and its `SHA256SUMS`, updates
+`Casks/ceibo-shot.rb` (version + sha256) and `Formula/ceibo-shot.rb` (url + sha256) only if they are behind, and
+opens a PR `brew/ceibo-shot-<v>` titled `chore(brew): ceibo-shot <v>`. It never moves a file backwards and skips a
+file whose asset is missing from `SHA256SUMS` with a warning.
+
+- Setting needed once: Settings → Actions → General → *Allow GitHub Actions to create and approve pull requests*.
+- PRs opened with the workflow token do not start `pull_request` workflows, so the script starts CI on the brew branch with `workflow_dispatch`; its checks report on the PR commit and satisfy the `protect-main` ruleset (which has no bypass).
+- The cask and formula start with placeholder `0.0.0` and zero hashes; the first release replaces them.
+- Run the update by hand from Actions → **Update brew** → *Run workflow*.
+- Offline test of the update logic: `./scripts/release/update-brew.sh self-test`.
+
+Users install with:
+
+```sh
+brew tap fcireza/ceibo-shot https://github.com/fcireza/ceibo-shot
+brew install --cask ceibo-shot   # macOS
+brew install ceibo-shot          # Linux
+```
+
+## Only verifiable on a real release
+
+The build jobs, the `.dmg`/`.deb`/`.AppImage`/`.msi`/NSIS bundles, the ad-hoc signature, the Screen Recording prompt, `gh release create`, the brew PR and `brew install --cask ceibo-shot` on a real Mac have not run yet: check them on the first tag (or the dry run) and fix forward.
