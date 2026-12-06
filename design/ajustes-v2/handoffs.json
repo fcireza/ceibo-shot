@@ -3,13 +3,13 @@
   "chosen": "02-tarjetas-plegables.html",
   "handoffs": {
     "02-tarjetas-plegables.html": {
-      "status": "in_progress",
+      "status": "implemented",
       "queued": false,
       "sentAt": "2026-12-06T11:28:03.382Z",
       "startedAt": "2026-12-06T11:28:17.596Z",
-      "implementedAt": null,
+      "implementedAt": "2026-12-06T16:58:47.263Z",
       "feature": "odd/tasks/ci-settings-v2.md",
-      "note": "Implementing in the Tauri settings window (worker), with native folder picker, Cancelar/Guardar and Spanish UI."
+      "note": "Implemented in the Tauri settings window (dc93dd7, follow-ups 764ab83): collapsible cards with summaries, Faltan permisos/requisitos block, Restablecer, Cambiar… native picker, Cancelar/Guardar, Spanish UI. Not yet seen in a running GUI."
     }
   }
 }
