@@ -8,6 +8,7 @@ use ceibo_shot_core::settings::{self, Appearance, Settings, ValidationError};
 use ceibo_shot_core::shortcut::{self, Platform};
 use serde::Serialize;
 use tauri::{AppHandle, Manager, WebviewUrl, WebviewWindowBuilder};
+use tauri_plugin_autostart::ManagerExt;
 
 pub const WINDOW_LABEL: &str = "settings";
 
@@ -47,7 +48,7 @@ fn config_path(app: &AppHandle) -> Result<PathBuf, String> {
     app.path()
         .app_config_dir()
         .map(|d| d.join(settings::FILE_NAME))
-        .map_err(|e| format!("no config folder: {e}"))
+        .map_err(|e| format!("no hay carpeta de configuración: {e}"))
 }
 
 /// Loads the settings and manages them as state. A bad file never stops the start: the
@@ -59,12 +60,12 @@ pub fn init(app: &AppHandle) -> Settings {
             let loaded = settings::load(&path, platform);
             let notice = loaded.recovered.map(|r| match r.backup {
                 Some(b) => format!(
-                    "The settings file could not be read ({}). Defaults were loaded; the old file is kept as {}.",
+                    "No se pudo leer el archivo de ajustes ({}). Se cargaron los valores por defecto; el archivo anterior quedó como {}.",
                     r.reason,
                     b.display()
                 ),
                 None => format!(
-                    "The settings file could not be read ({}). Defaults were loaded.",
+                    "No se pudo leer el archivo de ajustes ({}). Se cargaron los valores por defecto.",
                     r.reason
                 ),
             });
@@ -129,7 +130,31 @@ fn apply_appearance(app: &AppHandle, settings: &Settings) {
     });
 }
 
-fn view(app: &AppHandle, settings: Settings, take_notice: bool) -> View {
+/// Whether the system has the login item for Ceibo Shot; `None` when it cannot tell.
+fn autostart_enabled(app: &AppHandle) -> Option<bool> {
+    app.autolaunch().is_enabled().ok()
+}
+
+/// Makes the login item match `want` (the system keeps it, so a change made outside the app is
+/// also corrected). Nothing is touched when it already matches.
+fn apply_autostart(app: &AppHandle, want: bool) -> Result<(), String> {
+    let manager = app.autolaunch();
+    if manager.is_enabled().ok() == Some(want) {
+        return Ok(());
+    }
+    if want {
+        manager.enable()
+    } else {
+        manager.disable()
+    }
+    .map_err(|e| e.to_string())
+}
+
+fn view(app: &AppHandle, mut settings: Settings, take_notice: bool) -> View {
+    // The login item lives in the system and can be removed there: show what is really set.
+    if let Some(enabled) = autostart_enabled(app) {
+        settings.open_at_login = enabled;
+    }
     let platform = Platform::current();
     let default_shortcut = platform.default_shortcut().to_string();
     let notice = if take_notice {
@@ -160,8 +185,8 @@ pub fn show(app: &AppHandle) -> tauri::Result<()> {
     }
     let window =
         WebviewWindowBuilder::new(app, WINDOW_LABEL, WebviewUrl::App("settings.html".into()))
-            .title("Ceibo Shot Settings")
-            .inner_size(700.0, 760.0)
+            .title("Ajustes de Ceibo Shot")
+            .inner_size(600.0, 760.0)
             .min_inner_size(560.0, 480.0)
             .center()
             .build()?;
@@ -173,12 +198,50 @@ pub fn get_settings(app: AppHandle) -> View {
     view(&app, current(&app), true)
 }
 
-/// The Close button: closes the Settings window.
+/// The "Cambiar…" button of "Guardar en": the system folder picker, over the Settings window,
+/// starting at `start` (or the default folder). `None` when the person cancels.
 #[tauri::command]
-pub fn close_settings(app: AppHandle) {
-    if let Some(window) = app.get_webview_window(WINDOW_LABEL) {
-        let _ = window.close();
+pub async fn choose_folder(
+    app: AppHandle,
+    start: Option<String>,
+) -> Result<Option<String>, String> {
+    use tauri_plugin_dialog::DialogExt;
+
+    let start = start
+        .map(PathBuf::from)
+        .filter(|p| p.is_dir())
+        .or_else(|| default_folder(&app).filter(|p| p.is_dir()));
+    let picked = tauri::async_runtime::spawn_blocking(move || {
+        let mut dialog = app
+            .dialog()
+            .file()
+            .set_title("Elegí la carpeta de las capturas");
+        if let Some(window) = app.get_webview_window(WINDOW_LABEL) {
+            dialog = dialog.set_parent(&window);
+        }
+        if let Some(dir) = start {
+            dialog = dialog.set_directory(dir);
+        }
+        dialog.blocking_pick_folder()
+    })
+    .await
+    .map_err(|e| e.to_string())?;
+    match picked {
+        None => Ok(None),
+        Some(path) => path
+            .into_path()
+            .map(|p| Some(p.display().to_string()))
+            .map_err(|e| e.to_string()),
     }
+}
+
+/// The "Copiar" button of a missing requirement: puts its commands on the clipboard.
+#[tauri::command]
+pub fn copy_text(app: AppHandle, text: String) -> Result<(), String> {
+    use tauri_plugin_clipboard_manager::ClipboardExt;
+    app.clipboard()
+        .write_text(text)
+        .map_err(|e| format!("no se pudo copiar al portapapeles: {e}"))
 }
 
 /// Validates and applies new settings. Nothing changes when a field is rejected: the error
@@ -191,6 +254,18 @@ pub fn set_settings(app: AppHandle, settings: Settings) -> Result<View, Validati
         ensure_folder(folder)?;
     }
     let old = current(&app);
+    let was_at_login = autostart_enabled(&app);
+
+    // Puts back what was in use when a later step fails.
+    let roll_back = |shortcut_changed: bool| {
+        if shortcut_changed {
+            let _ = crate::shortcut::register(&app, &old);
+            let _ = crate::tray::refresh(&app);
+        }
+        if let Some(enabled) = was_at_login {
+            let _ = apply_autostart(&app, enabled);
+        }
+    };
 
     // A shortcut that stays unavailable (taken by another app, refused by the compositor) must
     // not block saving the other fields: retry it quietly; the tray keeps showing why.
@@ -200,23 +275,28 @@ pub fn set_settings(app: AppHandle, settings: Settings) -> Result<View, Validati
     // A changed shortcut is registered first: one that cannot be taken must not be saved.
     if new.shortcut != old.shortcut {
         if let Err(why) = crate::shortcut::register(&app, &new) {
-            let _ = crate::shortcut::register(&app, &old);
-            let _ = crate::tray::refresh(&app);
+            roll_back(true);
             return Err(ValidationError {
                 field: "shortcut",
-                message: format!("This shortcut cannot be used: {why}"),
+                message: format!("No se puede usar este atajo: {why}"),
             });
         }
+    }
+    if let Err(why) = apply_autostart(&app, new.open_at_login) {
+        roll_back(new.shortcut != old.shortcut);
+        return Err(ValidationError {
+            field: "general",
+            message: format!("No se pudo cambiar «Abrir al iniciar sesión»: {why}"),
+        });
     }
     let saved = config_path(&app)
         .map_err(std::io::Error::other)
         .and_then(|p| settings::save(&p, &new));
     if let Err(e) = saved {
-        let _ = crate::shortcut::register(&app, &old);
-        let _ = crate::tray::refresh(&app);
+        roll_back(new.shortcut != old.shortcut);
         return Err(ValidationError {
             field: "general",
-            message: format!("The settings could not be saved: {e}"),
+            message: format!("No se pudieron guardar los ajustes: {e}"),
         });
     }
     if let Ok(mut guard) = app.state::<State>().settings.lock() {
@@ -236,18 +316,18 @@ fn ensure_folder(folder: &Path) -> Result<(), ValidationError> {
         message,
     };
     std::fs::create_dir_all(folder)
-        .map_err(|e| fail(format!("This folder cannot be used: {e}")))?;
+        .map_err(|e| fail(format!("No se puede usar esta carpeta: {e}")))?;
     if !folder.is_dir() {
-        return Err(fail("This path is not a folder.".into()));
+        return Err(fail("Esta ruta no es una carpeta.".into()));
     }
     Ok(())
 }
 
 /// Opens the save folder in the system file manager, creating it first.
 pub fn open_save_folder(app: &AppHandle) -> Result<(), String> {
-    let folder = save_dir(app, &current(app)).ok_or("no screenshots folder is known")?;
+    let folder = save_dir(app, &current(app)).ok_or("no se conoce la carpeta de capturas")?;
     std::fs::create_dir_all(&folder)
-        .map_err(|e| format!("cannot create {}: {e}", folder.display()))?;
+        .map_err(|e| format!("no se pudo crear {}: {e}", folder.display()))?;
     #[cfg(target_os = "macos")]
     let opener = "open";
     #[cfg(windows)]
@@ -262,5 +342,5 @@ pub fn open_save_folder(app: &AppHandle) -> Result<(), String> {
         .arg(&folder)
         .spawn()
         .map(|_| ())
-        .map_err(|e| format!("cannot open {}: {e}", folder.display()))
+        .map_err(|e| format!("no se pudo abrir {}: {e}", folder.display()))
 }

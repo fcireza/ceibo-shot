@@ -353,7 +353,7 @@
       await invoke(kind === "copy" ? "output_copy" : "output_save", png);
     } catch (err) {
       state.busy = false;
-      showNotice(`${kind === "copy" ? "Could not copy" : "Could not save"}: ${err && err.message ? err.message : err}`);
+      showNotice(`${kind === "copy" ? "No se pudo copiar" : "No se pudo guardar"}: ${err && err.message ? err.message : err}`);
       schedule();
       return;
     }
