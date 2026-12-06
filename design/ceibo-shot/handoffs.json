@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "chosen": "03-ajustes.html",
+  "chosen": null,
   "handoffs": {
     "03-ajustes.html": {
       "status": "implemented",
