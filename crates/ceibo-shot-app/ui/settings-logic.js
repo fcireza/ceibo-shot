@@ -332,7 +332,13 @@
     return appearance === "light" || appearance === "dark" ? appearance : "";
   }
 
-  const api = { keyFromCode, recordKey, formatAccelerator, shortcutProblem, folderFromText, draftFrom, buildSettings, isDirty, resetShortcut, blockView, createRefresher, isBusy, folderDisplay, withFolder, statusLine, errorSlot, themeAttribute, soundChoice, withSound, soundRow, panes, currentPane, paneAfterKey, paneForSlot, themeButtons, aboutRows };
+  // The element that shows a field's error; the folder row's id is "folder-error".
+  const ERROR_IDS = { shortcut: "shortcut-error", save_folder: "folder-error", general: "general-error" };
+  function errorElementId(slot) {
+    return ERROR_IDS[slot] || "general-error";
+  }
+
+  const api = { errorElementId, keyFromCode, recordKey, formatAccelerator, shortcutProblem, folderFromText, draftFrom, buildSettings, isDirty, resetShortcut, blockView, createRefresher, isBusy, folderDisplay, withFolder, statusLine, errorSlot, themeAttribute, soundChoice, withSound, soundRow, panes, currentPane, paneAfterKey, paneForSlot, themeButtons, aboutRows };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.CeiboSettings = api;
 })(typeof window !== "undefined" ? window : globalThis);

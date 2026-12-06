@@ -80,7 +80,7 @@
   // `reveal` opens the section that holds the field, so an error never hides; the standing
   // "shortcut unavailable" line passes false to leave the section the person is in alone.
   function showError(slot, message, reveal = true) {
-    const el = slot === "general" ? $("general-error") : $(slot.replace("_", "-") + "-error");
+    const el = $(L.errorElementId(slot));
     el.textContent = message || "";
     el.hidden = !message;
     if (slot === "save_folder") $("folder-path").setAttribute("aria-invalid", message ? "true" : "false");

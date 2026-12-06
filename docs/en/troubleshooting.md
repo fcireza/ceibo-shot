@@ -12,7 +12,7 @@ The app's messages are in Spanish; they are quoted as shown, with their meaning.
 | macOS says the app "cannot be opened" or "cannot be verified" (from the `.dmg`) | The app is not notarized | System Settings > Privacy & Security > **Open Anyway** ([step by step](install.md#the-first-time-you-open-the-app-from-the-dmg)). With Homebrew it does not happen: the cask removes the quarantine flag. |
 | `brew install` or `brew tap` complains about an untrusted tap | Homebrew 7+ asks you to trust third-party taps | `brew trust fcireza/ceibo-shot`, then install again. Older Homebrew has no `brew trust`. |
 | The icon does not appear in the menu bar | The bar is full (especially with a notch) | Close another menu-bar app or reorder icons with ⌘ + drag. |
-| Notifications do not arrive | macOS has them off for Ceibo Shot, or the toggle in **Notificaciones** (Notifications) is off | System Settings > Notifications > Ceibo Shot, and Settings > **Avisos**. |
+| Notifications do not arrive | macOS has them off for Ceibo Shot, or the toggle in **Notificaciones** (Notifications) is off | System Settings > Notifications > Ceibo Shot, and Settings > **Notificaciones**. |
 
 ## Linux
 

@@ -351,3 +351,12 @@ test("Acerca de shows the version, license, author and the two links", () => {
     { label: "Proyecto hermano", help: "Ceibo Cap, el grabador de pantalla de un clic.", link: "ceibo-cap", text: "github.com/fcireza/ceibo-cap" },
   ]);
 });
+
+test("every error slot has its element in settings.html (Guardar, Cancelar and Cambiar… clear them all)", () => {
+  const html = require("node:fs").readFileSync(require("node:path").join(__dirname, "settings.html"), "utf8");
+  for (const slot of ["shortcut", "save_folder", "general"]) {
+    const id = S.errorElementId(slot);
+    assert.ok(html.includes(`id="${id}"`), `${slot} -> #${id} missing`);
+  }
+  assert.equal(S.errorElementId("save_folder"), "folder-error");
+});
