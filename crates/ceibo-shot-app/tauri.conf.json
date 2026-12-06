@@ -58,7 +58,9 @@
           "pipewire-libs"
         ],
         "recommends": [
-          "xdg-desktop-portal"
+          "xdg-desktop-portal",
+          "pipewire-utils",
+          "sound-theme-freedesktop"
         ]
       }
     }

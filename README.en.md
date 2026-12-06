@@ -58,7 +58,7 @@ One window with the same sections on every system and an explicit **Guardar** (S
 | --- | --- |
 | **Atajo** (Shortcut) | The global shortcut, with a **Restablecer** (Reset) button. |
 | **Al capturar** (When capturing) | The save folder (system folder picker), the format (PNG or JPG) and whether to show the folder after saving. |
-| **Avisos** (Notices) | Screenshot saved, screenshot copied; failures are always shown. |
+| **Notificaciones** (Notifications) | Screenshot saved, screenshot copied, optional system sound; failures are always shown. |
 | **General** | Appearance (light, auto, dark) and open at login. |
 
 At the top, **Faltan permisos** (macOS: Screen Recording) and **Faltan requisitos** (Linux: xdg-desktop-portal, GNOME extension) list what is missing. Every setting, its values and its default are in [Settings](docs/en/settings.md).

@@ -70,7 +70,7 @@ Una sola ventana, en español, con las mismas secciones en todos los sistemas, u
 | --- | --- |
 | **Atajo** | El atajo global de captura, con **Cambiar…** y **Restablecer**. |
 | **Al capturar** | La carpeta de destino (**Guardar en**, con el selector del sistema), el formato (PNG o JPG) y si se muestra la carpeta al guardar. |
-| **Avisos** | Captura guardada y captura copiada; los fallos se avisan siempre. |
+| **Notificaciones** | Captura guardada, captura copiada y un sonido del sistema opcional; los fallos se avisan siempre. |
 | **General** | Apariencia (Claro, Auto, Oscuro) y abrir al iniciar sesión. |
 
 Arriba de todo aparece **Faltan permisos** (macOS: Grabación de pantalla, con un botón **Abrir Ajustes**) o **Faltan requisitos** (Linux: `xdg-desktop-portal` en Wayland, la extensión de GNOME para el atajo) cuando algo falta. Cada ajuste, con sus valores y por defecto, en [Ajustes](docs/es/settings.md).

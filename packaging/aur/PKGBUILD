@@ -9,7 +9,9 @@ arch=('x86_64')
 url='https://github.com/fcireza/ceibo-shot'
 license=('MIT')
 depends=('webkit2gtk-4.1' 'gtk3' 'libayatana-appindicator' 'libpipewire')
-optdepends=('xdg-desktop-portal: screen capture on Wayland')
+optdepends=('xdg-desktop-portal: screen capture on Wayland'
+            'pipewire: pw-play for notification sounds'
+            'sound-theme-freedesktop: system sounds for notifications')
 provides=('ceibo-shot')
 conflicts=('ceibo-shot')
 options=('!strip')

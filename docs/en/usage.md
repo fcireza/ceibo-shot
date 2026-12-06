@@ -71,4 +71,4 @@ The tooltip of the icon reads `Ceibo Shot (⌥⌘S)` with the current shortcut.
 
 ## Notices
 
-Set in Settings > **Avisos**: **Captura guardada** (on by default) and **Captura copiada** (off by default). A failed capture, copy or save is always shown. When the Screen Recording permission is missing on macOS, the first capture asks for it and opens the right System Settings pane.
+Set in Settings > **Notificaciones** (Notifications), which can also play a system sound: **Captura guardada** (on by default) and **Captura copiada** (off by default). A failed capture, copy or save is always shown. When the Screen Recording permission is missing on macOS, the first capture asks for it and opens the right System Settings pane.
