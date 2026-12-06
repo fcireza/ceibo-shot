@@ -132,6 +132,127 @@
       "sentAt": "2026-12-06T18:07:43.219Z",
       "resolvedAt": "2026-12-06T18:13:27.685Z",
       "resolution": "Panel Actualizaciones con insignia \"Nueva\", Buscar actualizaciones, Buscar al iniciar la app y estados disponible/al día/buscando/error."
+    },
+    {
+      "id": "z93y8kul",
+      "file": "03-ajustes.html",
+      "selector": "body",
+      "excerpt": "Estado de la demo: Falta un permiso (macOS) Faltan requisitos (GNOME Wayland, Debian/Ubuntu) Faltan requisitos (Wayland, distro sin comando) Todo bien Ajustes Faltan permisos Grabación de pantalla Necesario para capturar. Se activa en Ajustes del Sistema → Privacidad y seguridad. Abrir Ajustes Se ac",
+      "comment": "Borrala",
+      "createdAt": "2026-12-06T18:17:52.307Z",
+      "status": "open",
+      "sentAt": "2026-12-06T18:37:39.252Z",
+      "resolvedAt": null
+    },
+    {
+      "id": "nwqvol15",
+      "file": "01-captura.html",
+      "selector": "#palette > span:nth-of-type(3)",
+      "excerpt": "Colores predefinidos",
+      "comment": "Borra esta seccion",
+      "createdAt": "2026-12-06T18:18:50.860Z",
+      "status": "open",
+      "sentAt": "2026-12-06T18:37:39.252Z",
+      "resolvedAt": null
+    },
+    {
+      "id": "srtctmk9",
+      "file": "01-captura.html",
+      "selector": "#recent",
+      "excerpt": "Últimos colores usados",
+      "comment": "Estos son los mas usados, pero por default: red, white, black",
+      "createdAt": "2026-12-06T18:19:16.787Z",
+      "status": "open",
+      "sentAt": "2026-12-06T18:37:39.252Z",
+      "resolvedAt": null
+    },
+    {
+      "id": "ous16ceg",
+      "file": "01-captura.html",
+      "selector": "#tb",
+      "excerpt": "Guardar Copiar",
+      "comment": "Que me permita moverlo a donde yo quiera",
+      "createdAt": "2026-12-06T18:20:21.875Z",
+      "status": "open",
+      "sentAt": "2026-12-06T18:37:39.252Z",
+      "resolvedAt": null
+    },
+    {
+      "id": "xflmz2ep",
+      "file": "06-ajustes-alternativa-barra-lateral.html",
+      "selector": "body > div > main > div:nth-of-type(2) > nav",
+      "excerpt": "Ceibo Shot General Al capturar Notificaciones Actualizaciones Nueva versión disponible Claro Auto Oscuro",
+      "comment": "Agrega un about sobre el proyecto, repo, licencia, desarrollado por...,",
+      "createdAt": "2026-12-06T18:24:17.309Z",
+      "status": "open",
+      "sentAt": "2026-12-06T18:37:39.252Z",
+      "resolvedAt": null
+    },
+    {
+      "id": "7f123bz1",
+      "file": "06-ajustes-alternativa-barra-lateral.html",
+      "selector": "body > div > main > div:nth-of-type(2) > nav > div:nth-of-type(3)",
+      "excerpt": "Claro Auto Oscuro",
+      "comment": "Dejalos como iconos",
+      "createdAt": "2026-12-06T18:24:29.675Z",
+      "status": "open",
+      "sentAt": "2026-12-06T18:37:39.252Z",
+      "resolvedAt": null
+    },
+    {
+      "id": "yu9ur9bd",
+      "file": "06-ajustes-alternativa-barra-lateral.html",
+      "selector": "body > div > main > div:nth-of-type(2) > div > div:nth-of-type(2) > span:nth-of-type(1)",
+      "excerpt": "Ceibo Shot 0.1.0",
+      "comment": "quitalo",
+      "createdAt": "2026-12-06T18:24:37.692Z",
+      "status": "open",
+      "sentAt": "2026-12-06T18:37:39.252Z",
+      "resolvedAt": null
+    },
+    {
+      "id": "imeyfgx2",
+      "file": "04-menu-barra.html",
+      "selector": "body > figure:nth-of-type(1) > div > svg",
+      "excerpt": "",
+      "comment": "Click Izq. captura. Click Der. menu",
+      "createdAt": "2026-12-06T18:25:43.041Z",
+      "status": "open",
+      "sentAt": "2026-12-06T18:37:39.252Z",
+      "resolvedAt": null
+    },
+    {
+      "id": "cow7i3tq",
+      "file": "04-menu-barra.html",
+      "selector": "body > figure:nth-of-type(2) > div > svg",
+      "excerpt": "",
+      "comment": "Click Izq. captura. Click Der. menu",
+      "createdAt": "2026-12-06T18:25:46.373Z",
+      "status": "open",
+      "sentAt": "2026-12-06T18:37:39.252Z",
+      "resolvedAt": null
+    },
+    {
+      "id": "ktp8c62c",
+      "file": "04-menu-barra.html",
+      "selector": "body > figure:nth-of-type(3) > div > svg",
+      "excerpt": "",
+      "comment": "Click Izq. captura. Click Der. menu",
+      "createdAt": "2026-12-06T18:25:49.807Z",
+      "status": "open",
+      "sentAt": "2026-12-06T18:37:39.252Z",
+      "resolvedAt": null
+    },
+    {
+      "id": "70vogequ",
+      "file": "04-menu-barra.html",
+      "selector": "body > figure:nth-of-type(4) > div > svg",
+      "excerpt": "",
+      "comment": "Click Izq. captura. Click Der. menu",
+      "createdAt": "2026-12-06T18:25:55.240Z",
+      "status": "open",
+      "sentAt": "2026-12-06T18:37:39.252Z",
+      "resolvedAt": null
     }
   ]
 }
