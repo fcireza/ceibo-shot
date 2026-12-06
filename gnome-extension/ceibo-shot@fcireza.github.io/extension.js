@@ -25,8 +25,8 @@ const CeiboButton = GObject.registerClass(
                   style_class: 'system-status-icon',
               })
           );
-          this.menu.addAction('Capture area', () => onCapture());
-          this.menu.addAction('Settings', () => extension.openPreferences());
+          this.menu.addAction('Capturar área', () => onCapture());
+          this.menu.addAction('Ajustes del atajo…', () => extension.openPreferences());
       }
 
       // Primary click captures; any other button opens the menu (the menu handles the keyboard).

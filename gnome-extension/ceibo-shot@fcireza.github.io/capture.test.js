@@ -14,18 +14,17 @@ test('argv honours an explicit binary path as a single element', () => {
 test('a missing binary tells the person to install Ceibo Shot', () => {
     const n = noticeForError({notFound: true, message: 'ignored'});
     assert.equal(n.title, 'Ceibo Shot');
-    assert.match(n.body, /not installed/i);
-    assert.match(n.body, /install Ceibo Shot/i);
+    assert.equal(n.body, 'Ceibo Shot no está instalado o no está en tu PATH. Instalá Ceibo Shot para usar esta extensión.');
 });
 
 test('any other spawn error shows its message', () => {
     const n = noticeForError({notFound: false, message: 'Permission denied'});
     assert.equal(n.title, 'Ceibo Shot');
-    assert.match(n.body, /Permission denied/);
+    assert.equal(n.body, 'No se pudo abrir Ceibo Shot: Permission denied');
 });
 
 test('a spawn error without a message still has a body', () => {
-    assert.ok(noticeForError({notFound: false}).body.length > 0);
+    assert.equal(noticeForError({notFound: false}).body, 'No se pudo abrir Ceibo Shot: error desconocido');
 });
 
 test('exit 0 shows no notice; a failing exit does', () => {
@@ -38,7 +37,7 @@ test('exit 0 shows no notice; a failing exit does', () => {
 test('a process ended by a signal (logout, the app quitting) shows no notice', () => {
     assert.equal(noticeForExit({exited: false, status: 15}), null);
     assert.equal(noticeForExit({exited: true, status: 0}), null);
-    assert.match(noticeForExit({exited: true, status: 2}).body, /status 2/);
+    assert.equal(noticeForExit({exited: true, status: 2}).body, 'Ceibo Shot terminó con el código 2.');
 });
 
 test('a shortcut needs a key and at least one modifier', () => {

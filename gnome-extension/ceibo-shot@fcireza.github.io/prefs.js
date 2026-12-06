@@ -11,10 +11,10 @@ export default class CeiboShotPreferences extends ExtensionPreferences {
         const settings = this.getSettings();
         const page = new Adw.PreferencesPage();
         const group = new Adw.PreferencesGroup({
-            title: 'Capture shortcut',
-            description: 'Accelerator with at least one modifier, such as <Control><Alt>s. Leave empty to disable the shortcut.',
+            title: 'Atajo de captura',
+            description: 'Combinación con al menos un modificador además de Shift, por ejemplo <Control><Alt>s. Dejalo vacío para desactivar el atajo.',
         });
-        const row = new Adw.EntryRow({title: 'Shortcut', show_apply_button: true});
+        const row = new Adw.EntryRow({title: 'Atajo', show_apply_button: true});
         row.set_text(settings.get_strv(KEY)[0] ?? '');
         row.connect('apply', () => {
             const text = row.get_text().trim();

@@ -32,7 +32,7 @@ Then log out/in and enable it as above. `pack.sh` uses `gnome-extensions pack` w
 
 ## Change the shortcut
 
-Open the extension's preferences (the panel menu's **Settings**, or `gnome-extensions prefs ceibo-shot@fcireza.github.io`) and type an accelerator such as `<Control><Alt>s`; press Apply. Or from a terminal:
+Open the extension's preferences (the panel menu's **Ajustes del atajo…**, or `gnome-extensions prefs ceibo-shot@fcireza.github.io`) and type an accelerator such as `<Control><Alt>s`; press Apply. Or from a terminal:
 
 ```sh
 gsettings --schemadir ~/.local/share/gnome-shell/extensions/ceibo-shot@fcireza.github.io/schemas \

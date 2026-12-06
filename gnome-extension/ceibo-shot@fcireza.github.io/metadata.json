@@ -1,7 +1,7 @@
 {
   "uuid": "ceibo-shot@fcireza.github.io",
   "name": "Ceibo Shot",
-  "description": "Panel button and global shortcut (Ctrl+Alt+S) that run `ceibo-shot --capture`. Requires the Ceibo Shot app. Works on Wayland and X11.",
+  "description": "Botón en el panel y atajo global (Ctrl+Alt+S) que ejecutan `ceibo-shot --capture`. Necesita la app Ceibo Shot. Funciona en Wayland y X11.",
   "shell-version": ["45", "46", "47", "48", "49", "50", "51"],
   "settings-schema": "org.gnome.shell.extensions.ceibo-shot",
   "url": "https://github.com/fcireza/ceibo-shot"

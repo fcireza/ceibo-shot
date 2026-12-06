@@ -14,10 +14,10 @@ export function noticeForError({notFound, message} = {}) {
     if (notFound) {
         return {
             title: TITLE,
-            body: 'Ceibo Shot is not installed or is not in your PATH. Install Ceibo Shot to use this extension.',
+            body: 'Ceibo Shot no está instalado o no está en tu PATH. Instalá Ceibo Shot para usar esta extensión.',
         };
     }
-    return {title: TITLE, body: `Could not start Ceibo Shot: ${message || 'unknown error'}`};
+    return {title: TITLE, body: `No se pudo abrir Ceibo Shot: ${message || 'error desconocido'}`};
 }
 
 /** Notice for a finished process; null when it succeeded or was ended by a signal (logout,
@@ -25,7 +25,7 @@ export function noticeForError({notFound, message} = {}) {
 export function noticeForExit({exited, status}) {
     if (!exited || status === 0)
         return null;
-    return {title: TITLE, body: `Ceibo Shot exited with status ${status}.`};
+    return {title: TITLE, body: `Ceibo Shot terminó con el código ${status}.`};
 }
 
 // Gdk.ModifierType.SHIFT_MASK: Shift alone is not enough (it would take capital letters).
