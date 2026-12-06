@@ -1,8 +1,8 @@
 {
   "version": 1,
-  "chosen": "02-tarjetas-plegables.html",
+  "chosen": "03-ajustes.html",
   "handoffs": {
-    "02-tarjetas-plegables.html": {
+    "03-ajustes.html": {
       "status": "implemented",
       "queued": false,
       "sentAt": "2026-12-06T11:28:03.382Z",

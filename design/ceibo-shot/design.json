@@ -1,7 +1,7 @@
 {
   "title": "Ceibo Shot: captura, logo y paleta, Ajustes y menú",
-  "brief": "Design of Ceibo Shot, a one-shortcut screenshot tool for macOS and Linux (Windows later) in the Ceibo Cap family: the capture overlay with annotation tools (01), the logo and palette (02), Settings (03) and the bar menu (04). Same palette, mark and type as Ceibo Cap; the record dot becomes viewfinder corners. Synced with the app as shipped on main (odd/tasks/ci-settings-v2.md, S11): the artboards mirror the Spanish UI, the Settings v2 window and the tray menu built by tray.rs; mockups, not screenshots.",
-  "feature": "odd/tasks/ceibo-shot-mvp.md",
+  "brief": "Design of Ceibo Shot, a one-shortcut screenshot tool for macOS and Linux (Windows later) in the Ceibo Cap family: the capture overlay with annotation tools (01), the logo and palette (02), Settings (03) and the bar menu (04). Same palette, mark and type as Ceibo Cap; the record dot becomes viewfinder corners. Synced with the app as shipped on main (odd/tasks/ci-settings-v2.md, S11): the artboards mirror the Spanish UI, the Settings v2 window and the tray menu built by tray.rs; mockups, not screenshots. One design for the whole app: 03 is the Settings window as shipped (design 02 of the former ajustes-v2, chosen in ci-settings-v2 S9) with its demo states; 05 and 06 are the Settings alternatives that were not implemented.",
+  "feature": "odd/tasks/ci-settings-v2.md",
   "artboards": [
     {
       "file": "01-captura.html",
@@ -19,10 +19,10 @@
     },
     {
       "file": "03-ajustes.html",
-      "title": "Ajustes (publicado, todo abierto)",
-      "tradeoff": "Los Ajustes v2 publicados con las cuatro secciones abiertas y el bloque de permisos de macOS, para leerlos de una vez; reemplaza al Ajustes de una página original; la versión interactiva con estados está en ajustes-v2/02-tarjetas-plegables.html",
+      "title": "Ajustes",
+      "tradeoff": "Como Ceibo Cap: secciones plegables con su valor resumido y marca de agua; ventana corta y tranquila, pero Avisos y General quedan un clic más lejos; refleja la app publicada en main (textos, Predeterminada, Avisos, filas del portal y de GNOME, estados del pie); con selector de estado: falta un permiso (macOS), faltan requisitos (Linux Wayland), distro sin comando, todo bien",
       "width": 700,
-      "height": 1120
+      "height": 1000
     },
     {
       "file": "04-menu-barra.html",
@@ -30,6 +30,20 @@
       "tradeoff": "El menú exacto de tray.rs (Capturar área con el atajo, Abrir carpeta, Ajustes…, versión, Salir) en macOS y en Windows/Linux, la variante Wayland con «Atajo no disponible: …» y el menú del panel de GNOME (extensión); no hay variante sin permiso de pantalla: ese faltante vive en Ajustes",
       "width": 1500,
       "height": 520
+    },
+    {
+      "file": "05-ajustes-alternativa-una-pagina.html",
+      "title": "Ajustes, alternativa no implementada: una página",
+      "tradeoff": "Evolución directa del Ajustes actual: todo visible y el bloque de faltantes arriba, imposible de pasar por alto; la página crece con las opciones nuevas y obliga a scrollear en ventanas bajas",
+      "width": 760,
+      "height": 1280
+    },
+    {
+      "file": "06-ajustes-alternativa-barra-lateral.html",
+      "title": "Ajustes, alternativa no implementada: barra lateral",
+      "tradeoff": "Un panel por sección con la entrada Permisos/Requisitos y su contador arriba; escala mejor si hay más opciones, pero el faltante exige seleccionar su panel y se ve menos que un bloque en la cabecera",
+      "width": 900,
+      "height": 680
     }
   ]
 }

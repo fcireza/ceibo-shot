@@ -7,7 +7,7 @@ crates/ceibo-shot-core/   lógica pura (geometría, nombres de archivo, ajustes,
 crates/ceibo-shot-app/    la app (Rust + Tauri 2): src/ (ventanas, captura, bandeja), ui/ (overlay y Ajustes, con tests de Node)
 gnome-extension/          extensión de GNOME Shell (con tests, esquema y ESLint)
 brand/                    logo y assets (svg/, png/) generados con gen_assets.py
-design/                   diseño: ceibo-shot/ (captura, logo, Ajustes, menú), ajustes-v2/ y el sistema de diseño (system.md, system.html)
+design/                   diseño: ceibo-shot/ (captura, logo, Ajustes, menú) y el sistema de diseño (system.md, system.html)
 packaging/                paquete de Arch (aur/) y notas de Fedora
 Formula/, Casks/          Homebrew: fórmula de Linux y cask de macOS
 scripts/release/          scripts de empaquetado, checksums y reintentos de CI
@@ -93,7 +93,7 @@ python3 brand/gen_assets.py
 
 ## Diseño
 
-Las maquetas están en `design/ceibo-shot/` (captura, logo y paleta, Ajustes, menú de la barra; ver [design/ceibo-shot/README.md](../../design/ceibo-shot/README.md)). Las alternativas del panel de Ajustes y la elegida («02 Tarjetas plegables») están en `design/ajustes-v2/`, y el sistema de diseño sincronizado con `settings.css` y `overlay.css`, en `design/system.md` y `design/system.html`.
+Las maquetas están en `design/ceibo-shot/` (captura, logo y paleta, Ajustes, menú de la barra; ver [design/ceibo-shot/README.md](../../design/ceibo-shot/README.md)). Ahí también están los estados de Ajustes y dos alternativas que no se implementaron. El sistema de diseño sincronizado con `settings.css` y `overlay.css` está en `design/system.md` y `design/system.html`.
 
 ## Convenciones
 

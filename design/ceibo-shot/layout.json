@@ -1,0 +1,33 @@
+{
+  "arrangement": "free",
+  "positions": {
+    "system": {
+      "x": 0,
+      "y": 113
+    },
+    "01-captura.html": {
+      "x": 5469,
+      "y": 76
+    },
+    "02-logo-y-paleta.html": {
+      "x": 1558,
+      "y": 0
+    },
+    "03-ajustes.html": {
+      "x": 4579,
+      "y": 115
+    },
+    "04-menu-barra.html": {
+      "x": 2845,
+      "y": 225
+    },
+    "05-ajustes-alternativa-una-pagina.html": {
+      "x": 6969,
+      "y": 0
+    },
+    "06-ajustes-alternativa-barra-lateral.html": {
+      "x": 7869,
+      "y": 0
+    }
+  }
+}
