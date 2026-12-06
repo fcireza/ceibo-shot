@@ -377,7 +377,7 @@
 
   // ---- Frames from Rust ----
 
-  listen("frame", (event) => {
+  const frameListener = listen("frame", (event) => {
     resetSession();
     state.frame = { id: event.payload.id, width: event.payload.width, height: event.payload.height };
     schedule();
@@ -396,7 +396,16 @@
   });
 
   // The overlay was hidden: forget the frame and everything drawn on it.
-  listen("overlay-closed", clearFrameAndUi);
+  const closedListener = listen("overlay-closed", clearFrameAndUi);
 
   clearFrameAndUi();
+
+  // Tell Rust the page listens for frames: a capture right after launch waits for this.
+  // Report even if a listener failed (logged), so captures never wait the full limit each time.
+  Promise.allSettled([frameListener, closedListener]).then((results) => {
+    for (const r of results) {
+      if (r.status === "rejected") console.error("overlay listener failed", r.reason);
+    }
+    return invoke("overlay_ready").catch((e) => console.error("overlay_ready failed", e));
+  });
 })();

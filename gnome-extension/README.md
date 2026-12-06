@@ -1,0 +1,56 @@
+# Ceibo Shot for GNOME Shell
+
+A GNOME Shell extension (GNOME 45 to 51; X11 sessions exist up to GNOME 49, GNOME 50 and newer are Wayland only) for [Ceibo Shot](../README.md):
+
+- a panel button: click to capture, right click for a menu (**Capture area**, **Settings**);
+- a global shortcut, **Ctrl+Alt+S** by default, that works on Wayland too.
+
+Both run `ceibo-shot --capture`, which makes the running app open the capture overlay (or starts the app and captures). The app must be installed and `ceibo-shot` must be in your `PATH`; otherwise the extension shows a notification asking you to install it.
+
+GNOME only (Ubuntu, Fedora, Arch with GNOME). macOS and Windows have no GNOME Shell; there the app's own menu bar / tray and global shortcut are used.
+
+## Install from the release zip
+
+```sh
+gnome-extensions install --force ceibo-shot@fcireza.github.io.shell-extension.zip
+```
+
+On Wayland, log out and back in so GNOME Shell loads it (on X11 press `Alt+F2`, type `r`, Enter). Then:
+
+```sh
+gnome-extensions enable ceibo-shot@fcireza.github.io
+```
+
+## Install from source
+
+```sh
+gnome-extension/pack.sh /tmp/ceibo-shot-ext      # validates the schema, builds the zip
+gnome-extensions install --force /tmp/ceibo-shot-ext/ceibo-shot@fcireza.github.io.shell-extension.zip
+```
+
+Then log out/in and enable it as above. `pack.sh` uses `gnome-extensions pack` when available and `zip` otherwise.
+
+## Change the shortcut
+
+Open the extension's preferences (the panel menu's **Settings**, or `gnome-extensions prefs ceibo-shot@fcireza.github.io`) and type an accelerator such as `<Control><Alt>s`; press Apply. Or from a terminal:
+
+```sh
+gsettings --schemadir ~/.local/share/gnome-shell/extensions/ceibo-shot@fcireza.github.io/schemas \
+  set org.gnome.shell.extensions.ceibo-shot capture-shortcut "['<Super><Shift>s']"
+# or: dconf write /org/gnome/shell/extensions/ceibo-shot/capture-shortcut "['<Super><Shift>s']"
+```
+
+An empty list (`[]`) disables the shortcut. This shortcut is independent of the one in the app's Settings.
+
+## X11: two shortcuts
+
+On X11 the app registers its own global shortcut (default Ctrl+Alt+S) and the extension registers one too, so both would fire. Disable one: change the extension's shortcut to `[]`, or change/disable the app's. If both fire anyway, the app ignores a second trigger while the overlay is open. On Wayland the app has no global shortcut, so only the extension's applies.
+
+## Development
+
+```sh
+node --test gnome-extension/ceibo-shot@fcireza.github.io/capture.test.js
+glib-compile-schemas --strict --dry-run gnome-extension/ceibo-shot@fcireza.github.io/schemas
+```
+
+The pure logic (argv, error notices) is in `capture.js` and tested without GNOME; `extension.js` and `prefs.js` need a real GNOME Shell. The panel icon `icons/ceibo-shot-symbolic.svg` is the menu-bar mark from `brand/svg/menubar-idle.svg` recolored for symbolic use.

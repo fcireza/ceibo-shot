@@ -22,6 +22,8 @@ Sister of [Ceibo Cap](https://github.com/fcireza/ceibo-cap), the one-click scree
 | macOS | ⌥⌘S |
 | Linux and Windows | Ctrl+Alt+S |
 
+You can also capture from a terminal or any launcher with `ceibo-shot --capture`: if the app is running it asks it for a capture; otherwise it starts the app and captures.
+
 ## Install
 
 Files are on [Releases](https://github.com/fcireza/ceibo-shot/releases); every release ships `SHA256SUMS`.
@@ -33,7 +35,7 @@ brew tap fcireza/ceibo-shot https://github.com/fcireza/ceibo-shot
 brew install --cask ceibo-shot
 ```
 
-Or download `CeiboShot-<version>-macos-universal.dmg` and drag the app to Applications. The app is ad-hoc signed, not notarized: the first time, open it from System Settings > Privacy & Security > Open Anyway.
+Or download `CeiboShot-<version>-macos-universal.dmg` (universal: Apple Silicon and Intel) and drag the app to Applications. The app is ad-hoc signed, not notarized: the first time, open it from System Settings > Privacy & Security > Open Anyway.
 
 **Screen Recording permission:** to capture, macOS asks for the permission in System Settings > Privacy & Security > Screen Recording. Turn it on for Ceibo Shot and reopen the app. Because the app is ad-hoc signed, macOS may ask again after each update.
 
@@ -41,13 +43,27 @@ Or download `CeiboShot-<version>-macos-universal.dmg` and drag the app to Applic
 
 - **Homebrew (x86_64):** `brew tap fcireza/ceibo-shot https://github.com/fcireza/ceibo-shot` then `brew install ceibo-shot`. It needs the system `webkit2gtk-4.1`, `gtk3` and `ayatana-appindicator`.
 - **Debian/Ubuntu:** `sudo apt install ./ceibo-shot-<version>-linux-amd64.deb`
+- **Fedora:** `sudo dnf install ./ceibo-shot-<version>-linux-x86_64.rpm`
+- **Arch Linux:** from a clone of this repository, `cd packaging/aur && makepkg -si` (package `ceibo-shot-bin`, built from the release `tar.gz`); once published on the AUR, `yay -S ceibo-shot-bin`.
 - **AppImage:** `chmod +x ceibo-shot-<version>-linux-x86_64.AppImage && ./ceibo-shot-<version>-linux-x86_64.AppImage`
 - **tar.gz:** `ceibo-shot-<version>-linux-x86_64.tar.gz` holds the binary, the icons and the `.desktop` file.
 
 X11 captures directly. **Wayland is experimental:** it uses the xdg-desktop-portal Screenshot (it needs `xdg-desktop-portal` and your desktop's backend, and your desktop may ask once for permission) and has not been tried on a real machine yet. On Wayland:
 
-- the global shortcut does not work yet (Wayland does not let apps grab keys): use **Capture area** in the tray menu;
+- the app cannot register a global shortcut (Wayland does not let apps grab keys): on GNOME install the extension below; elsewhere use **Capture area** in the tray menu or bind `ceibo-shot --capture` to a shortcut in your desktop's settings;
 - the capture always opens on the primary monitor, because Wayland does not tell apps where the cursor is.
+
+### GNOME extension (Ubuntu, Fedora, Arch and others with GNOME 45 to 51)
+
+Adds a top-panel button and the global shortcut Ctrl+Alt+S, which also work on Wayland, and run `ceibo-shot --capture` (the app must be installed and in `PATH`). Download `ceibo-shot-gnome-extension-<version>.zip` from the release and:
+
+```sh
+gnome-extensions install --force ceibo-shot-gnome-extension-<version>.zip
+# log out and back in (Wayland), then:
+gnome-extensions enable ceibo-shot@fcireza.github.io
+```
+
+Change the shortcut in the extension's preferences. On X11 (GNOME 49 or older) the app registers its own shortcut too: keep only one enabled. Details in [`gnome-extension/README.md`](gnome-extension/README.md). macOS and Windows do not need it: the app already has its menu bar or tray icon and its global shortcut.
 
 ### Windows (experimental)
 

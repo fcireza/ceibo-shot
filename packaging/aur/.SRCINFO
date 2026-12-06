@@ -1,0 +1,19 @@
+pkgbase = ceibo-shot-bin
+	pkgdesc = One-shortcut screenshots: select, annotate, copy or save
+	pkgver = 0.0.0
+	pkgrel = 1
+	url = https://github.com/fcireza/ceibo-shot
+	arch = x86_64
+	license = MIT
+	depends = webkit2gtk-4.1
+	depends = gtk3
+	depends = libayatana-appindicator
+	depends = libpipewire
+	optdepends = xdg-desktop-portal: screen capture on Wayland
+	provides = ceibo-shot
+	conflicts = ceibo-shot
+	options = !strip
+	source = https://github.com/fcireza/ceibo-shot/releases/download/v0.0.0/ceibo-shot-0.0.0-linux-x86_64.tar.gz
+	sha256sums = 0000000000000000000000000000000000000000000000000000000000000000
+
+pkgname = ceibo-shot-bin

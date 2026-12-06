@@ -9,8 +9,7 @@ use tauri::{AppHandle, Manager, Runtime};
 use tauri_plugin_global_shortcut::{GlobalShortcutExt, ShortcutState};
 
 /// Shown instead of the shortcut on Wayland (the GlobalShortcuts portal is not used yet).
-const WAYLAND_NOTE: &str =
-    "Wayland does not let apps register global shortcuts yet: use Capture area in the tray menu";
+const WAYLAND_NOTE: &str = "Wayland does not let apps register global shortcuts: use Capture area in the tray menu, or the Ceibo Shot GNOME extension";
 
 /// Why the shortcut is not active, or `None` when it is registered.
 #[derive(Default)]
@@ -63,13 +62,8 @@ fn register_inner(app: &AppHandle, accelerator: &str) -> Result<(), String> {
             if event.state() != ShortcutState::Pressed {
                 return;
             }
-            let app = app.clone();
             // The capture takes tens of milliseconds: keep the shortcut thread free.
-            std::thread::spawn(move || {
-                if let Err(e) = crate::overlay::open(&app) {
-                    eprintln!("ceibo-shot: {e}");
-                }
-            });
+            crate::open_capture(app.clone());
         })
         .map_err(|e| e.to_string())
 }

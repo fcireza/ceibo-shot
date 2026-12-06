@@ -8,6 +8,8 @@ expected=(
   "CeiboShot-$v-macos-universal.dmg"
   "ceibo-shot-$v-linux-x86_64.tar.gz"
   "ceibo-shot-$v-linux-amd64.deb"
+  "ceibo-shot-$v-linux-x86_64.rpm"
+  "ceibo-shot-gnome-extension-$v.zip"
   "ceibo-shot-$v-linux-x86_64.AppImage"
   "CeiboShot-$v-windows-x64.msi"
   "CeiboShot-$v-windows-x64-setup.exe"

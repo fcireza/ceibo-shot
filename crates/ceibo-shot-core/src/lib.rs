@@ -2,6 +2,7 @@
 //! No OS calls live here; the app crate owns capture, windows and the clipboard.
 
 pub mod bmp;
+pub mod cli;
 pub mod desktop;
 pub mod monitor;
 pub mod output;
