@@ -1,46 +1,97 @@
-<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Ceibo Shot — Ajustes</title>
-<style>:root{--ink:#1a1218;--text:#1d1d1f;--muted:#5c5c63;--line:#cfcfd4;--card:#fff;--bg:#f3f1f2;--accent:#c8261b;--brand:#ec3a22;--flame:#ff7a3a;--amber:#ffb04a;--tile:#2c2f3b;--night:#14161d;--ok:#1f7a45}
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Ceibo Shot — Ajustes (todas las secciones abiertas)</title><style>:root{--ink:#1a1218;--text:#1d1d1f;--muted:#5c5c63;--line:#cfcfd4;--card:#fff;--bg:#f3f1f2;--soft:#ebe9ec;--key:#f3f1f2;--foot:#faf9fa;--hover:#f3f1f2;--accent:#c8261b;--accent-hover:#a81d14;--flame:#ff7a3a;--err:#b3261e;--need-bg:#fff7ee;--need-line:#f08a1c;--seg-on:#1a1218;--seg-on-text:#fff;color-scheme:light}
+:root[data-theme=dark]{--text:#f1eff0;--muted:#a9a7ae;--line:#3a3d4a;--card:#1c1e27;--bg:#14161d;--soft:#2c2f3b;--key:#14161d;--foot:#171922;--hover:#2c2f3b;--err:#ff8a80;--need-bg:#2a2016;--seg-on:#f1eff0;--seg-on-text:#14161d;color-scheme:dark}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--text:#f1eff0;--muted:#a9a7ae;--line:#3a3d4a;--card:#1c1e27;--bg:#14161d;--soft:#2c2f3b;--key:#14161d;--foot:#171922;--hover:#2c2f3b;--err:#ff8a80;--need-bg:#2a2016;--seg-on:#f1eff0;--seg-on-text:#14161d;color-scheme:dark}}
 *{box-sizing:border-box}
-body{margin:0;font:14px/1.45 -apple-system,"SF Pro Text","Segoe UI",system-ui,sans-serif;color:var(--text);background:var(--bg)}
-h1,h2,h3{font-family:ui-rounded,"SF Pro Rounded",Nunito,"Segoe UI",system-ui,sans-serif;margin:0}
+body{margin:0;padding:20px;font:14px/1.45 -apple-system,"SF Pro Text","Segoe UI",system-ui,sans-serif;color:var(--text);background:var(--bg)}
+h1,h2{font-family:ui-rounded,"SF Pro Rounded",Nunito,"Segoe UI",system-ui,sans-serif;margin:0}
 :focus-visible{outline:3px solid var(--flame);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
-body{padding:28px;display:flex;justify-content:center}
-.win{width:640px;background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:0 18px 50px rgba(26,18,24,.18);overflow:hidden}
-.top{display:flex;align-items:center;gap:12px;padding:16px 22px;border-bottom:1px solid var(--line)}.top svg{width:34px;height:34px}.top h1{font-size:20px}.top small{color:var(--muted);margin-left:auto}
-section{padding:6px 22px 4px}h2{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:16px 0 4px}
-.r{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:11px 0;border-bottom:1px solid #ebe9ec}.r:last-child{border:0}
-.r label{font-weight:600;display:block}.r small{color:var(--muted);display:block;max-width:330px}
-.c{display:flex;gap:8px;align-items:center}
-.key{font:600 13px ui-monospace,Menlo,monospace;background:#f3f1f2;border:1px solid var(--line);border-radius:8px;padding:6px 10px}
-button{font:inherit;border-radius:8px;border:1px solid var(--line);background:#fff;padding:6px 12px;cursor:pointer;color:var(--text)}button:hover{background:#f3f1f2}
-button.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}button.primary:hover{background:#a81d14}
-.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}.seg button{border:0;border-radius:0}.seg button[aria-pressed=true]{background:var(--ink);color:#fff}
-.sw{position:relative;width:42px;height:24px;border-radius:12px;background:var(--accent);border:0;padding:0}.sw::after{content:"";position:absolute;right:3px;top:3px;width:18px;height:18px;border-radius:50%;background:#fff}.sw[aria-checked=false]{background:#b8b6bb}.sw[aria-checked=false]::after{right:auto;left:3px}
-.path{color:var(--muted);font:12.5px ui-monospace,Menlo,monospace;white-space:nowrap}
-.need{margin:16px 22px 0;border:2px solid #f08a1c;border-radius:12px;padding:12px 14px;background:#fff7ee}
-.need b{display:block;margin-bottom:4px}.need ul{margin:0;padding-left:18px;color:var(--muted)}
-footer{display:flex;justify-content:flex-end;gap:10px;padding:16px 22px;border-top:1px solid var(--line);background:#faf9fa;margin-top:10px}
-.os{font-size:11px;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:0 7px;margin-left:6px}
-</style></head><body>
-<div class="win" role="dialog" aria-label="Ajustes de Ceibo Shot">
- <div class="top"><svg xmlns="http://www.w3.org/2000/svg" viewBox="-15.42 -2.35 108.38 108.38"><defs><linearGradient id="g1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff7a3a"/><stop offset=".55" stop-color="#ec3a22"/><stop offset="1" stop-color="#b8161c"/></linearGradient><linearGradient id="g2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffb04a"/><stop offset=".6" stop-color="#ff6a2c"/><stop offset="1" stop-color="#e8351e"/></linearGradient></defs><g transform="translate(50 90)"><path d="M0 0C-30 -16 -36 -52 -9 -76C-24 -50 -17 -22 0 0Z" fill="url(#g1)" fill-opacity="0.35" transform="rotate(22)"/><path d="M0 0C-30 -16 -36 -52 -9 -76C-24 -50 -17 -22 0 0Z" fill="url(#g1)" fill-opacity="0.5" transform="rotate(11)"/><path d="M0 0C-30 -16 -36 -52 -9 -76C-24 -50 -17 -22 0 0Z" fill="url(#g2)" fill-opacity="0.65" transform="rotate(0)"/><path d="M0 0C-30 -16 -36 -52 -9 -76C-24 -50 -17 -22 0 0Z" fill="url(#g1)" fill-opacity="0.8" transform="rotate(-11)"/><path d="M0 0C-30 -16 -36 -52 -9 -76C-24 -50 -17 -22 0 0Z" fill="url(#g2)" fill-opacity="1" transform="rotate(-22)"/></g><path d="M-10.54 24.20V2.53H11.13 M66.41 2.53H88.08V24.20 M88.08 79.48V101.15H66.41 M11.13 101.15H-10.54V79.48" fill="none" stroke="#ffb04a" stroke-width="5.42" stroke-linecap="round" stroke-linejoin="round"/></svg><h1>Ajustes</h1><small>Ceibo Shot 0.1.0</small></div>
- <div class="need" role="note"><b>Faltan permisos <span class="os">macOS</span></b><ul><li>Grabación de pantalla: necesaria para capturar. Ajustes del Sistema → Privacidad y seguridad.</li></ul></div>
- <section><h2>Atajo</h2>
-  <div class="r"><div><label>Capturar un área</label><small>En Windows y Linux es Ctrl+Alt+S. Nunca ⌘⇧4: lo usa macOS.</small></div><div class="c"><span class="key">⌥⌘S</span><button>Cambiar…</button></div></div>
-  <div class="r"><div><label>Usar también Impr Pant</label><small>Windows y Linux. Si el atajo no se puede registrar, la bandeja avisa una vez.</small></div><div class="c"><button class="sw" role="switch" aria-checked="false" aria-label="Usar también Impr Pant"></button></div></div>
- </section>
- <section><h2>Al capturar</h2>
-  <div class="r"><div><label>Copiar al portapapeles</label><small>Copiar es la acción principal. Se puede guardar además con el botón Guardar.</small></div><div class="c"><button class="sw" role="switch" aria-checked="true" aria-label="Copiar al portapapeles"></button></div></div>
-  <div class="r"><div><label>Guardar en</label><small>Si la carpeta no está disponible se usa la de por defecto y se avisa.</small></div><div class="c"><span class="path">~/Imágenes/Ceibo Shot</span><button>Cambiar…</button></div></div>
-  <div class="r"><div><label>Formato</label></div><div class="c"><span class="seg"><button aria-pressed="true">PNG</button><button aria-pressed="false">JPG</button></span></div></div>
- </section>
- <section><h2>General</h2>
-  <div class="r"><div><label>Apariencia</label></div><div class="c"><span class="seg"><button aria-pressed="false">Claro</button><button aria-pressed="false">Oscuro</button><button aria-pressed="true">Sistema</button></span></div></div>
-  <div class="r"><div><label>Abrir al iniciar sesión</label></div><div class="c"><button class="sw" role="switch" aria-checked="true" aria-label="Abrir al iniciar sesión"></button></div></div>
- </section>
- <footer><button>Cancelar</button><button class="primary">Guardar</button></footer>
-</div>
-<script>document.querySelectorAll('.sw').forEach(function(b){b.addEventListener('click',function(){b.setAttribute('aria-checked',b.getAttribute('aria-checked')==='true'?'false':'true')})});
-document.querySelectorAll('.seg').forEach(function(g){g.querySelectorAll('button').forEach(function(b){b.addEventListener('click',function(){g.querySelectorAll('button').forEach(function(o){o.setAttribute('aria-pressed','false')});b.setAttribute('aria-pressed','true')})})});</script>
-</body></html>
+[hidden]{display:none!important}
+.demo{max-width:var(--w);margin:0 auto 14px;display:flex;flex-wrap:wrap;align-items:center;gap:10px;color:var(--muted);font-size:13px}
+.demo .seg{margin-left:0}
+.win{max-width:var(--w);margin:0 auto;background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden;position:relative}
+.tb{display:flex;align-items:center;gap:8px;padding:11px 14px;background:var(--foot);border-bottom:1px solid var(--line)}
+.dots{display:flex;gap:8px}.dots i{width:12px;height:12px;border-radius:50%;display:block}.dots i:nth-child(1){background:#ff5f57}.dots i:nth-child(2){background:#febc2e}.dots i:nth-child(3){background:#28c840}
+.tb .ttl{flex:1;text-align:center;font-weight:600;margin-right:52px}
+.logo{display:flex;align-items:center;gap:12px}.logo svg{width:34px;height:34px;flex:none}.logo h1{font-size:20px}
+small,.hint{color:var(--muted)}
+.mac,.lin{display:inline}.art[data-state=way] .mac,.art[data-state=way2] .mac{display:none}.art:not([data-state=way]):not([data-state=way2]) .lin{display:none}
+.art[data-state=ok] .need,.art[data-state=ok] .nav-need{display:none}
+.art[data-state=perm] .v-way,.art[data-state=way] .v-perm,.art[data-state=way2] .v-perm{display:none}.art:not([data-state=way2]) .u-only,.art[data-state=way2] .k-only{display:none}
+.r{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px 16px;padding:11px 0;border-bottom:1px solid var(--soft);min-height:48px}.r:last-child{border:0}
+.r>div:first-child{flex:1 1 240px;min-width:0}
+.r label,.r .lb{font-weight:600;display:block}.r small{display:block;max-width:360px}
+.c{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.key{font:600 13px ui-monospace,Menlo,monospace;background:var(--key);border:1px solid var(--line);border-radius:8px;padding:6px 10px;min-width:64px;text-align:center}
+.path{color:var(--muted);font:12.5px ui-monospace,Menlo,monospace;max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+small code{display:block;width:fit-content;max-width:100%;margin-top:4px}code{font:12px ui-monospace,Menlo,monospace;background:var(--key);border:1px solid var(--line);border-radius:6px;padding:1px 6px;overflow-wrap:anywhere}
+button{font:inherit;border-radius:8px;border:1px solid var(--line);background:var(--card);padding:6px 12px;min-height:32px;cursor:pointer;color:var(--text)}button:hover{background:var(--hover)}
+button.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}button.primary:hover{background:var(--accent-hover)}
+button:disabled{opacity:.5;cursor:default}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}.seg button{border:0;border-radius:0}.seg button[aria-pressed=true]{background:var(--seg-on);color:var(--seg-on-text);font-weight:600}
+.sw{appearance:none;-webkit-appearance:none;width:44px;height:26px;border-radius:13px;background:var(--muted);position:relative;cursor:pointer;flex:none;margin:0;border:0}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:var(--card);}
+.sw:checked{background:var(--accent)}.sw:checked::after{left:21px}
+.always{color:var(--muted);font-weight:600}
+.need{border:2px solid var(--need-line);border-radius:12px;background:var(--need-bg)}
+.need h2,.need-pane h2{display:flex;align-items:center;gap:8px;font-size:15px}.wi{width:20px;height:20px;color:var(--need-line);flex:none}
+.need .r,.need-pane .r{border-color:var(--need-line)}
+.need .r small,.need-pane .r small{max-width:none}
+.need .refresh,.need-pane .refresh{margin:2px 0 0;font-size:12.5px;color:var(--muted)}
+.foot{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:14px 22px;border-top:1px solid var(--line);background:var(--foot)}
+.foot .st{margin-right:auto;color:var(--muted);display:flex;align-items:center;gap:8px}
+.st i{width:8px;height:8px;border-radius:50%;border:1px solid var(--muted);display:inline-block}.st.dirty i{background:var(--need-line);border-color:var(--need-line)}.st.saved i{background:var(--muted)}
+.ver{color:var(--muted);font-size:12.5px}.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+:root{--w:560px}
+.win{position:relative}.wm{position:absolute;inset:0;pointer-events:none;opacity:.09;overflow:hidden}.wm svg{position:absolute;right:-60px;top:90px;width:360px;height:360px;filter:saturate(1.3)}
+.tb,.body,.foot{position:relative;z-index:1}
+.body{display:grid;gap:14px;padding:16px 22px 18px}
+.card{background:color-mix(in srgb,var(--card) 93%,transparent);border:1px solid var(--line);border-radius:10px;padding:0 14px}
+.need{padding:10px 14px 4px}.need .r{padding:10px 0}
+details.sec>summary{list-style:none;display:flex;align-items:center;gap:8px;cursor:pointer;padding:4px 2px 6px;border-radius:6px}
+details.sec>summary::-webkit-details-marker{display:none}
+details.sec>summary::before{content:"▸";color:var(--muted);}
+details.sec[open]>summary::before{transform:rotate(90deg)}
+details.sec h2{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+.sum{margin-left:auto;color:var(--muted);font-size:12.5px}details[open] .sum{display:none}
+.foot{margin-top:0}</style></head><body><div class="art" data-state="perm"><p class="demo" style="justify-content:center"><b>Ajustes tal como se publicó, con las cuatro secciones abiertas (macOS, falta el permiso).</b> Versión interactiva con los tres estados del bloque: design/ajustes-v2/02-tarjetas-plegables.html.</p>
+<main class="win" aria-label="Ajustes de Ceibo Shot"><div class="wm" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="-15.42 -2.35 108.38 108.38" aria-hidden="true"><defs><linearGradient id="wa" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff7a3a"/><stop offset=".55" stop-color="#ec3a22"/><stop offset="1" stop-color="#b8161c"/></linearGradient><linearGradient id="wb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffb04a"/><stop offset=".6" stop-color="#ff6a2c"/><stop offset="1" stop-color="#e8351e"/></linearGradient></defs><g transform="translate(50 90)"><path d="M0 0C-30 -16 -36 -52 -9 -76C-24 -50 -17 -22 0 0Z" fill="url(#wa)" fill-opacity="0.35" transform="rotate(22)"/><path d="M0 0C-30 -16 -36 -52 -9 -76C-24 -50 -17 -22 0 0Z" fill="url(#wa)" fill-opacity="0.5" transform="rotate(11)"/><path d="M0 0C-30 -16 -36 -52 -9 -76C-24 -50 -17 -22 0 0Z" fill="url(#wb)" fill-opacity="0.65" transform="rotate(0)"/><path d="M0 0C-30 -16 -36 -52 -9 -76C-24 -50 -17 -22 0 0Z" fill="url(#wa)" fill-opacity="0.8" transform="rotate(-11)"/><path d="M0 0C-30 -16 -36 -52 -9 -76C-24 -50 -17 -22 0 0Z" fill="url(#wb)" fill-opacity="1" transform="rotate(-22)"/></g><path d="M-10.54 24.20V2.53H11.13 M66.41 2.53H88.08V24.20 M88.08 79.48V101.15H66.41 M11.13 101.15H-10.54V79.48" fill="none" stroke="#ffb04a" stroke-width="5.42" stroke-linecap="round" stroke-linejoin="round"/></svg></div><div class="tb"><div class="dots" aria-hidden="true"><i></i><i></i><i></i></div><div class="ttl">Ajustes</div></div>
+<div class="body"><section class="need" aria-labelledby="hn"><div class="v-perm"><h2 id="hn"><svg class="wi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 2 20h20z"/><path d="M12 10v5M12 18v.5"/></svg>Faltan permisos</h2>
+ <div class="r"><div><span class="lb">Grabación de pantalla</span><small>Necesario para capturar. Se activa en Ajustes del Sistema → Privacidad y seguridad.</small></div><button type="button" class="open primary" aria-label="Abrir Ajustes del Sistema: Grabación de pantalla">Abrir Ajustes</button></div>
+ <p class="refresh">Se actualiza al abrir esta ventana y al volver a ella.</p></div>
+<div class="v-way"><h2 id="hnw"><svg class="wi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 2 20h20z"/><path d="M12 10v5M12 18v.5"/></svg>Faltan requisitos</h2>
+ <div class="r"><div><span class="lb">xdg-desktop-portal</span><small><span class="k-only">Pide permiso para capturar la pantalla en Wayland. Instalalo con el backend de tu escritorio:<code>sudo apt install xdg-desktop-portal xdg-desktop-portal-gnome</code></span><span class="u-only">Pide permiso para capturar la pantalla en Wayland. Instalá xdg-desktop-portal y el backend de tu escritorio (xdg-desktop-portal-gnome en GNOME, xdg-desktop-portal-kde en KDE) con el gestor de paquetes de tu distribución.</span></small></div><button type="button" class="copy k-only" aria-label="Copiar el comando de xdg-desktop-portal">Copiar</button></div>
+ <div class="r"><div><span class="lb">Extensión de GNOME para el atajo</span><small>Registra el atajo en GNOME Wayland. Instalala y activala (después cerrá sesión y volvé a entrar):<code>gnome-extensions install --force ceibo-shot-gnome-extension-0.1.0.zip</code><code>gnome-extensions enable ceibo-shot@fcireza.github.io</code></small></div><button type="button" class="copy" aria-label="Copiar los comandos de la extensión de GNOME">Copiar</button></div>
+ <p class="refresh">Se actualiza al abrir esta ventana y al volver a ella.</p></div></section>
+<details class="sec" open><summary><h2 id="h1">Atajo</h2><span class="sum" id="sum-sc"></span></summary><div class="card"><div class="r"><div><span class="lb" id="l-sc">Capturar un área</span><small>Atajo global. <span class="mac">Nunca ⌘⇧4: lo usa macOS.</span><span class="lin">En GNOME Wayland lo registra la extensión.</span> Predeterminado: <b><span class="mac">⌥⌘S</span><span class="lin">Ctrl+Alt+S</span></b></small></div><div class="c"><kbd class="key" id="key" aria-labelledby="l-sc"></kbd><button type="button" id="chg">Cambiar…</button><button type="button" id="rst" aria-label="Restablecer el atajo al predeterminado">Restablecer</button></div></div></div></details>
+<details class="sec" open><summary><h2 id="h2">Al capturar</h2><span class="sum" id="sum-cap">PNG · carpeta Ceibo Shot</span></summary><div class="card"><div class="r"><div><span class="lb" id="l-f">Guardar en</span><small>Se crea si no existe.</small></div><div class="c"><span class="path" id="path" title="Carpeta de destino" aria-labelledby="l-f"><span class="dflt"><span class="mac">~/Pictures/Ceibo Shot</span><span class="lin">~/Imágenes/Ceibo Shot</span></span><span class="cust" hidden>~/Documents/Capturas</span></span><button type="button" id="chgf" aria-describedby="l-f">Cambiar…</button><button type="button" id="rstf" aria-label="Usar la carpeta predeterminada" hidden>Predeterminada</button></div></div><div class="r"><div><span class="lb" id="l-fmt">Formato</span></div><div class="c"><span class="seg" role="group" aria-labelledby="l-fmt"><button type="button" data-f="png" aria-pressed="true">PNG</button><button type="button" data-f="jpg" aria-pressed="false">JPG</button></span></div></div><div class="r"><div><label for="reveal" class="lb">Mostrar la carpeta al guardar</label><small><span class="mac">Abre Finder con el archivo seleccionado.</span><span class="lin">Abre el gestor de archivos en la carpeta.</span></small></div><input class="sw" type="checkbox" role="switch" id="reveal" checked></div></div></details>
+<details class="sec" open><summary><h2 id="h3">Avisos</h2><span class="sum" id="sum-not">Guardada</span></summary><div class="card"><div class="r"><div><label for="n1" class="lb">Captura guardada</label><small>Avisa con el nombre del archivo.</small></div><input class="sw" type="checkbox" role="switch" id="n1" checked></div><div class="r"><div><label for="n2" class="lb">Captura copiada</label><small>Avisa cuando la imagen queda en el portapapeles.</small></div><input class="sw" type="checkbox" role="switch" id="n2"></div><div class="r"><div><span class="lb">Fallos</span><small>Siempre se avisan: no se pueden apagar.</small></div><span class="always">Siempre</span></div></div></details>
+<details class="sec" open><summary><h2 id="h4">General</h2><span class="sum" id="sum-gen">Auto · abre al iniciar</span></summary><div class="card"><div class="r"><div><span class="lb" id="l-ap">Apariencia</span></div><div class="c"><span class="seg" role="group" aria-labelledby="l-ap" id="theme"><button type="button" data-t="light" aria-pressed="false">Claro</button><button type="button" data-t="auto" aria-pressed="true">Auto</button><button type="button" data-t="dark" aria-pressed="false">Oscuro</button></span></div></div><div class="r"><div><label for="login" class="lb">Abrir al iniciar sesión</label><small>Inicia Ceibo Shot al entrar a tu sesión.</small></div><input class="sw" type="checkbox" role="switch" id="login" checked></div></div></details></div>
+<div class="foot"><span class="ver">Ceibo Shot 0.1.0</span><span class="st" id="st" role="status" aria-live="polite" style="margin-left:12px"><i aria-hidden="true"></i><span id="stt">Sin cambios</span></span><button type="button" id="cancel" disabled>Cancelar</button><button type="button" id="save" class="primary" disabled>Guardar</button></div></main></div><script>(function(){var art=document.querySelector('.art'),root=document.documentElement,st=document.getElementById('st'),stt=document.getElementById('stt'),save=document.getElementById('save'),cancel=document.getElementById('cancel'),key=document.getElementById('key'),rst=document.getElementById('rst'),chg=document.getElementById('chg'),sumsc=document.getElementById('sum-sc');
+var saved={custom:false,folder:false},cur={custom:false,folder:false},rec=false,dirtyNow=false;
+function snap(){var o={sw:[],seg:[]};document.querySelectorAll('.sw').forEach(function(x){o.sw.push(x.checked)});document.querySelectorAll('.seg:not(.demo .seg)').forEach(function(g){o.seg.push(Array.prototype.map.call(g.querySelectorAll('button'),function(x){return x.getAttribute('aria-pressed')}))});return o}
+function restore(o){document.querySelectorAll('.sw').forEach(function(x,i){x.checked=o.sw[i]});document.querySelectorAll('.seg:not(.demo .seg)').forEach(function(g,i){g.querySelectorAll('button').forEach(function(x,j){x.setAttribute('aria-pressed',o.seg[i][j])})});var t=document.querySelector('#theme [aria-pressed=true]').dataset.t;t==='auto'?root.removeAttribute('data-theme'):root.setAttribute('data-theme',t)}
+var base=snap();
+function mac(){return art.dataset.state==='perm'||art.dataset.state==='ok'}
+function keyShow(){var d=mac()?'\u2325\u2318S':'Ctrl+Alt+S',c=mac()?'\u2325\u2318P':'Ctrl+Alt+P',t=cur.custom?c:d;if(!rec)key.textContent=t;sumsc.textContent=t;rst.disabled=!cur.custom}
+function sums(){var a=[];if(document.getElementById('n1').checked)a.push('Guardada');if(document.getElementById('n2').checked)a.push('Copiada');document.getElementById('sum-not').textContent=a.length?a.join(' \u00b7 '):'Solo fallos';
+ var fmt=document.querySelector('[data-f][aria-pressed=true]').dataset.f.toUpperCase();document.getElementById('sum-cap').textContent=fmt+' \u00b7 carpeta '+(cur.folder?'Capturas':'Ceibo Shot');
+ var th=document.querySelector('#theme [aria-pressed=true]').dataset.t;document.getElementById('sum-gen').textContent={light:'Claro',auto:'Auto',dark:'Oscuro'}[th]+(document.getElementById('login').checked?' \u00b7 abre al iniciar':'')}
+function folderShow(){var d=document.querySelector('.dflt'),c=document.querySelector('.cust'),r=document.getElementById('rstf');d.hidden=cur.folder;c.hidden=!cur.folder;r.hidden=!cur.folder}
+function dirty(){dirtyNow=true;st.className='st dirty';stt.textContent='Cambios sin guardar';save.disabled=cancel.disabled=false;sums()}
+function say(t){st.className='st';stt.textContent=t}
+function setState(s){art.dataset.state=s;document.querySelectorAll('[data-set-state]').forEach(function(b){b.setAttribute('aria-pressed',b.dataset.setState===s)});keyShow()}
+document.querySelectorAll('[data-set-state]').forEach(function(b){b.onclick=function(){setState(b.dataset.setState)}});
+document.querySelectorAll('.seg:not(.demo .seg) button').forEach(function(b){b.addEventListener('click',function(){var g=b.parentNode;g.querySelectorAll('button').forEach(function(o){o.setAttribute('aria-pressed',o===b)});if(g.id==='theme'){b.dataset.t==='auto'?root.removeAttribute('data-theme'):root.setAttribute('data-theme',b.dataset.t)}dirty()})});
+document.querySelectorAll('.sw').forEach(function(s){s.addEventListener('change',dirty)});
+function stopRec(){rec=false;chg.textContent='Cambiar\u2026';keyShow()}
+chg.onclick=function(){if(rec){stopRec();say(dirtyNow?'Cambios sin guardar':'Sin cambios');return}rec=true;chg.textContent='Cancelar atajo';key.textContent='Presion\u00e1 el atajo\u2026';say('Presion\u00e1 las teclas nuevas\u2026 (Esc cancela)')};
+document.addEventListener('keydown',function(e){if(!rec)return;e.preventDefault();if(e.key==='Escape'){stopRec();say(dirtyNow?'Cambios sin guardar':'Sin cambios');return}if(['Control','Alt','Shift','Meta'].indexOf(e.key)>=0)return;cur.custom=true;stopRec();dirty()});
+rst.onclick=function(){cur.custom=false;keyShow();dirty()};
+document.getElementById('chgf').onclick=function(){cur.folder=true;folderShow();dirty()};
+document.getElementById('rstf').onclick=function(){cur.folder=false;folderShow();dirty()};
+document.querySelectorAll('.open').forEach(function(b){b.onclick=function(){say('Abriendo Ajustes del Sistema\u2026')}});
+document.querySelectorAll('.copy').forEach(function(b){b.onclick=function(){say('Comando copiado')}});
+save.onclick=function(){saved={custom:cur.custom,folder:cur.folder};base=snap();dirtyNow=false;st.className='st saved';stt.textContent='Guardado. Se aplica en la pr\u00f3xima captura.';save.disabled=cancel.disabled=true};
+cancel.onclick=function(){cur={custom:saved.custom,folder:saved.folder};restore(base);sums();if(rec)stopRec();dirtyNow=false;folderShow();keyShow();say('Sin cambios');save.disabled=cancel.disabled=true};
+keyShow();folderShow();sums();})();</script></body></html>

@@ -1,10 +1,28 @@
 {
   "title": "Ajustes v2: permisos, requisitos y opciones nuevas",
-  "brief": "Settings window of Ceibo Shot with the new content of odd/tasks/ci-settings-v2.md (S5, S6): a 'Faltan permisos' block (macOS, Grabación de pantalla, button 'Abrir Ajustes') / 'Faltan requisitos' block (Linux Wayland: xdg-desktop-portal and the GNOME extension, one row each with how to install) that refreshes on open and on focus and disappears when nothing is missing; sections Atajo (with Restablecer), Al capturar (Guardar en, Formato, Mostrar la carpeta al guardar), Avisos (guardada / copiada; failures always shown) and General (Apariencia, Abrir al iniciar sesión); footer with version and Guardar/Cancelar. The design is in Spanish: the shipped UI labels must match these strings (today crates/ceibo-shot-app/ui/settings.html is in English and its footer is Close/Save). Each artboard has a demo toggle: missing permission (macOS), missing requirements (Linux Wayland), all good. Based on 03-ajustes.html of design/ceibo-shot and Ceibo Cap's approved settings design.",
+  "brief": "Settings window of Ceibo Shot with the new content of odd/tasks/ci-settings-v2.md (S5, S6): a 'Faltan permisos' block (macOS, Grabación de pantalla, button 'Abrir Ajustes') / 'Faltan requisitos' block (Linux Wayland: xdg-desktop-portal and the GNOME extension, one row each with how to install) that refreshes on open and on focus and disappears when nothing is missing; sections Atajo (with Restablecer), Al capturar (Guardar en, Formato, Mostrar la carpeta al guardar), Avisos (guardada / copiada; failures always shown) and General (Apariencia, Abrir al iniciar sesión); footer with version and Guardar/Cancelar. The design is in Spanish and, since the sync of S11, mirrors the Settings window as shipped on main (settings.html, settings-logic.js, requirements.rs): 'Predeterminada' folder button, notices section, the portal row with the per-distro command (none for unknown distros), version and status line. Each artboard has a demo toggle: missing permission (macOS), missing requirements (GNOME Wayland on Debian/Ubuntu; 02 also Wayland on a distro without a known command), all good. 02 is the shipped design; 01 and 03 are alternatives not implemented. Based on 03-ajustes.html of design/ceibo-shot and Ceibo Cap's approved settings design.",
   "feature": "odd/tasks/ci-settings-v2.md",
   "artboards": [
-    { "file": "01-una-pagina.html", "title": "Una página", "tradeoff": "Evolución directa del Ajustes actual: todo visible y el bloque de faltantes arriba, imposible de pasar por alto; la página crece con las opciones nuevas y obliga a scrollear en ventanas bajas", "width": 760, "height": 1280 },
-    { "file": "02-tarjetas-plegables.html", "title": "Tarjetas plegables", "tradeoff": "Como Ceibo Cap: secciones plegables con su valor resumido y marca de agua; ventana corta y tranquila, pero Avisos y General quedan un clic más lejos", "width": 700, "height": 1000 },
-    { "file": "03-barra-lateral.html", "title": "Barra lateral", "tradeoff": "Un panel por sección con la entrada Permisos/Requisitos y su contador arriba; escala mejor si hay más opciones, pero el faltante exige seleccionar su panel y se ve menos que un bloque en la cabecera", "width": 900, "height": 680 }
+    {
+      "file": "01-una-pagina.html",
+      "title": "Una página",
+      "tradeoff": "Evolución directa del Ajustes actual: todo visible y el bloque de faltantes arriba, imposible de pasar por alto; la página crece con las opciones nuevas y obliga a scrollear en ventanas bajas",
+      "width": 760,
+      "height": 1280
+    },
+    {
+      "file": "02-tarjetas-plegables.html",
+      "title": "Tarjetas plegables",
+      "tradeoff": "Como Ceibo Cap: secciones plegables con su valor resumido y marca de agua; ventana corta y tranquila, pero Avisos y General quedan un clic más lejos; refleja la app publicada en main (textos, Predeterminada, Avisos, filas del portal y de GNOME, estados del pie)",
+      "width": 700,
+      "height": 1000
+    },
+    {
+      "file": "03-barra-lateral.html",
+      "title": "Barra lateral",
+      "tradeoff": "Un panel por sección con la entrada Permisos/Requisitos y su contador arriba; escala mejor si hay más opciones, pero el faltante exige seleccionar su panel y se ve menos que un bloque en la cabecera",
+      "width": 900,
+      "height": 680
+    }
   ]
 }

@@ -1,13 +1,13 @@
 # Design
 
-The designs behind Ceibo Shot. They are mockups and demos, **not screenshots of the running app**.
+The designs behind Ceibo Shot. They are mockups and demos, **not screenshots of the running app**; since S11 of `odd/tasks/ci-settings-v2.md` the artboards mirror the app as shipped on main (Spanish texts, Settings v2, tray menu).
 
 | File | What it is |
 | --- | --- |
 | `01-captura.html` | The capture overlay: frozen screen, selection with handles and size badge, annotation toolbar (pen, line, arrow, rectangle, text, marker, blur, colors, undo), Copy (primary) and Save. Drag on the screen to pick another area; Esc cancels. Captured content and sizes are simulated. |
 | `02-logo-y-paleta.html` | Logo on dark, light and gray, app icon, menu-bar icons, banner, palette with usage, type. |
-| `03-ajustes.html` | Settings: shortcut, copy, save folder and format, appearance, start at login; the permissions block is macOS only. |
-| `04-menu-barra.html` | The bar menu on macOS (with and without the screen permission) and on Linux Wayland. |
+| `03-ajustes.html` | Settings v2 as shipped, all four sections open (shortcut, save folder and format, notices, appearance, start at login) with the macOS permissions block. The interactive version is `design/ajustes-v2/02-tarjetas-plegables.html`. |
+| `04-menu-barra.html` | The tray menu exactly as `tray.rs` builds it on macOS, Windows/Linux X11 and Wayland (with the disabled "Atajo no disponible" line), plus the GNOME Shell extension panel menu. |
 | `design.json` | The manifest the gentle-design canvas reads (open this folder as a design). |
 
 ## Regenerate the brand
