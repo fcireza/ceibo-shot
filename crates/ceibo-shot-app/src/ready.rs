@@ -56,6 +56,20 @@ mod tests {
     }
 
     #[test]
+    fn every_waiter_wakes_when_the_gate_opens() {
+        let gate = Arc::new(Gate::default());
+        let waiters: Vec<_> = (0..4)
+            .map(|_| {
+                let gate = Arc::clone(&gate);
+                std::thread::spawn(move || gate.wait(Duration::from_secs(5)))
+            })
+            .collect();
+        std::thread::sleep(Duration::from_millis(20));
+        gate.open();
+        assert!(waiters.into_iter().all(|w| w.join().unwrap_or(false)));
+    }
+
+    #[test]
     fn a_waiter_wakes_when_the_gate_opens() {
         let gate = Arc::new(Gate::default());
         let opener = Arc::clone(&gate);

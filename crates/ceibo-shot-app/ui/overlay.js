@@ -401,5 +401,11 @@
   clearFrameAndUi();
 
   // Tell Rust the page listens for frames: a capture right after launch waits for this.
-  Promise.all([frameListener, closedListener]).then(() => invoke("overlay_ready"));
+  // Report even if a listener failed (logged), so captures never wait the full limit each time.
+  Promise.allSettled([frameListener, closedListener]).then((results) => {
+    for (const r of results) {
+      if (r.status === "rejected") console.error("overlay listener failed", r.reason);
+    }
+    return invoke("overlay_ready").catch((e) => console.error("overlay_ready failed", e));
+  });
 })();
