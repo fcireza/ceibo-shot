@@ -1,0 +1,89 @@
+# Installation
+
+Releases are on [GitHub Releases](https://github.com/fcireza/ceibo-shot/releases/latest); every release ships `SHA256SUMS` and one `.sha256` per file. You can also build from source ([Development](development.md#build-and-test)). To publish a version, see [Releasing](../RELEASING.md).
+
+In the examples, replace `<version>` with the version you download.
+
+## macOS
+
+Requirements: macOS 13 or later (Apple Silicon or Intel; the `.dmg` is universal).
+
+### With Homebrew
+
+```sh
+brew tap fcireza/ceibo-shot https://github.com/fcireza/ceibo-shot
+brew trust fcireza/ceibo-shot    # Homebrew 7+ asks you to trust third-party taps; older versions have no such command
+brew install --cask ceibo-shot
+```
+
+This installs the latest published release. The app is ad-hoc signed, not notarized; the cask removes the quarantine flag, so it opens without the first-launch prompt. Update with `brew upgrade --cask ceibo-shot`.
+
+### With the `.dmg`
+
+Download `CeiboShot-<version>-macos-universal.dmg`, open it and drag **Ceibo Shot** to Applications.
+
+#### The first time you open the app from the `.dmg`
+
+The app is not notarized by Apple, so macOS blocks it the first time. To allow it:
+
+1. Try to open **Ceibo Shot** once and dismiss the notice.
+2. Open **System Settings > Privacy & Security**, scroll to the message about "Ceibo Shot" and click **Open Anyway**.
+3. Confirm with your password or Touch ID and open it again. It does not ask again.
+
+From Terminal: `xattr -dr com.apple.quarantine "/Applications/Ceibo Shot.app"`. With Homebrew none of this is needed. The recording permission is a separate matter, below.
+
+### Screen Recording permission
+
+To capture, macOS asks for **Screen Recording** (System Settings > Privacy & Security > Screen Recording). Turn it on for Ceibo Shot and reopen the app. Settings shows **Faltan permisos** (Missing permissions) with an **Abrir Ajustes** (Open Settings) button while it is missing ([Settings](settings.md#faltan-permisos-missing-permissions-macos)). Because the app is ad-hoc signed, macOS may ask again after each update ([Troubleshooting](troubleshooting.md#macos)).
+
+## Linux
+
+The Linux packages are x86_64 and need glibc 2.36 or newer: Debian 12+, Ubuntu 24.04+, current Fedora and Arch. **Ubuntu 22.04 is not supported.**
+
+- **Homebrew (x86_64):** `brew tap fcireza/ceibo-shot https://github.com/fcireza/ceibo-shot`, `brew trust fcireza/ceibo-shot`, then `brew install ceibo-shot` (no `--cask`: on Linux it is a formula). It needs the system `webkit2gtk-4.1`, `gtk3`, `ayatana-appindicator` and `libpipewire`.
+- **Debian/Ubuntu:** `sudo apt install ./ceibo-shot-<version>-linux-amd64.deb`
+- **Fedora:** `sudo dnf install ./ceibo-shot-<version>-linux-x86_64.rpm` (dnf pulls `webkit2gtk4.1`, `gtk3`, `libayatana-appindicator-gtk3` and `pipewire-libs`).
+- **Arch Linux (AUR, `ceibo-shot-bin`):** from a clone of this repository, `cd packaging/aur && makepkg -si` (built from the release `tar.gz`); once published on the AUR, `yay -S ceibo-shot-bin`.
+- **AppImage:** `chmod +x ceibo-shot-<version>-linux-x86_64.AppImage && ./ceibo-shot-<version>-linux-x86_64.AppImage`
+- **tar.gz:** `ceibo-shot-<version>-linux-x86_64.tar.gz` holds the binary, the icons and the `.desktop` file.
+
+X11 captures directly. **Wayland is experimental:** capture goes through `xdg-desktop-portal` (and your desktop's backend; the desktop may ask once for permission), and the app cannot register a global shortcut there: install the [GNOME extension](#gnome-extension), use **Capturar área** in the tray menu, or bind `ceibo-shot --capture` in your desktop's settings. Settings shows **Faltan requisitos** (Missing requirements) rows for what is missing ([Settings](settings.md#faltan-requisitos-missing-requirements-linux)). Fedora and Arch notes: [Packaging](../../packaging/README.md).
+
+On GNOME the tray icon may need an AppIndicator extension, or use the GNOME extension below, which adds its own panel button.
+
+## Windows
+
+Experimental. Download one of the two installers and run it:
+
+- `CeiboShot-<version>-windows-x64.msi` (MSI installer), or
+- `CeiboShot-<version>-windows-x64-setup.exe` (NSIS installer, per user, no administrator rights).
+
+Verify the file against `SHA256SUMS` (`Get-FileHash <file>` in PowerShell). The installers are not signed, so SmartScreen may warn: "More info", then "Run anyway". It needs WebView2 (part of Windows 10/11; the installer downloads it if missing). The icon lives in the tray (if you cannot see it, look in the hidden-icons menu).
+
+## GNOME extension
+
+For Ubuntu, Fedora, Arch and others with GNOME 45 to 51. The app must be installed and `ceibo-shot` must be in your `PATH`.
+
+```sh
+gnome-extensions install --force ceibo-shot-gnome-extension-<version>.zip
+# log out and back in (Wayland), then:
+gnome-extensions enable ceibo-shot@fcireza.github.io
+```
+
+It adds a top-panel button and the global shortcut Ctrl+Alt+S (changeable in the extension's preferences). On X11 the app registers its own shortcut too: keep only one. macOS and Windows do not need it. Details: [GNOME extension README](../../gnome-extension/README.md).
+
+## Update
+
+- **macOS:** `brew upgrade --cask ceibo-shot`, or download the new `.dmg` from [Releases](https://github.com/fcireza/ceibo-shot/releases/latest). Ad-hoc signed: macOS may ask for the Screen Recording permission again.
+- **Linux:** `brew upgrade ceibo-shot`, install the new `.deb`/`.rpm`, rebuild the AUR package, or download the new AppImage or `.tar.gz`.
+- **Windows:** run the new installer.
+- **GNOME:** install the new `ceibo-shot-gnome-extension-<version>.zip` again; the extension does not update itself.
+
+The app has no built-in updater.
+
+## Remove
+
+- **macOS:** `brew uninstall --cask ceibo-shot`, or move `Ceibo Shot.app` to the Trash. Settings stay in `~/Library/Application Support/dev.fcireza.ceiboshot/` (see [How it works](how-it-works.md#where-data-is-stored)); your screenshots are not touched.
+- **Linux:** `brew uninstall ceibo-shot`, or remove the package with `apt`, `dnf` or `pacman`, or delete the AppImage or the extracted `.tar.gz`.
+- **Windows:** uninstall **Ceibo Shot** from Settings > Apps.
+- **GNOME:** `gnome-extensions disable ceibo-shot@fcireza.github.io` and `gnome-extensions uninstall ceibo-shot@fcireza.github.io`.

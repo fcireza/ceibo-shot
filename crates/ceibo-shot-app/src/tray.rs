@@ -37,7 +37,7 @@ pub fn build(app: &AppHandle) -> tauri::Result<()> {
                 let app = app.clone();
                 std::thread::spawn(move || {
                     if let Err(e) = crate::overlay::open(&app) {
-                        eprintln!("ceibo-shot: {e}");
+                        crate::notify::failure(&app, &e);
                     }
                 });
             }
@@ -48,7 +48,7 @@ pub fn build(app: &AppHandle) -> tauri::Result<()> {
             }
             "settings" => {
                 if let Err(e) = crate::settings::show(app) {
-                    eprintln!("ceibo-shot: cannot open Settings: {e}");
+                    eprintln!("ceibo-shot: no se pudo abrir Ajustes: {e}");
                 }
             }
             "quit" => app.exit(0),
@@ -88,19 +88,13 @@ fn menu(app: &AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
     } else {
         None
     };
-    let capture = MenuItem::with_id(app, "capture", "Capture area", true, accelerator)
-        .or_else(|_| MenuItem::with_id(app, "capture", "Capture area", true, None::<&str>))?;
-    let open_folder = MenuItem::with_id(
-        app,
-        "open_folder",
-        "Open screenshots folder",
-        true,
-        None::<&str>,
-    )?;
+    let capture = MenuItem::with_id(app, "capture", "Capturar área", true, accelerator)
+        .or_else(|_| MenuItem::with_id(app, "capture", "Capturar área", true, None::<&str>))?;
+    let open_folder = MenuItem::with_id(app, "open_folder", "Abrir carpeta", true, None::<&str>)?;
     let settings_item = MenuItem::with_id(
         app,
         "settings",
-        "Settings…",
+        "Ajustes…",
         true,
         Some(if cfg!(target_os = "macos") {
             "Cmd+,"
@@ -108,7 +102,7 @@ fn menu(app: &AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
             "Ctrl+,"
         }),
     )
-    .or_else(|_| MenuItem::with_id(app, "settings", "Settings…", true, None::<&str>))?;
+    .or_else(|_| MenuItem::with_id(app, "settings", "Ajustes…", true, None::<&str>))?;
     let about = MenuItem::with_id(
         app,
         "about",
@@ -123,7 +117,7 @@ fn menu(app: &AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
     let quit = MenuItem::with_id(
         app,
         "quit",
-        format!("Quit {}", ceibo_shot_core::PRODUCT_NAME),
+        "Salir",
         true,
         Some(if cfg!(target_os = "macos") {
             "Cmd+Q"
@@ -131,7 +125,7 @@ fn menu(app: &AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
             "Ctrl+Q"
         }),
     )
-    .or_else(|_| MenuItem::with_id(app, "quit", "Quit", true, None::<&str>))?;
+    .or_else(|_| MenuItem::with_id(app, "quit", "Salir", true, None::<&str>))?;
 
     let separator = PredefinedMenuItem::separator(app)?;
     let separator2 = PredefinedMenuItem::separator(app)?;
@@ -141,7 +135,7 @@ fn menu(app: &AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
         unavailable = MenuItem::with_id(
             app,
             "shortcut_unavailable",
-            format!("Shortcut unavailable: {why}"),
+            format!("Atajo no disponible: {why}"),
             false,
             None::<&str>,
         )?;

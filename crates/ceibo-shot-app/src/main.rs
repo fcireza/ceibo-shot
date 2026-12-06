@@ -3,10 +3,12 @@
 
 mod capture;
 mod frame;
+mod notify;
 mod output;
 mod overlay;
 mod permission;
 mod ready;
+mod requirements;
 mod settings;
 mod shortcut;
 mod spike;
@@ -37,7 +39,7 @@ fn overlay_close(app: AppHandle) {
 fn open_capture(app: AppHandle) {
     std::thread::spawn(move || {
         if let Err(e) = overlay::open(&app) {
-            eprintln!("ceibo-shot: {e}");
+            notify::failure(&app, &e);
         }
     });
 }
@@ -80,6 +82,13 @@ fn main() {
         .manage(spike::Painted::default())
         .manage(output::Save::default())
         .plugin(tauri_plugin_clipboard_manager::init())
+        .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_notification::init())
+        // Only the `open_at_login` setting enables it; no extra arguments on login.
+        .plugin(tauri_plugin_autostart::init(
+            tauri_plugin_autostart::MacosLauncher::LaunchAgent,
+            None,
+        ))
         .register_uri_scheme_protocol(frame::SCHEME, |ctx, request| {
             frame::respond(&ctx.app_handle().state::<frame::Frames>(), &request)
         })
@@ -92,7 +101,10 @@ fn main() {
             output::output_save,
             settings::get_settings,
             settings::set_settings,
-            settings::close_settings
+            settings::choose_folder,
+            settings::copy_text,
+            requirements::get_requirements,
+            requirements::open_screen_recording_settings
         ])
         .setup(move |app| {
             let loaded = settings::init(app.handle());

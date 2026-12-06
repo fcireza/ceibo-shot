@@ -1,8 +1,8 @@
 # Agent rules
 
-## Feature parity
-- Every feature ships at parity on every supported platform (macOS, Linux X11, Linux Wayland, and Windows once T12 lands) in the same change.
-- If a feature is requested for only one system, do not build it elsewhere and do not skip the others silently: record the missing platforms in `odd/tasks/ceibo-shot-mvp.md` (a Log line quoting the request verbatim) as technical debt.
+## Parity: features and fixes
+- Every feature **and every fix** ships at parity on every supported platform (macOS, Linux X11, Linux Wayland, Windows) in the same change. A bug found on one system is checked and fixed on the others too; a fix that only applies to one system says why in the commit message (for example, the code it touches only exists there).
+- If a feature or a fix is requested for only one system, do not build it elsewhere and do not skip the others silently: record the missing platforms in the feature document under `odd/tasks/` (a Log line quoting the request verbatim) as technical debt.
 
 ## Unsafe code
 - The workspace policy is `unsafe_code = "forbid"` with **no exceptions**: OS access goes through safe crates (decision L9 in `odd/tasks/ceibo-shot-mvp.md`).

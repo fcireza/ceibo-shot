@@ -1,0 +1,66 @@
+# How it works
+
+## Pieces
+
+```
+crates/ceibo-shot-core/        pure, tested logic: shortcuts, settings, file names,
+                               geometry (monitor choice, Wayland crop), CLI, requirements
+crates/ceibo-shot-app/         Tauri 2 app: tray, capture, overlay, Settings, clipboard, notices
+  src/                         Rust: capture.rs, overlay.rs, output.rs, tray.rs, shortcut.rs, ...
+  ui/                          the overlay and Settings pages (plain HTML, CSS and JS)
+gnome-extension/               GNOME Shell extension (panel button + shortcut, runs `ceibo-shot --capture`)
+```
+
+One Rust + Tauri 2 stack on every system (no per-OS native split). Anything that only exists on one system is gated with `cfg`; platform-independent logic lives in `ceibo-shot-core` with unit tests ([Development](development.md)).
+
+## What happens on a capture
+
+1. The shortcut, the tray item or `ceibo-shot --capture` asks for a capture. Only one runs at a time: a second trigger while one is opening or open is ignored.
+2. On macOS, the Screen Recording permission is checked first (it asks the first time).
+3. The **whole monitor is captured first**, as a bitmap (a "frozen capture"), and the selection overlay is drawn over that image: no transparent window is needed.
+4. The overlay is a borderless, always-on-top window created hidden at startup, so its webview is warm. It is moved over the monitor, the frame is handed to it through an internal URL scheme and the page reports when the image is painted. The design target is under 150 ms from shortcut to first painted frame; a spike measured a median of about 110 ms on a Mac (a cold first run was slower).
+5. You select and annotate in the page. On **Copiar** or **Guardar**, the page asks Rust for the original pixels of the selection, draws the annotations over them at full resolution, encodes a PNG and sends it back; Rust copies it to the clipboard or writes the file (a JPG is re-encoded from it).
+6. The overlay hides and the frame is forgotten.
+
+### The overlay-ready gate
+
+A capture right after launch (the GNOME extension starting the app with `--capture`, or the shortcut pressed at once) must not send its frame before the overlay page listens for it, or the overlay would stay blank. The page reports it is ready, and a capture waits for that (up to 3 seconds) before sending the frame.
+
+### Single instance
+
+Ceibo Shot allows one running instance. Starting it again hands its arguments to the first one and exits with code 0; with `--capture` the running instance opens the overlay. That is what makes `ceibo-shot --capture` work from a launcher, a shortcut or the GNOME extension.
+
+## Capture per system
+
+| System | How it captures |
+| --- | --- |
+| macOS | [xcap](https://crates.io/crates/xcap) (CoreGraphics); needs the Screen Recording permission. |
+| Linux X11 | xcap over xcb. The geometry xcap reports is un-scaled to physical pixels so fractional DPI settings do not break the monitor match. |
+| Linux Wayland | One non-interactive `xdg-desktop-portal` Screenshot request (30 s limit) of the whole desktop, cropped to the target monitor; the file the portal writes is deleted. Without a portal, xcap's own Wayland paths (GNOME Shell, wlroots) are tried. The app cannot register a global shortcut and does not know the cursor position, so it always uses the primary monitor. |
+| Windows | xcap; physical pixels at each monitor's own scale; the overlay is borderless fullscreen (covers the taskbar). |
+
+The monitor is the one under the cursor (on Wayland, the primary one). The code never uses `unsafe` (the workspace forbids it); OS access goes through safe crates.
+
+## Where data is stored
+
+| What | macOS | Linux | Windows |
+| --- | --- | --- | --- |
+| Settings (`settings.json`) | `~/Library/Application Support/dev.fcireza.ceiboshot/` | `~/.config/dev.fcireza.ceiboshot/` (or `$XDG_CONFIG_HOME/…`) | `%APPDATA%\dev.fcireza.ceiboshot\` |
+| Screenshots | `~/Pictures/Ceibo Shot` or the chosen folder | `Pictures/Ceibo Shot` (the XDG Pictures folder) or the chosen folder | `Pictures\Ceibo Shot` or the chosen folder |
+| Open at login | a LaunchAgent | a `~/.config/autostart/` entry | the per-user `Run` registry key |
+
+The keys of `settings.json` and what happens to an unreadable file are in [Settings](settings.md#where-they-are-stored). Open at login is stored by the system, not only in the file.
+
+## Privacy
+
+Everything happens on your machine. Ceibo Shot uploads nothing, asks for no account, has no telemetry and makes no link. Captures live in memory until you copy or save them. The only permission it asks for is Screen Recording on macOS (and, on Wayland, whatever your desktop asks for the portal); it also sends system notifications if you leave them on.
+
+## Identifiers worth knowing
+
+| What | Value |
+| --- | --- |
+| App identifier | `dev.fcireza.ceiboshot` |
+| GNOME extension | `ceibo-shot@fcireza.github.io` |
+| Binary | `ceibo-shot` |
+| Homebrew | cask (macOS) and formula (Linux) `ceibo-shot`, tap `fcireza/ceibo-shot` |
+| AUR package | `ceibo-shot-bin` |

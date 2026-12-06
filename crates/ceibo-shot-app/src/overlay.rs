@@ -62,7 +62,7 @@ fn target_monitor(app: &AppHandle) -> Result<tauri::Monitor, String> {
     }
     app.primary_monitor()
         .map_err(|e| e.to_string())?
-        .ok_or_else(|| "no monitor found".to_string())
+        .ok_or_else(|| "no se encontró ningún monitor".to_string())
 }
 
 /// Captures the monitor under the cursor, stores the frame and shows the overlay over it.
@@ -114,7 +114,7 @@ fn open_inner(app: &AppHandle) -> Result<(FrameReady, Timings), String> {
     }
     let window = app
         .get_webview_window(LABEL)
-        .ok_or("the overlay window is missing")?;
+        .ok_or("falta la ventana de captura")?;
     // The window, the capture and the frame all follow this one monitor.
     let monitor = target_monitor(app)?;
     let pos = monitor.position();
@@ -133,7 +133,7 @@ fn open_inner(app: &AppHandle) -> Result<(FrameReady, Timings), String> {
 
     let t1 = Instant::now();
     let bmp = ceibo_shot_core::bmp::rgba_to_bmp(image.width(), image.height(), image.as_raw())
-        .ok_or("the captured frame has an invalid size")?;
+        .ok_or("la captura tiene un tamaño inválido")?;
     let frames = app.state::<Frames>();
     let id = frames.next_id();
     let frame = Frame { id, image, bmp };

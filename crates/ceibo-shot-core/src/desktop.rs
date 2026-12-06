@@ -68,7 +68,7 @@ pub struct Rect {
 /// still lines up. A target outside the desktop or a rectangle outside the image is an error,
 /// never a silently clamped crop of the wrong area.
 pub fn portal_crop(target: Target, monitors: &[Target], image: (u32, u32)) -> Result<Rect, String> {
-    const UNPLACEABLE: &str = "cannot find the screen in the desktop screenshot";
+    const UNPLACEABLE: &str = "no se encontró la pantalla en la captura del escritorio";
     let (image_w, image_h) = image;
     if monitors.is_empty()
         || image_w == 0
@@ -179,17 +179,18 @@ impl PortalFailure {
     /// The message shown to people.
     pub fn message(&self) -> String {
         match self {
-            Self::Denied => "The desktop did not allow the screenshot. Allow Ceibo Shot to take \
-                             screenshots in your desktop's privacy settings, then try again."
+            Self::Denied => "El escritorio no permitió la captura. Permití que Ceibo Shot \
+                             capture la pantalla en los ajustes de privacidad de tu \
+                             escritorio y probá de nuevo."
                 .to_string(),
-            Self::Missing => "Screenshots on Wayland need xdg-desktop-portal and your desktop's \
-                              portal backend (for example xdg-desktop-portal-gnome or \
-                              xdg-desktop-portal-kde)."
+            Self::Missing => "Las capturas en Wayland necesitan xdg-desktop-portal y el \
+                              backend de tu escritorio (por ejemplo xdg-desktop-portal-gnome \
+                              o xdg-desktop-portal-kde)."
                 .to_string(),
-            Self::NoAnswer => "The desktop did not answer the screenshot request. If it asked \
-                               for permission, allow it, then try again."
+            Self::NoAnswer => "El escritorio no respondió a la captura. Si pidió permiso, \
+                               aceptalo y probá de nuevo."
                 .to_string(),
-            Self::Other(reason) => format!("cannot capture the screen: {reason}"),
+            Self::Other(reason) => format!("no se pudo capturar la pantalla: {reason}"),
         }
     }
 }
@@ -414,22 +415,22 @@ mod tests {
     fn portal_failures_have_messages_for_people() {
         assert_eq!(
             PortalFailure::Denied.message(),
-            "The desktop did not allow the screenshot. Allow Ceibo Shot to take screenshots \
-             in your desktop's privacy settings, then try again."
+            "El escritorio no permitió la captura. Permití que Ceibo Shot capture la pantalla \
+             en los ajustes de privacidad de tu escritorio y probá de nuevo."
         );
         assert_eq!(
             PortalFailure::Missing.message(),
-            "Screenshots on Wayland need xdg-desktop-portal and your desktop's portal backend \
-             (for example xdg-desktop-portal-gnome or xdg-desktop-portal-kde)."
+            "Las capturas en Wayland necesitan xdg-desktop-portal y el backend de tu escritorio \
+             (por ejemplo xdg-desktop-portal-gnome o xdg-desktop-portal-kde)."
         );
         assert_eq!(
             PortalFailure::NoAnswer.message(),
-            "The desktop did not answer the screenshot request. If it asked for permission, \
-             allow it, then try again."
+            "El escritorio no respondió a la captura. Si pidió permiso, aceptalo y probá de \
+             nuevo."
         );
         assert_eq!(
             PortalFailure::Other("timeout".into()).message(),
-            "cannot capture the screen: timeout"
+            "no se pudo capturar la pantalla: timeout"
         );
     }
 }

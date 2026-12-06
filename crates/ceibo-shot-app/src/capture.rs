@@ -40,15 +40,16 @@ pub struct XcapCapturer;
 
 impl Capturer for XcapCapturer {
     fn capture(&self, target: Target, _desktop: &[Target]) -> Result<RgbaImage, String> {
-        let monitors = xcap::Monitor::all().map_err(|e| format!("cannot list monitors: {e}"))?;
+        let monitors = xcap::Monitor::all()
+            .map_err(|e| format!("no se pudieron listar los monitores: {e}"))?;
         // A backend error leaves that value unknown; it never matches a monitor.
         let sources: Vec<Source> = monitors.iter().map(source).collect();
         let index = pick(target, &sources, &monitors).ok_or(
-            "cannot tell which screen to capture: no monitor matches the one under the cursor",
+            "no se pudo saber qué pantalla capturar: ningún monitor coincide con el que está bajo el cursor",
         )?;
         monitors[index]
             .capture_image()
-            .map_err(|e| format!("cannot capture the screen: {e}"))
+            .map_err(|e| format!("no se pudo capturar la pantalla: {e}"))
     }
 }
 
@@ -104,7 +105,7 @@ impl Capturer for PortalCapturer {
             Err(PortalFailure::Missing) => {
                 return XcapCapturer.capture(target, desktop).map_err(|e| {
                     format!(
-                        "{} Fallback capture failed: {e}",
+                        "{} La captura alternativa también falló: {e}",
                         PortalFailure::Missing.message()
                     )
                 });
@@ -155,7 +156,7 @@ fn portal_request() -> Result<RgbaImage, ceibo_shot_core::desktop::PortalFailure
         Err(ashpd::Error::Response(ResponseError::Cancelled)) => return Err(PortalFailure::Denied),
         Err(ashpd::Error::Response(ResponseError::Other)) => {
             return Err(PortalFailure::Other(
-                "the screenshot portal reported a failure".to_string(),
+                "el portal de capturas informó una falla".to_string(),
             ))
         }
         Err(ashpd::Error::PortalNotFound(_)) => return Err(PortalFailure::Missing),
@@ -165,7 +166,7 @@ fn portal_request() -> Result<RgbaImage, ceibo_shot_core::desktop::PortalFailure
         Err(e) => return Err(PortalFailure::Other(e.to_string())),
     };
     let path = file_uri_path(&uri)
-        .ok_or_else(|| PortalFailure::Other(format!("unexpected screenshot location {uri}")))?;
+        .ok_or_else(|| PortalFailure::Other(format!("ubicación inesperada de la captura {uri}")))?;
     let decoded = image::open(&path);
     // The portal saved the file for us (often in Pictures): it is ours to remove.
     if let Err(e) = std::fs::remove_file(&path) {
@@ -173,7 +174,7 @@ fn portal_request() -> Result<RgbaImage, ceibo_shot_core::desktop::PortalFailure
     }
     decoded
         .map(|image| image.to_rgba8())
-        .map_err(|e| PortalFailure::Other(format!("cannot read the screenshot: {e}")))
+        .map_err(|e| PortalFailure::Other(format!("no se pudo leer la captura: {e}")))
 }
 
 #[cfg(all(test, target_os = "linux"))]

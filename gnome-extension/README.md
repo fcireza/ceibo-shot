@@ -1,13 +1,13 @@
 # Ceibo Shot for GNOME Shell
 
-A GNOME Shell extension (GNOME 45 to 51; X11 sessions exist up to GNOME 49, GNOME 50 and newer are Wayland only) for [Ceibo Shot](../README.md):
+A GNOME Shell extension (GNOME 45 to 51; X11 sessions exist up to GNOME 49, GNOME 50 and newer are Wayland only) for [Ceibo Shot](../README.en.md):
 
-- a panel button: click to capture, right click for a menu (**Capture area**, **Settings**);
+- a panel button: click to capture, right click for a menu (**Capturar área**, **Ajustes del atajo…**; the extension's text is in Spanish like the app);
 - a global shortcut, **Ctrl+Alt+S** by default, that works on Wayland too.
 
 Both run `ceibo-shot --capture`, which makes the running app open the capture overlay (or starts the app and captures). The app must be installed and `ceibo-shot` must be in your `PATH`; otherwise the extension shows a notification asking you to install it.
 
-GNOME only (Ubuntu, Fedora, Arch with GNOME). macOS and Windows have no GNOME Shell; there the app's own menu bar / tray and global shortcut are used.
+GNOME only (Ubuntu, Fedora, Arch with GNOME). Installing the app: [Installation](../docs/en/install.md); problems: [Troubleshooting](../docs/en/troubleshooting.md#linux). macOS and Windows have no GNOME Shell; there the app's own menu bar / tray and global shortcut are used.
 
 ## Install from the release zip
 
@@ -32,7 +32,7 @@ Then log out/in and enable it as above. `pack.sh` uses `gnome-extensions pack` w
 
 ## Change the shortcut
 
-Open the extension's preferences (the panel menu's **Settings**, or `gnome-extensions prefs ceibo-shot@fcireza.github.io`) and type an accelerator such as `<Control><Alt>s`; press Apply. Or from a terminal:
+Open the extension's preferences (the panel menu's **Ajustes del atajo…**, or `gnome-extensions prefs ceibo-shot@fcireza.github.io`) and type an accelerator such as `<Control><Alt>s`; press Apply. Or from a terminal:
 
 ```sh
 gsettings --schemadir ~/.local/share/gnome-shell/extensions/ceibo-shot@fcireza.github.io/schemas \
@@ -51,6 +51,15 @@ On X11 the app registers its own global shortcut (default Ctrl+Alt+S) and the ex
 ```sh
 node --test gnome-extension/ceibo-shot@fcireza.github.io/capture.test.js
 glib-compile-schemas --strict --dry-run gnome-extension/ceibo-shot@fcireza.github.io/schemas
+```
+
+Lint with the GNOME Shell ESLint rules (`eslint.config.mjs`; the tooling is pinned in `package.json` and `package-lock.json` and installed outside the checkout, like CI does):
+
+```sh
+export CEIBO_LINT_DEPS="$(mktemp -d)"
+cp gnome-extension/package.json gnome-extension/package-lock.json "$CEIBO_LINT_DEPS/"
+(cd "$CEIBO_LINT_DEPS" && npm ci --no-audit --no-fund)
+(cd gnome-extension && "$CEIBO_LINT_DEPS/node_modules/.bin/eslint" --config eslint.config.mjs .)   # add --fix for the style findings
 ```
 
 The pure logic (argv, error notices) is in `capture.js` and tested without GNOME; `extension.js` and `prefs.js` need a real GNOME Shell. The panel icon `icons/ceibo-shot-symbolic.svg` is the menu-bar mark from `brand/svg/menubar-idle.svg` recolored for symbolic use.

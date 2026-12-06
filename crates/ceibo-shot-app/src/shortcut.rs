@@ -9,7 +9,7 @@ use tauri::{AppHandle, Manager, Runtime};
 use tauri_plugin_global_shortcut::{GlobalShortcutExt, ShortcutState};
 
 /// Shown instead of the shortcut on Wayland (the GlobalShortcuts portal is not used yet).
-const WAYLAND_NOTE: &str = "Wayland does not let apps register global shortcuts: use Capture area in the tray menu, or the Ceibo Shot GNOME extension";
+const WAYLAND_NOTE: &str = "Wayland no deja que las apps registren atajos globales: usá Capturar área en el menú de la bandeja o la extensión de GNOME de Ceibo Shot";
 
 /// Why the shortcut is not active, or `None` when it is registered.
 #[derive(Default)]
@@ -56,7 +56,7 @@ fn register_inner(app: &AppHandle, accelerator: &str) -> Result<(), String> {
     let shortcuts = app.global_shortcut();
     shortcuts
         .unregister_all()
-        .map_err(|e| format!("could not release the old shortcut: {e}"))?;
+        .map_err(|e| format!("no se pudo liberar el atajo anterior: {e}"))?;
     shortcuts
         .on_shortcut(accelerator, |app, _shortcut, event| {
             if event.state() != ShortcutState::Pressed {

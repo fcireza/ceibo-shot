@@ -1,0 +1,74 @@
+# Usage
+
+The app's own text is in Spanish; this page gives each label in bold with its English meaning.
+
+## Take a screenshot
+
+1. **Press the shortcut**: **⌥⌘S** on macOS, **Ctrl+Alt+S** on Windows and Linux (changeable in [Settings](settings.md)). Or pick **Capturar área** in the tray menu, or run `ceibo-shot --capture` ([below](#from-a-terminal-or-a-launcher)).
+2. The screen of the monitor under the cursor freezes (on Wayland, always the primary monitor).
+3. **Drag** an area. Release to keep it; an area smaller than 4 px is discarded. The size shows in a badge.
+4. Adjust it if you need to: drag inside it to **move** it, or drag one of its eight handles to **resize** it. Drag outside it to start a new area.
+5. Annotate it ([below](#annotate)), then **Copiar** (Copy) or **Guardar** (Save).
+
+**Esc** cancels at any time and closes the overlay.
+
+## Annotate
+
+A toolbar appears next to the selection. Click a tool to turn it on (click it again to turn it off and go back to moving the selection), then drag inside the selection.
+
+| Tool (toolbar tooltip) | What it draws |
+| --- | --- |
+| **Lápiz** (Pen) | Free-hand line. |
+| **Línea** (Line) | Straight line. |
+| **Flecha** (Arrow) | Line with an arrowhead. |
+| **Rectángulo** (Rectangle) | Rectangle outline. |
+| **Texto** (Text) | Click, type and press Enter (or click elsewhere) to place the text. Esc while typing discards it. |
+| **Marcador** (Marker) | A thick highlighter stroke. |
+| **Pixelar** (Pixelate) | Pixelates the area you drag, to hide sensitive content. |
+
+Colors: **Rojo** (Red, the default), **Ámbar** (Amber), **Verde** (Green), **Azul** (Blue) and **Blanco** (White). **Deshacer** (Undo, Ctrl/Cmd+Z) removes the last annotation.
+
+## Copy or save
+
+| Button | Shortcut | What it does |
+| --- | --- | --- |
+| **Copiar** (Copy, the primary action) | Enter or Ctrl/Cmd+C | Puts the image on the clipboard as a PNG image. |
+| **Guardar** (Save) | Ctrl/Cmd+S | Writes a file to the save folder in the chosen format (PNG or JPG). |
+| ✕ (**Cancelar**, Cancel) | Esc | Closes without copying or saving. |
+
+The result is the selected pixels at full resolution (a Retina or scaled monitor is not downscaled) with the annotations on top. If copying or saving fails, the overlay stays open with the message (for example **No se pudo guardar: …**).
+
+### Where screenshots go
+
+By default `Pictures/Ceibo Shot` in your home folder; change it in Settings > **Al capturar** > **Guardar en** > **Cambiar…**. The folder is created if it does not exist.
+
+Files are named `Ceibo Shot YYYY-MM-DD at HH.mm.ss.png` (or `.jpg`). Two screenshots in the same second never overwrite each other: the second gets ` (2)` before the extension, and so on.
+
+After saving, if **Mostrar la carpeta al guardar** is on, the folder opens with the file selected (Finder, Explorer) or your file manager on the folder (Linux). If **Captura guardada** is on, a notification shows the file name.
+
+## From a terminal or a launcher
+
+```sh
+ceibo-shot --capture
+```
+
+If Ceibo Shot is running, it asks the running app for a capture. If it is not, it starts the app and captures. It works the same on macOS, Linux and Windows, and is how you bind a shortcut on Wayland or from your desktop's settings. Other options: `ceibo-shot --help` (English), `ceibo-shot --version`. Only one instance of the app runs: starting it again does nothing.
+
+## The tray menu
+
+Click (or right click, depending on the system) the icon in the menu bar or tray:
+
+| Item | What it does |
+| --- | --- |
+| **Capturar área** (Capture area) | Starts a capture. It shows the saved shortcut on the right while the shortcut is registered. |
+| **Atajo no disponible: …** (Shortcut not available: …) | Only shown when the shortcut cannot be registered (another app owns it, or Wayland); it says why. |
+| **Abrir carpeta** (Open folder) | Opens the save folder. |
+| **Ajustes…** (Settings…) | Opens the [Settings](settings.md) window (⌘, on macOS, Ctrl+, elsewhere). |
+| Ceibo Shot *version* | A disabled line with the version. |
+| **Salir** (Quit) | Closes Ceibo Shot (⌘Q on macOS, Ctrl+Q elsewhere). |
+
+The tooltip of the icon reads `Ceibo Shot (⌥⌘S)` with the current shortcut.
+
+## Notices
+
+Set in Settings > **Avisos**: **Captura guardada** (on by default) and **Captura copiada** (off by default). A failed capture, copy or save is always shown. When the Screen Recording permission is missing on macOS, the first capture asks for it and opens the right System Settings pane.

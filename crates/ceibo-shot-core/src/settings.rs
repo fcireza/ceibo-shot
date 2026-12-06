@@ -1,4 +1,5 @@
-//! User settings: the shortcut, the save folder, the output format and the appearance.
+//! User settings: the shortcut, the save folder, the output format, the appearance, open at
+//! login, showing the folder after saving and the notices.
 //! Stored as JSON in the app config dir. A file that cannot be read is kept as `.bak` and the
 //! defaults are used, so a bad edit never loses data and never blocks the start.
 
@@ -48,9 +49,41 @@ pub struct Settings {
     pub save_folder: Option<PathBuf>,
     pub format: Format,
     pub appearance: Appearance,
+    /// Start Ceibo Shot when the person logs in (default off). The login item itself is kept by
+    /// the system; the app reconciles it with this value.
+    #[serde(default)]
+    pub open_at_login: bool,
+    /// After saving, show the file in the file manager (default on for a new install; a file
+    /// written before this option existed reads as off, the old behavior).
+    #[serde(default)]
+    pub reveal_after_save: bool,
+    /// Notify when a screenshot is saved (default on for a new install; off in an old file).
+    #[serde(default)]
+    pub notify_saved: bool,
+    /// Notify when a screenshot is copied to the clipboard (default off).
+    #[serde(default)]
+    pub notify_copied: bool,
+}
+
+/// What Ceibo Shot can tell the person with a system notification.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Notice {
+    Saved,
+    Copied,
+    /// A capture, copy or save that failed: never optional.
+    Failure,
 }
 
 impl Settings {
+    /// Whether `notice` is shown: failures always, the rest by their toggle.
+    pub fn notifies(&self, notice: Notice) -> bool {
+        match notice {
+            Notice::Saved => self.notify_saved,
+            Notice::Copied => self.notify_copied,
+            Notice::Failure => true,
+        }
+    }
+
     /// The defaults for `platform` (S9 shortcut).
     pub fn defaults_for(platform: Platform) -> Settings {
         Settings {
@@ -58,6 +91,10 @@ impl Settings {
             save_folder: None,
             format: Format::Png,
             appearance: Appearance::System,
+            open_at_login: false,
+            reveal_after_save: true,
+            notify_saved: true,
+            notify_copied: false,
         }
     }
 }
@@ -99,7 +136,7 @@ impl Settings {
             } else if !folder.is_absolute() {
                 return Err(ValidationError {
                     field: "save_folder",
-                    message: "Use a full path, for example /Users/you/Pictures.".into(),
+                    message: "Usá una ruta completa, por ejemplo /Users/vos/Pictures.".into(),
                 });
             }
         }
@@ -134,7 +171,7 @@ pub fn load(path: &Path, platform: Platform) -> Loaded {
                 recovered: None,
             }
         }
-        Err(e) => return recover(path, defaults, format!("cannot read: {e}")),
+        Err(e) => return recover(path, defaults, format!("no se pudo leer: {e}")),
     };
     let parsed = serde_json::from_str::<Settings>(&text)
         .map_err(|e| e.to_string())
@@ -195,6 +232,74 @@ mod tests {
         assert_eq!(mac.save_folder, None);
         assert_eq!(mac.format, Format::Png);
         assert_eq!(mac.appearance, Appearance::System);
+        // S6: the new options.
+        assert!(!mac.open_at_login);
+        assert!(mac.reveal_after_save);
+        assert!(mac.notify_saved);
+        assert!(!mac.notify_copied);
+    }
+
+    #[test]
+    fn a_file_from_before_the_new_options_still_loads() {
+        let dir = scratch("old-file");
+        let path = dir.join(FILE_NAME);
+        std::fs::write(
+            &path,
+            r#"{"shortcut":"Ctrl+Shift+F9","save_folder":null,"format":"jpg","appearance":"dark"}"#,
+        )
+        .unwrap();
+        let loaded = load(&path, Linux);
+        assert_eq!(loaded.recovered, None);
+        assert!(!dir.join("settings.json.bak").exists());
+        let s = loaded.settings;
+        assert_eq!(s.shortcut, "Ctrl+Shift+F9");
+        assert_eq!(s.format, Format::Jpg);
+        assert_eq!(s.appearance, Appearance::Dark);
+        assert!(!s.open_at_login);
+        // An existing install keeps its old behavior: no reveal, no "saved" notice.
+        assert!(!s.reveal_after_save);
+        assert!(!s.notify_saved);
+        assert!(!s.notify_copied);
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn a_brand_new_install_gets_the_chosen_defaults() {
+        let dir = scratch("new-install");
+        let loaded = load(&dir.join(FILE_NAME), Linux);
+        assert_eq!(loaded.recovered, None);
+        assert!(loaded.settings.reveal_after_save);
+        assert!(loaded.settings.notify_saved);
+        assert!(!loaded.settings.notify_copied);
+        assert!(!loaded.settings.open_at_login);
+        let d = Settings::default();
+        assert!(d.reveal_after_save && d.notify_saved && !d.notify_copied && !d.open_at_login);
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn a_non_boolean_option_is_recovered_like_any_bad_value() {
+        let dir = scratch("bad-bool");
+        let path = dir.join(FILE_NAME);
+        std::fs::write(&path, r#"{"open_at_login":"yes"}"#).unwrap();
+        let loaded = load(&path, Linux);
+        assert_eq!(loaded.settings, Settings::defaults_for(Linux));
+        assert!(loaded.recovered.is_some());
+        assert!(dir.join("settings.json.bak").exists());
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn failures_are_always_noticed_the_rest_follows_the_toggles() {
+        let mut s = Settings::defaults_for(Linux);
+        assert!(s.notifies(Notice::Saved));
+        assert!(!s.notifies(Notice::Copied));
+        assert!(s.notifies(Notice::Failure));
+        s.notify_saved = false;
+        s.notify_copied = true;
+        assert!(!s.notifies(Notice::Saved));
+        assert!(s.notifies(Notice::Copied));
+        assert!(s.notifies(Notice::Failure));
     }
 
     #[test]
@@ -204,11 +309,15 @@ mod tests {
             save_folder: Some("/tmp/shots".into()),
             format: Format::Jpg,
             appearance: Appearance::Dark,
+            open_at_login: true,
+            reveal_after_save: false,
+            notify_saved: false,
+            notify_copied: true,
         };
         let v: serde_json::Value = serde_json::to_value(&s).unwrap();
         assert_eq!(
             v,
-            serde_json::json!({"shortcut":"Ctrl+Alt+S","save_folder":"/tmp/shots","format":"jpg","appearance":"dark"})
+            serde_json::json!({"shortcut":"Ctrl+Alt+S","save_folder":"/tmp/shots","format":"jpg","appearance":"dark","open_at_login":true,"reveal_after_save":false,"notify_saved":false,"notify_copied":true})
         );
         assert_eq!(serde_json::from_value::<Settings>(v).unwrap(), s);
     }
@@ -229,19 +338,26 @@ mod tests {
         s.shortcut = "Ctrl+Alt".into();
         let err = s.clone().validated(Linux).unwrap_err();
         assert_eq!(err.field, "shortcut");
-        assert_eq!(err.message, "Add a key to the modifiers (for example S).");
+        assert_eq!(
+            err.message,
+            "Agregá una tecla a los modificadores (por ejemplo S)."
+        );
 
         let mut m = Settings::defaults_for(MacOs);
         m.shortcut = "Cmd+Shift+4".into();
         assert_eq!(
             m.validated(MacOs).unwrap_err().message,
-            "⇧⌘4 is reserved by macOS for screenshots."
+            "macOS reserva ⇧⌘4 para las capturas de pantalla."
         );
 
         let mut f = Settings::defaults_for(Linux);
         f.save_folder = Some("relative/dir".into());
         let err = f.clone().validated(Linux).unwrap_err();
         assert_eq!(err.field, "save_folder");
+        assert_eq!(
+            err.message,
+            "Usá una ruta completa, por ejemplo /Users/vos/Pictures."
+        );
         f.save_folder = Some(PathBuf::new());
         assert_eq!(f.validated(Linux).unwrap().save_folder, None);
     }
@@ -264,6 +380,10 @@ mod tests {
             save_folder: Some(dir.clone()),
             format: Format::Jpg,
             appearance: Appearance::Light,
+            open_at_login: true,
+            reveal_after_save: false,
+            notify_saved: false,
+            notify_copied: true,
         };
         save(&path, &s).unwrap();
         assert!(!dir.join("nested").join("settings.json.tmp").exists());

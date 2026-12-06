@@ -2,6 +2,31 @@
 //! capture still "works" but returns only the wallpaper), so it is checked before each capture.
 //! Linux and Windows have no such grant: Wayland asks per capture through the portal (T11).
 
+/// The System Settings pane of Screen Recording.
+#[cfg(target_os = "macos")]
+const PANE: &str = "x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture";
+
+/// Whether Screen Recording is granted, without prompting (`CGPreflightScreenCaptureAccess`).
+#[cfg(target_os = "macos")]
+pub fn screen_recording_granted() -> Option<bool> {
+    Some(objc2_core_graphics::CGPreflightScreenCaptureAccess())
+}
+
+/// Opens System Settings on the Screen Recording pane.
+#[cfg(target_os = "macos")]
+pub fn open_screen_recording_pane() -> Result<(), String> {
+    std::process::Command::new("open")
+        .arg(PANE)
+        .spawn()
+        .map(|_| ())
+        .map_err(|e| format!("no se pudo abrir Ajustes del Sistema: {e}"))
+}
+
+#[cfg(not(target_os = "macos"))]
+pub fn open_screen_recording_pane() -> Result<(), String> {
+    Err("este sistema no tiene un permiso de Grabación de pantalla".to_string())
+}
+
 /// Ok when capture may proceed; otherwise the message to show. The first time the permission
 /// is missing, the system prompt is requested and System Settings opens on the right pane.
 #[cfg(target_os = "macos")]
@@ -11,8 +36,6 @@ pub fn ensure() -> Result<(), String> {
     // Safe wrappers (objc2-core-graphics 0.3, `pub extern "C-unwind" fn`, no `unsafe` here).
     use objc2_core_graphics::{CGPreflightScreenCaptureAccess, CGRequestScreenCaptureAccess};
 
-    const PANE: &str =
-        "x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture";
     static ASKED: AtomicBool = AtomicBool::new(false);
 
     if CGPreflightScreenCaptureAccess() {
@@ -22,13 +45,13 @@ pub fn ensure() -> Result<(), String> {
         if CGRequestScreenCaptureAccess() {
             return Ok(());
         }
-        if let Err(e) = std::process::Command::new("open").arg(PANE).spawn() {
-            eprintln!("ceibo-shot: cannot open System Settings: {e}");
+        if let Err(e) = open_screen_recording_pane() {
+            eprintln!("ceibo-shot: {e}");
         }
     }
     Err(
-        "Ceibo Shot needs Screen Recording permission. Turn it on in System Settings > \
-         Privacy & Security > Screen Recording, then try again."
+        "Ceibo Shot necesita el permiso de Grabación de pantalla. Activalo en Ajustes del \
+         Sistema > Privacidad y seguridad > Grabación de pantalla y probá de nuevo."
             .to_string(),
     )
 }
