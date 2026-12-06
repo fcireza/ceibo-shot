@@ -20,7 +20,7 @@ Ceibo Shot v0.1.0 is released. This feature brings over the Ceibo Cap practices 
 - [x] T5 (S9,S10) Implement design 02 and the Spanish interface (route: the T2 worker, steered; commits: dc93dd7, 9fe6d37 for the GNOME extension)
 - [x] T3 (S7) Docs and READMEs in the Ceibo Cap format (route: two workers, es and en, after a first worker stopped on a quota error; commits: ce1ed4b, 79f3915)
 - [x] T4 (S8) Parity rule for fixes in AGENTS.md and CLAUDE.md (route: inline; commit: e404450)
-- [x] T6 (S11) Align the designs with the implemented app (route: worker; commit: next)
+- [x] T6 (S11) Align the designs with the implemented app (route: worker; commit: d9753fa)
 
 ## Log
 - L1: "compara con ceibo-cap. puntos de mejora en worflows, panel de ajustes". The parent compared both repos (an explorer could not read ../ceibo-cap: harness path policy) and recommended items.
