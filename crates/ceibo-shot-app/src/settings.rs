@@ -191,6 +191,8 @@ fn view(app: &AppHandle, mut settings: Settings, take_notice: bool) -> View {
 
 /// Shows the Settings window: the open one is focused, otherwise it is created.
 pub fn show(app: &AppHandle) -> tauri::Result<()> {
+    // The sound folders are read again each time Settings opens.
+    crate::sound::refresh();
     if let Some(window) = app.get_webview_window(WINDOW_LABEL) {
         window.unminimize()?;
         window.show()?;
@@ -250,7 +252,8 @@ pub async fn choose_folder(
 
 /// A link of "Acerca de": opened in the default browser. The window sends an id from a closed
 /// set (`ceibo_shot_core::about::Link`), never a URL.
-#[tauri::command]
+/// An async command: it waits for the opener, so it must not run on the main thread.
+#[tauri::command(async)]
 pub fn open_link(id: String) -> Result<(), String> {
     let link = ceibo_shot_core::about::Link::from_id(&id).ok_or("enlace desconocido")?;
     #[cfg(target_os = "macos")]
@@ -259,11 +262,25 @@ pub fn open_link(id: String) -> Result<(), String> {
     let opener = "explorer";
     #[cfg(all(not(target_os = "macos"), not(windows)))]
     let opener = "xdg-open";
-    std::process::Command::new(opener)
-        .arg(link.url())
+    let url = link.url();
+    let mut child = std::process::Command::new(opener)
+        .arg(url)
         .spawn()
-        .map(|_| ())
-        .map_err(|e| format!("no se pudo abrir {}: {e}", link.url()))
+        .map_err(|e| format!("no se pudo abrir {url}: {e}"))?;
+    // The child is reaped on its own thread (no zombie); a short wait reports a failing exit.
+    let (tx, rx) = std::sync::mpsc::channel();
+    std::thread::spawn(move || {
+        let _ = tx.send(child.wait().map(|s| s.code()));
+    });
+    match rx.recv_timeout(std::time::Duration::from_secs(3)) {
+        Ok(Ok(code)) => match ceibo_shot_core::about::opener_failure(opener, code, url) {
+            Some(error) => Err(error),
+            None => Ok(()),
+        },
+        Ok(Err(e)) => Err(format!("no se pudo abrir {url}: {e}")),
+        // Still running: the opener is handing the page to the browser; not a failure.
+        Err(_) => Ok(()),
+    }
 }
 
 /// The "Copiar" button of a missing requirement: puts its commands on the clipboard.

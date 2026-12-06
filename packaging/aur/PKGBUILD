@@ -11,6 +11,7 @@ license=('MIT')
 depends=('webkit2gtk-4.1' 'gtk3' 'libayatana-appindicator' 'libpipewire')
 optdepends=('xdg-desktop-portal: screen capture on Wayland'
             'pipewire: pw-play for notification sounds'
+            'libpulse: paplay for notification sounds'
             'sound-theme-freedesktop: system sounds for notifications')
 provides=('ceibo-shot')
 conflicts=('ceibo-shot')

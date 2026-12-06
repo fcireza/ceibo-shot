@@ -35,9 +35,40 @@ impl Link {
     }
 }
 
+/// The error for an opener (`open`, `xdg-open`, `explorer`) that ended with `code`, or `None`
+/// when it worked. `explorer.exe` exits with 1 even when it opened the page, so its code says
+/// nothing.
+pub fn opener_failure(program: &str, code: Option<i32>, url: &str) -> Option<String> {
+    match code {
+        Some(0) => None,
+        _ if program == "explorer" => None,
+        Some(c) => Some(format!(
+            "no se pudo abrir {url} ({program} terminó con código {c})"
+        )),
+        None => Some(format!(
+            "no se pudo abrir {url} ({program} terminó sin código)"
+        )),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn an_opener_that_exits_non_zero_is_an_error_except_explorer() {
+        assert_eq!(opener_failure("open", Some(0), "u"), None);
+        assert_eq!(
+            opener_failure("xdg-open", Some(3), "https://x"),
+            Some("no se pudo abrir https://x (xdg-open terminó con código 3)".to_string())
+        );
+        assert_eq!(
+            opener_failure("open", None, "https://x"),
+            Some("no se pudo abrir https://x (open terminó sin código)".to_string())
+        );
+        // explorer.exe reports 1 even when it opened the page.
+        assert_eq!(opener_failure("explorer", Some(1), "u"), None);
+    }
 
     #[test]
     fn the_about_facts_are_the_project_ones() {

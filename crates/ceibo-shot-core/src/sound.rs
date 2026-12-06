@@ -151,13 +151,54 @@ pub fn play_commands(platform: Platform, path: &Path) -> Vec<PlayCommand> {
                 "-WindowStyle",
                 "Hidden",
                 "-Command",
-                "(New-Object System.Media.SoundPlayer $env:CEIBO_SHOT_SOUND).PlaySync()",
             ]
             .map(String::from)
-            .to_vec(),
+            .into_iter()
+            .chain([format!(
+                "(New-Object System.Media.SoundPlayer $env:{SOUND_PATH_ENV}).PlaySync()"
+            )])
+            .collect(),
             env: vec![(SOUND_PATH_ENV, file)],
         }],
     }
+}
+
+/// What the app reports when no player answered in time.
+pub const NO_RESPONSE_MESSAGE: &str = "sin respuesta del reproductor";
+
+/// How one player ended.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Outcome {
+    /// It started and exited; the code is `None` when a signal ended it.
+    Exited(Option<i32>),
+    /// It could not start (missing program, permissions).
+    SpawnFailed(String),
+}
+
+/// Tries `players` in order with `attempt` (which starts one and waits for its end) until one
+/// exits with code 0. A player that fails to start or exits non-zero hands over to the next;
+/// when none works the error names each of them.
+pub fn run_players(
+    players: &[PlayCommand],
+    mut attempt: impl FnMut(&PlayCommand) -> Outcome,
+) -> Result<(), String> {
+    let mut reasons = Vec::new();
+    for player in players {
+        match attempt(player) {
+            Outcome::Exited(Some(0)) => return Ok(()),
+            Outcome::Exited(Some(code)) => {
+                reasons.push(format!("{}: terminó con código {code}", player.program));
+            }
+            Outcome::Exited(None) => {
+                reasons.push(format!("{}: terminó sin código", player.program));
+            }
+            Outcome::SpawnFailed(e) => reasons.push(format!("{}: {e}", player.program)),
+        }
+    }
+    Err(format!(
+        "No se pudo reproducir el sonido ({}).",
+        reasons.join("; ")
+    ))
 }
 
 /// What the select says when the system has no sounds to offer.
@@ -330,5 +371,61 @@ mod tests {
             .last()
             .unwrap()
             .contains("$env:CEIBO_SHOT_SOUND"));
+    }
+
+    #[test]
+    fn a_player_that_exits_non_zero_hands_over_to_the_next_one() {
+        let players = play_commands(Linux, Path::new("/s/message.oga"));
+        let mut tried = Vec::new();
+        let result = run_players(&players, |p| {
+            tried.push(p.program);
+            match p.program {
+                "paplay" => Outcome::Exited(Some(1)),
+                "pw-play" => Outcome::SpawnFailed("not found".into()),
+                _ => Outcome::Exited(Some(0)),
+            }
+        });
+        assert_eq!(result, Ok(()));
+        assert_eq!(tried, ["paplay", "pw-play", "canberra-gtk-play"]);
+    }
+
+    #[test]
+    fn the_first_player_that_succeeds_stops_the_chain() {
+        let players = play_commands(Linux, Path::new("/s/message.oga"));
+        let mut tried = 0;
+        let result = run_players(&players, |_| {
+            tried += 1;
+            Outcome::Exited(Some(0))
+        });
+        assert_eq!(result, Ok(()));
+        assert_eq!(tried, 1);
+    }
+
+    #[test]
+    fn when_every_player_fails_the_error_names_each_one() {
+        let players = play_commands(Linux, Path::new("/s/message.oga"));
+        let result = run_players(&players, |p| match p.program {
+            "paplay" => Outcome::Exited(Some(1)),
+            "pw-play" => Outcome::Exited(None),
+            _ => Outcome::SpawnFailed("No such file".into()),
+        });
+        assert_eq!(
+            result,
+            Err("No se pudo reproducir el sonido (paplay: terminó con código 1; pw-play: terminó sin código; canberra-gtk-play: No such file).".to_string())
+        );
+        assert_eq!(NO_RESPONSE_MESSAGE, "sin respuesta del reproductor");
+    }
+
+    #[test]
+    fn the_powershell_script_names_the_env_var_and_never_carries_a_path() {
+        let path = r"C:\a'b $(x).wav";
+        let win = play_commands(Windows, Path::new(path));
+        let script = win[0].args.last().unwrap();
+        assert!(script.contains(&format!("$env:{SOUND_PATH_ENV}")));
+        assert!(win[0]
+            .args
+            .iter()
+            .all(|a| !a.contains("a'b") && !a.contains("$(x)")));
+        assert_eq!(win[0].env, vec![(SOUND_PATH_ENV, path.to_string())]);
     }
 }

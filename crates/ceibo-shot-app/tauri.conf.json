@@ -48,6 +48,10 @@
           "libgtk-3-0",
           "libayatana-appindicator3-1",
           "libpipewire-0.3-0"
+        ],
+        "recommends": [
+          "pulseaudio-utils | pipewire-bin",
+          "sound-theme-freedesktop"
         ]
       },
       "rpm": {
