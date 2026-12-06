@@ -9,14 +9,42 @@
 //!
 //! A probe that fails to run is "unknown" and raises no row.
 
+use std::sync::atomic::{AtomicBool, Ordering};
+
 use ceibo_shot_core::requirements::{self, Block, Probes, Session};
 use ceibo_shot_core::shortcut::Platform;
 
+/// The error of a refresh skipped because another one is still running.
+pub const BUSY: &str = "busy";
+
+/// True while a refresh runs: probes never stack.
+static RUNNING: AtomicBool = AtomicBool::new(false);
+
+/// Clears [`RUNNING`] when the refresh ends, however it ends.
+struct Running;
+
+impl Running {
+    fn start() -> Option<Running> {
+        (!RUNNING.swap(true, Ordering::SeqCst)).then_some(Running)
+    }
+}
+
+impl Drop for Running {
+    fn drop(&mut self) {
+        RUNNING.store(false, Ordering::SeqCst);
+    }
+}
+
 #[cfg(target_os = "linux")]
 fn session() -> Session {
+    let desktop = std::env::var("XDG_CURRENT_DESKTOP").ok();
     Session {
         wayland: crate::capture::wayland(),
-        gnome: requirements::is_gnome(std::env::var("XDG_CURRENT_DESKTOP").ok().as_deref()),
+        gnome: requirements::is_gnome(desktop.as_deref()),
+        kde: requirements::is_kde(desktop.as_deref()),
+        distro: std::fs::read_to_string("/etc/os-release")
+            .ok()
+            .and_then(|text| requirements::distro_from_os_release(&text)),
     }
 }
 
@@ -25,25 +53,44 @@ fn session() -> Session {
     Session::default()
 }
 
+/// Runs both D-Bus probes at once, each bounded by `PROBE_TIMEOUT_MS`; a probe that is too slow
+/// is unknown and raises no row.
 #[cfg(target_os = "linux")]
-async fn probe(session: Session) -> Probes {
+fn probe(session: Session) -> Probes {
+    use std::time::{Duration, Instant};
+
+    fn start<F>(wanted: bool, probe: F) -> Option<std::sync::mpsc::Receiver<Option<bool>>>
+    where
+        F: std::future::Future<Output = Option<bool>> + Send + 'static,
+    {
+        if !wanted {
+            return None;
+        }
+        let (tx, rx) = std::sync::mpsc::channel();
+        std::thread::spawn(move || {
+            let _ = tx.send(tauri::async_runtime::block_on(probe));
+        });
+        Some(rx)
+    }
+
+    let deadline = Instant::now() + Duration::from_millis(requirements::PROBE_TIMEOUT_MS);
+    let wait = |rx: Option<std::sync::mpsc::Receiver<Option<bool>>>| {
+        rx.and_then(|rx| {
+            let left = deadline.saturating_duration_since(Instant::now());
+            requirements::bounded(rx.recv_timeout(left).ok())
+        })
+    };
+    let portal = start(session.wayland, linux::portal_present());
+    let extension = start(session.wayland && session.gnome, linux::extension_enabled());
     Probes {
         screen_recording: None,
-        portal: if session.wayland {
-            linux::portal_present().await
-        } else {
-            None
-        },
-        gnome_extension: if session.wayland && session.gnome {
-            linux::extension_enabled().await
-        } else {
-            None
-        },
+        portal: wait(portal),
+        gnome_extension: wait(extension),
     }
 }
 
 #[cfg(target_os = "macos")]
-async fn probe(_session: Session) -> Probes {
+fn probe(_session: Session) -> Probes {
     Probes {
         screen_recording: crate::permission::screen_recording_granted(),
         ..Probes::default()
@@ -52,7 +99,7 @@ async fn probe(_session: Session) -> Probes {
 
 /// Windows has nothing to grant or install.
 #[cfg(windows)]
-async fn probe(_session: Session) -> Probes {
+fn probe(_session: Session) -> Probes {
     Probes::default()
 }
 
@@ -100,12 +147,19 @@ mod linux {
 }
 
 /// The block to show now, or `None` when nothing is missing. Settings asks when it opens and
-/// whenever its window regains focus.
+/// whenever its window regains focus. Probes are bounded in time; a refresh that finds another
+/// one running is skipped with [`BUSY`] (Settings keeps what it shows).
 #[tauri::command]
-pub async fn get_requirements() -> Option<Block> {
-    let session = session();
-    let probes = probe(session).await;
-    requirements::missing(Platform::current(), session, probes)
+pub async fn get_requirements() -> Result<Option<Block>, String> {
+    let running = Running::start().ok_or_else(|| BUSY.to_string())?;
+    tauri::async_runtime::spawn_blocking(move || {
+        let _running = running;
+        let session = session();
+        let probes = probe(session);
+        requirements::missing(Platform::current(), session, probes)
+    })
+    .await
+    .map_err(|e| e.to_string())
 }
 
 /// The row button of a missing macOS permission: opens the Screen Recording pane.

@@ -14,6 +14,80 @@ pub const GNOME_EXTENSION_UUID: &str = "ceibo-shot@fcireza.github.io";
 pub struct Session {
     pub wayland: bool,
     pub gnome: bool,
+    pub kde: bool,
+    /// The package manager family, from `/etc/os-release`; `None` when unknown.
+    pub distro: Option<Distro>,
+}
+
+/// The Linux distribution families whose install command Ceibo Shot knows.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Distro {
+    /// Debian, Ubuntu and derivatives (`apt`).
+    Debian,
+    /// Fedora, RHEL and derivatives (`dnf`).
+    Fedora,
+    /// Arch and derivatives (`pacman`).
+    Arch,
+}
+
+/// The desktop whose portal backend is installed.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Desktop {
+    Gnome,
+    Kde,
+}
+
+/// How long a probe may take before it counts as "could not tell".
+pub const PROBE_TIMEOUT_MS: u64 = 2000;
+
+/// A probe result that may have timed out (outer `None`) is unknown, never "missing".
+pub fn bounded(result: Option<Option<bool>>) -> Option<bool> {
+    result.flatten()
+}
+
+/// The distribution family from the text of `/etc/os-release`: `ID` first, then each word of
+/// `ID_LIKE`.
+pub fn distro_from_os_release(text: &str) -> Option<Distro> {
+    let value = |key: &str| {
+        text.lines().find_map(|line| {
+            line.strip_prefix(key)
+                .and_then(|rest| rest.strip_prefix('='))
+                .map(|v| v.trim().trim_matches(|c| c == '"' || c == '\'').to_string())
+        })
+    };
+    let id = value("ID").unwrap_or_default();
+    let like = value("ID_LIKE").unwrap_or_default();
+    std::iter::once(id.as_str())
+        .chain(like.split_whitespace())
+        .find_map(|word| match word.to_ascii_lowercase().as_str() {
+            "debian" | "ubuntu" => Some(Distro::Debian),
+            "fedora" | "rhel" => Some(Distro::Fedora),
+            "arch" => Some(Distro::Arch),
+            _ => None,
+        })
+}
+
+/// True when `XDG_CURRENT_DESKTOP` names KDE.
+pub fn is_kde(xdg_current_desktop: Option<&str>) -> bool {
+    xdg_current_desktop.is_some_and(|d| {
+        d.split(':')
+            .any(|part| part.trim().eq_ignore_ascii_case("kde"))
+    })
+}
+
+/// The command that installs the portal and its backend, or `None` when the distribution or the
+/// desktop is unknown (the row then shows only the help text).
+pub fn portal_install_command(distro: Option<Distro>, desktop: Option<Desktop>) -> Option<String> {
+    let install = match distro? {
+        Distro::Debian => "sudo apt install",
+        Distro::Fedora => "sudo dnf install",
+        Distro::Arch => "sudo pacman -S",
+    };
+    let backend = match desktop? {
+        Desktop::Gnome => "xdg-desktop-portal-gnome",
+        Desktop::Kde => "xdg-desktop-portal-kde",
+    };
+    Some(format!("{install} xdg-desktop-portal {backend}"))
 }
 
 /// What the app found out. `None` is "could not tell": it never raises a row, so a failed probe
@@ -88,7 +162,7 @@ pub fn missing(platform: Platform, session: Session, probes: Probes) -> Option<B
         Platform::Linux => {
             let mut rows = Vec::new();
             if session.wayland && probes.portal == Some(false) {
-                rows.push(portal());
+                rows.push(portal(session));
             }
             if session.wayland && session.gnome && probes.gnome_extension == Some(false) {
                 rows.push(gnome_extension());
@@ -110,12 +184,24 @@ fn screen_recording() -> Row {
     }
 }
 
-fn portal() -> Row {
+fn portal(session: Session) -> Row {
+    let desktop = if session.gnome {
+        Some(Desktop::Gnome)
+    } else if session.kde {
+        Some(Desktop::Kde)
+    } else {
+        None
+    };
+    let command = portal_install_command(session.distro, desktop);
     Row {
         id: "xdg-desktop-portal",
         title: "xdg-desktop-portal",
-        help: "Pide permiso para capturar la pantalla en Wayland. Instalalo con el backend de tu escritorio (en KDE, xdg-desktop-portal-kde):",
-        commands: vec!["sudo apt install xdg-desktop-portal xdg-desktop-portal-gnome".to_string()],
+        help: if command.is_some() {
+            "Pide permiso para capturar la pantalla en Wayland. Instalalo con el backend de tu escritorio:"
+        } else {
+            "Pide permiso para capturar la pantalla en Wayland. Instalá xdg-desktop-portal y el backend de tu escritorio (xdg-desktop-portal-gnome en GNOME, xdg-desktop-portal-kde en KDE) con el gestor de paquetes de tu distribución."
+        },
+        commands: command.into_iter().collect(),
         action: None,
     }
 }
@@ -145,18 +231,26 @@ mod tests {
     const X11: Session = Session {
         wayland: false,
         gnome: false,
+        kde: false,
+        distro: None,
     };
     const WAYLAND: Session = Session {
         wayland: true,
         gnome: false,
+        kde: false,
+        distro: None,
     };
     const GNOME_WAYLAND: Session = Session {
         wayland: true,
         gnome: true,
+        kde: false,
+        distro: Some(Distro::Debian),
     };
     const GNOME_X11: Session = Session {
         wayland: false,
         gnome: true,
+        kde: false,
+        distro: Some(Distro::Debian),
     };
 
     fn ids(block: &Option<Block>) -> Vec<&'static str> {
@@ -222,19 +316,170 @@ mod tests {
 
     #[test]
     fn a_wayland_session_without_the_portal_lists_it_with_how_to_install() {
-        let block = missing(Linux, WAYLAND, all_missing()).unwrap();
+        let block = missing(Linux, GNOME_WAYLAND, all_missing()).unwrap();
         assert_eq!(block.kind, Kind::Requirements);
         assert_eq!(block.title, "Faltan requisitos");
-        assert_eq!(ids(&Some(block.clone())), vec!["xdg-desktop-portal"]);
+        assert_eq!(block.rows[0].id, "xdg-desktop-portal");
         assert_eq!(block.rows[0].action, None);
         assert!(block.rows[0]
             .help
             .starts_with("Pide permiso para capturar la pantalla en Wayland."));
-        assert!(block.rows[0].help.contains("xdg-desktop-portal-kde"));
         assert_eq!(
             block.rows[0].commands,
             vec!["sudo apt install xdg-desktop-portal xdg-desktop-portal-gnome"]
         );
+    }
+
+    #[test]
+    fn the_portal_command_follows_the_distribution_and_the_desktop() {
+        use Desktop::{Gnome, Kde};
+        let cases = [
+            (
+                Distro::Debian,
+                Gnome,
+                "sudo apt install xdg-desktop-portal xdg-desktop-portal-gnome",
+            ),
+            (
+                Distro::Debian,
+                Kde,
+                "sudo apt install xdg-desktop-portal xdg-desktop-portal-kde",
+            ),
+            (
+                Distro::Fedora,
+                Gnome,
+                "sudo dnf install xdg-desktop-portal xdg-desktop-portal-gnome",
+            ),
+            (
+                Distro::Fedora,
+                Kde,
+                "sudo dnf install xdg-desktop-portal xdg-desktop-portal-kde",
+            ),
+            (
+                Distro::Arch,
+                Gnome,
+                "sudo pacman -S xdg-desktop-portal xdg-desktop-portal-gnome",
+            ),
+            (
+                Distro::Arch,
+                Kde,
+                "sudo pacman -S xdg-desktop-portal xdg-desktop-portal-kde",
+            ),
+        ];
+        for (distro, desktop, want) in cases {
+            assert_eq!(
+                portal_install_command(Some(distro), Some(desktop)).as_deref(),
+                Some(want)
+            );
+        }
+        assert_eq!(portal_install_command(None, Some(Gnome)), None);
+        assert_eq!(portal_install_command(Some(Distro::Arch), None), None);
+        assert_eq!(portal_install_command(None, None), None);
+    }
+
+    #[test]
+    fn a_kde_wayland_session_gets_the_kde_backend_for_its_distribution() {
+        let kde = Session {
+            wayland: true,
+            gnome: false,
+            kde: true,
+            distro: Some(Distro::Fedora),
+        };
+        let block = missing(Linux, kde, all_missing()).unwrap();
+        assert_eq!(
+            block.rows[0].commands,
+            vec!["sudo dnf install xdg-desktop-portal xdg-desktop-portal-kde"]
+        );
+    }
+
+    #[test]
+    fn an_unknown_distribution_or_desktop_has_no_command_only_the_help_text() {
+        let unknown_distro = Session {
+            distro: None,
+            ..GNOME_WAYLAND
+        };
+        let unknown_desktop = Session {
+            gnome: false,
+            ..GNOME_WAYLAND
+        };
+        for session in [unknown_distro, unknown_desktop, WAYLAND] {
+            let block = missing(Linux, session, all_missing()).unwrap();
+            let row = &block.rows[0];
+            assert_eq!(row.id, "xdg-desktop-portal");
+            assert!(row.commands.is_empty());
+            assert!(row.help.contains("xdg-desktop-portal-gnome"));
+            assert!(row.help.contains("xdg-desktop-portal-kde"));
+            assert!(!row.help.ends_with(':'));
+        }
+    }
+
+    #[test]
+    fn os_release_names_the_distribution_by_id_or_id_like() {
+        let cases = [
+            ("ID=debian\n", Some(Distro::Debian)),
+            (
+                "NAME=\"Ubuntu\"\nID=ubuntu\nID_LIKE=debian\n",
+                Some(Distro::Debian),
+            ),
+            (
+                "ID=linuxmint\nID_LIKE=\"ubuntu debian\"\n",
+                Some(Distro::Debian),
+            ),
+            ("ID=fedora\n", Some(Distro::Fedora)),
+            (
+                "ID=\"rocky\"\nID_LIKE=\"rhel centos fedora\"\n",
+                Some(Distro::Fedora),
+            ),
+            ("ID=arch\n", Some(Distro::Arch)),
+            ("ID=manjaro\nID_LIKE=arch\n", Some(Distro::Arch)),
+            ("ID=opensuse-tumbleweed\nID_LIKE=\"opensuse suse\"\n", None),
+            ("ID=alpine\n", None),
+            ("", None),
+        ];
+        for (text, want) in cases {
+            assert_eq!(distro_from_os_release(text), want, "{text}");
+        }
+    }
+
+    #[test]
+    fn kde_is_found_in_the_desktop_list() {
+        assert!(is_kde(Some("KDE")));
+        assert!(is_kde(Some("plasma:KDE")));
+        assert!(is_kde(Some("kde")));
+        assert!(!is_kde(Some("GNOME")));
+        assert!(!is_kde(Some("")));
+        assert!(!is_kde(None));
+    }
+
+    #[test]
+    fn a_probe_that_timed_out_is_unknown() {
+        assert_eq!(bounded(Some(Some(true))), Some(true));
+        assert_eq!(bounded(Some(Some(false))), Some(false));
+        assert_eq!(bounded(Some(None)), None);
+        assert_eq!(bounded(None), None);
+        assert_eq!(
+            missing(
+                Linux,
+                GNOME_WAYLAND,
+                Probes {
+                    portal: bounded(None),
+                    gnome_extension: bounded(None),
+                    screen_recording: None
+                }
+            ),
+            None
+        );
+        const { assert!(PROBE_TIMEOUT_MS >= 1000 && PROBE_TIMEOUT_MS <= 3000) };
+    }
+
+    #[test]
+    fn macos_with_the_linux_probes_absent_and_the_permission_granted_shows_nothing() {
+        let probes = Probes {
+            screen_recording: Some(true),
+            portal: Some(false),
+            gnome_extension: Some(false),
+        };
+        assert_eq!(missing(MacOs, X11, probes), None);
+        assert_eq!(missing(MacOs, GNOME_WAYLAND, probes), None);
     }
 
     #[test]
@@ -282,7 +527,7 @@ mod tests {
         let v = serde_json::to_value(&block).unwrap();
         assert_eq!(v["kind"], "permissions");
         assert_eq!(v["rows"][0]["action"], "open-screen-recording");
-        let linux = serde_json::to_value(missing(Linux, WAYLAND, all_missing())).unwrap();
+        let linux = serde_json::to_value(missing(Linux, GNOME_WAYLAND, all_missing())).unwrap();
         assert_eq!(linux["kind"], "requirements");
         assert!(linux["rows"][0]["action"].is_null());
         assert_eq!(

@@ -111,14 +111,16 @@ test("dirty tracking compares the draft with the saved settings", () => {
   });
 });
 
-test("an old settings object without the new options reads as their defaults", () => {
+test("an old settings object without the new options reads as off (the old behavior) and is not dirty", () => {
   const old = { shortcut: "Ctrl+Alt+S", save_folder: null, format: "png", appearance: "system" };
   const draft = S.draftFrom(old);
-  assert.equal(draft.open_at_login, false);
-  assert.equal(draft.reveal_after_save, true);
-  assert.equal(draft.notify_saved, true);
-  assert.equal(draft.notify_copied, false);
+  for (const key of ["open_at_login", "reveal_after_save", "notify_saved", "notify_copied"]) {
+    assert.equal(draft[key], false, key);
+  }
   assert.equal(S.isDirty(old, draft), false);
+  // Turning one on is a change; the built settings carry all four.
+  assert.equal(S.isDirty(old, { ...draft, reveal_after_save: true }), true);
+  assert.deepEqual(S.buildSettings(old, draft), { ...old, open_at_login: false, reveal_after_save: false, notify_saved: false, notify_copied: false });
 });
 
 test("Reset puts the platform default shortcut in the draft and touches nothing else", () => {
@@ -126,6 +128,39 @@ test("Reset puts the platform default shortcut in the draft and touches nothing 
   assert.deepEqual(S.resetShortcut(draft, "Ctrl+Alt+S"), { ...draft, shortcut: "Ctrl+Alt+S" });
   assert.equal(draft.shortcut, "Ctrl+Shift+F9");
   assert.equal(S.isDirty({ ...SAVED, shortcut: "Ctrl+Shift+F9" }, S.resetShortcut(S.draftFrom({ ...SAVED, shortcut: "Ctrl+Shift+F9" }), "Ctrl+Alt+S")), true);
+});
+
+test("Reset is dirty only when the default shortcut differs from the saved one", () => {
+  const same = S.resetShortcut(S.draftFrom(SAVED), "Ctrl+Alt+S");
+  assert.equal(S.isDirty(SAVED, same), false);
+  const moved = { ...SAVED, shortcut: "Ctrl+Shift+F9" };
+  assert.equal(S.isDirty(moved, S.resetShortcut(S.draftFrom(moved), "Ctrl+Alt+S")), true);
+  assert.equal(S.isDirty(moved, S.resetShortcut(S.draftFrom(moved), "Ctrl+Shift+F9")), false);
+});
+
+test("the refresher skips a refresh while one runs and ignores stale answers", () => {
+  let now = 1000;
+  const r = S.createRefresher(() => now, 5000);
+  const first = r.start();
+  assert.notEqual(first, null);
+  assert.equal(r.start(), null, "no second probe while one is running");
+  now += 1000;
+  assert.equal(r.start(), null);
+  assert.equal(r.finish(first), true, "the answer of the running refresh counts");
+  const second = r.start();
+  assert.notEqual(second, null, "free again once it answered");
+  assert.equal(r.finish(first), false, "an old id never counts again");
+  now += 6000;
+  const third = r.start();
+  assert.notEqual(third, null, "a refresh that never answered stops blocking");
+  assert.equal(r.finish(second), false, "the answer of the abandoned one is stale");
+  assert.equal(r.finish(third), true);
+});
+
+test("a busy answer from the app is not an error to show", () => {
+  assert.equal(S.isBusy("busy"), true);
+  assert.equal(S.isBusy({ message: "busy" }), false);
+  assert.equal(S.isBusy("boom"), false);
 });
 
 test("no block when nothing is missing", () => {

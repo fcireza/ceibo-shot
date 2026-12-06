@@ -134,21 +134,40 @@ pub fn frame_crop(app: AppHandle, x: u32, y: u32, w: u32, h: u32) -> Result<Resp
         .ok_or_else(|| "la selección está fuera de la pantalla capturada".to_string())
 }
 
+/// Passes `result` through; an error also raises the failure notification (always shown), on
+/// top of the inline message the overlay draws from the returned error.
+fn notified<T>(app: &AppHandle, result: Result<T, String>) -> Result<T, String> {
+    if let Err(message) = &result {
+        crate::notify::failure(app, message);
+    }
+    result
+}
+
 /// Copies the PNG in the request body to the clipboard as an image.
 #[tauri::command]
 pub async fn output_copy(app: AppHandle, request: Request<'_>) -> Result<(), String> {
-    let image = decode_png(body_bytes(&request)?)?;
+    let result = copy(&app, &request);
+    notified(&app, result)
+}
+
+fn copy(app: &AppHandle, request: &Request<'_>) -> Result<(), String> {
+    let image = decode_png(body_bytes(request)?)?;
     let (w, h) = image.dimensions();
     app.clipboard()
         .write_image(&tauri::image::Image::new_owned(image.into_raw(), w, h))
         .map_err(|e| format!("no se pudo copiar al portapapeles: {e}"))?;
-    crate::notify::show(&app, Notice::Copied, "Captura copiada al portapapeles.");
+    crate::notify::show(app, Notice::Copied, "Captura copiada al portapapeles.");
     Ok(())
 }
 
 /// Saves the PNG in the request body as a new file; returns its path.
 #[tauri::command]
 pub async fn output_save(app: AppHandle, request: Request<'_>) -> Result<String, String> {
+    let result = save(&app, &request);
+    notified(&app, result)
+}
+
+fn save(app: &AppHandle, request: &Request<'_>) -> Result<String, String> {
     let options = app
         .state::<Save>()
         .0
@@ -156,15 +175,15 @@ pub async fn output_save(app: AppHandle, request: Request<'_>) -> Result<String,
         .map_err(|_| "los ajustes de guardado no están disponibles")?
         .clone()
         .ok_or("no se encontró la carpeta Imágenes")?;
-    let bytes = encode(body_bytes(&request)?, options.format)?;
+    let bytes = encode(body_bytes(request)?, options.format)?;
     let path = write_unique(&options, now(), &bytes)?;
-    if crate::settings::current(&app).reveal_after_save {
+    if crate::settings::current(app).reveal_after_save {
         reveal(&path);
     }
     let name = path
         .file_name()
         .map_or_else(String::new, |n| n.to_string_lossy().into_owned());
-    crate::notify::show(&app, Notice::Saved, &format!("Captura guardada: {name}"));
+    crate::notify::show(app, Notice::Saved, &format!("Captura guardada: {name}"));
     Ok(path.display().to_string())
 }
 

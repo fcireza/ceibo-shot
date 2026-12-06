@@ -51,12 +51,17 @@ pub struct Settings {
     pub appearance: Appearance,
     /// Start Ceibo Shot when the person logs in (default off). The login item itself is kept by
     /// the system; the app reconciles it with this value.
+    #[serde(default)]
     pub open_at_login: bool,
-    /// After saving, show the file in the file manager (default on).
+    /// After saving, show the file in the file manager (default on for a new install; a file
+    /// written before this option existed reads as off, the old behavior).
+    #[serde(default)]
     pub reveal_after_save: bool,
-    /// Notify when a screenshot is saved (default on).
+    /// Notify when a screenshot is saved (default on for a new install; off in an old file).
+    #[serde(default)]
     pub notify_saved: bool,
     /// Notify when a screenshot is copied to the clipboard (default off).
+    #[serde(default)]
     pub notify_copied: bool,
 }
 
@@ -251,9 +256,24 @@ mod tests {
         assert_eq!(s.format, Format::Jpg);
         assert_eq!(s.appearance, Appearance::Dark);
         assert!(!s.open_at_login);
-        assert!(s.reveal_after_save);
-        assert!(s.notify_saved);
+        // An existing install keeps its old behavior: no reveal, no "saved" notice.
+        assert!(!s.reveal_after_save);
+        assert!(!s.notify_saved);
         assert!(!s.notify_copied);
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn a_brand_new_install_gets_the_chosen_defaults() {
+        let dir = scratch("new-install");
+        let loaded = load(&dir.join(FILE_NAME), Linux);
+        assert_eq!(loaded.recovered, None);
+        assert!(loaded.settings.reveal_after_save);
+        assert!(loaded.settings.notify_saved);
+        assert!(!loaded.settings.notify_copied);
+        assert!(!loaded.settings.open_at_login);
+        let d = Settings::default();
+        assert!(d.reveal_after_save && d.notify_saved && !d.notify_copied && !d.open_at_login);
         let _ = std::fs::remove_dir_all(dir);
     }
 

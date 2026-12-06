@@ -85,6 +85,21 @@ mod tests {
     }
 
     #[test]
+    fn a_windows_path_with_shell_characters_stays_inside_the_quoted_argument() {
+        let c = command(
+            Windows,
+            Path::new("C:/Users/ana/Ceibo & Co (1)/a&b (2).png"),
+        );
+        assert_eq!(
+            c.args,
+            vec![OsString::from(
+                "/select,\"C:\\Users\\ana\\Ceibo & Co (1)\\a&b (2).png\""
+            )]
+        );
+        assert!(c.raw_args);
+    }
+
+    #[test]
     fn linux_opens_the_folder_of_the_file() {
         let c = command(Linux, Path::new("/home/ana/Pictures/Ceibo Shot/a b.png"));
         assert_eq!(c.program, "xdg-open");

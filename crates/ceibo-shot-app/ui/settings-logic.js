@@ -92,8 +92,12 @@
     return t === "" ? null : t;
   }
 
-  /** The options that are plain on/off switches, with the default an old settings file reads as. */
-  const SWITCHES = { open_at_login: false, reveal_after_save: true, notify_saved: true, notify_copied: false };
+  /**
+   * The options that are plain on/off switches, with the value an old settings file without
+   * them reads as: off, the behavior before they existed (a new install gets its defaults from
+   * the app, which always sends all four).
+   */
+  const SWITCHES = { open_at_login: false, reveal_after_save: false, notify_saved: false, notify_copied: false };
 
   function switchValue(settings, key) {
     return typeof settings[key] === "boolean" ? settings[key] : SWITCHES[key];
@@ -168,6 +172,34 @@
     };
   }
 
+  /**
+   * Guards the "Faltan permisos / requisitos" refreshes: `start()` returns an id, or null when
+   * one is still running (a refresh that never answered stops blocking after `maxAgeMs`);
+   * `finish(id)` is true only for the latest refresh, so stale answers are dropped.
+   */
+  function createRefresher(now, maxAgeMs) {
+    let counter = 0;
+    let running = null;
+    return {
+      start() {
+        if (running !== null && now() - running.at < maxAgeMs) return null;
+        counter += 1;
+        running = { id: counter, at: now() };
+        return counter;
+      },
+      finish(id) {
+        if (id !== counter) return false;
+        running = null;
+        return true;
+      },
+    };
+  }
+
+  /** The app answers this when it skipped a refresh because another was running. */
+  function isBusy(error) {
+    return error === "busy";
+  }
+
   const APPEARANCE_LABELS = { light: "Claro", system: "Auto", dark: "Oscuro" };
 
   /** The last folder name of a path typed with `/` or `\`, ignoring a trailing separator. */
@@ -223,7 +255,7 @@
     return appearance === "light" || appearance === "dark" ? appearance : "";
   }
 
-  const api = { keyFromCode, recordKey, formatAccelerator, shortcutProblem, folderFromText, draftFrom, buildSettings, isDirty, resetShortcut, blockView, summaries, folderDisplay, withFolder, statusLine, errorSlot, themeAttribute };
+  const api = { keyFromCode, recordKey, formatAccelerator, shortcutProblem, folderFromText, draftFrom, buildSettings, isDirty, resetShortcut, blockView, createRefresher, isBusy, summaries, folderDisplay, withFolder, statusLine, errorSlot, themeAttribute };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.CeiboSettings = api;
 })(typeof window !== "undefined" ? window : globalThis);

@@ -197,8 +197,16 @@
     }));
   }
 
+  // Probes are bounded in the app (about 2 s); here a refresh never stacks on a running one and
+  // a stale answer never redraws the block.
+  const refresher = L.createRefresher(() => Date.now(), 6000);
   function refreshMissing() {
-    invoke("get_requirements").then(renderMissing).catch((error) => {
+    const id = refresher.start();
+    if (id === null) return;
+    invoke("get_requirements").then((block) => {
+      if (refresher.finish(id)) renderMissing(block);
+    }).catch((error) => {
+      if (!refresher.finish(id) || L.isBusy(error)) return;
       console.error("get_requirements failed", error);
       renderMissing(null);
     });
