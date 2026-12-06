@@ -6,15 +6,6 @@
 
   const TOOLS = ["pen", "line", "arrow", "rect", "text", "marker", "blur"];
 
-  // The Ceibo Shot palette (design/ceibo-shot/01-captura.html).
-  const PALETTE = [
-    { name: "Rojo", color: "#ec3a22" },
-    { name: "Ámbar", color: "#ffb04a" },
-    { name: "Verde", color: "#28c840" },
-    { name: "Azul", color: "#0a84ff" },
-    { name: "Blanco", color: "#ffffff" },
-  ];
-
   const MARKER_ALPHA = 0.4;
   const MIN_SHAPE = 2;
 
@@ -301,7 +292,7 @@
   }
 
   const api = {
-    TOOLS, PALETTE, MARKER_ALPHA, styleFor, startShape, textShape, extendShape, spanRect, shapeRect,
+    TOOLS, MARKER_ALPHA, styleFor, startShape, textShape, extendShape, spanRect, shapeRect,
     intersect, isDegenerate, hitShape, arrowHead, pixelBlock, pixelGrid, createStack, renderShapes,
   };
   if (typeof module !== "undefined" && module.exports) {

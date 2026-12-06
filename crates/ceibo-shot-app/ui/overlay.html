@@ -15,6 +15,8 @@
 </div>
 <input id="text" type="text" hidden autocomplete="off" spellcheck="false" aria-label="Texto de la anotación">
 <div id="tb" role="toolbar" aria-label="Herramientas de captura" hidden>
+  <button type="button" class="gr" id="grip" title="Mover la barra: arrastrá o usá las flechas (Inicio la devuelve)" aria-label="Mover la barra de herramientas" aria-describedby="gripHelp"><svg viewBox="0 0 14 20" fill="currentColor" aria-hidden="true"><circle cx="4" cy="4" r="1.6"/><circle cx="10" cy="4" r="1.6"/><circle cx="4" cy="10" r="1.6"/><circle cx="10" cy="10" r="1.6"/><circle cx="4" cy="16" r="1.6"/><circle cx="10" cy="16" r="1.6"/></svg></button><span id="gripHelp" class="sr">Flechas mueven la barra 10 píxeles; con Mayús, 50. Inicio la devuelve a su lugar. La posición se recuerda.</span>
+  <span class="sep sm"></span>
   <button class="t" data-tool="pen" title="Lápiz" aria-label="Lápiz" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1-4L16 5l3 3L8 19z"/></svg></button>
   <button class="t" data-tool="line" title="Línea" aria-label="Línea" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 19L19 5"/></svg></button>
   <button class="t" data-tool="arrow" title="Flecha" aria-label="Flecha" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 19L19 5M10 5h9v9"/></svg></button>
@@ -23,7 +25,18 @@
   <button class="t" data-tool="marker" title="Marcador" aria-label="Marcador" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h7M14 4l6 6-8 8-6-6z"/></svg></button>
   <button class="t" data-tool="blur" title="Pixelar" aria-label="Pixelar" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h6v6H4zM14 4h6v6h-6zM9 14h6v6H9z"/></svg></button>
   <span class="sep"></span>
-  <span id="palette" role="group" aria-label="Color"></span>
+  <span id="palette" role="group" aria-label="Color">
+    <span id="cur" role="img" aria-label="Color actual" title="Color actual"></span>
+    <span class="sep sm"></span>
+    <span id="recent" role="group" aria-label="Más usados"></span>
+    <button type="button" id="pkb" aria-haspopup="dialog" aria-expanded="false" aria-controls="pop" title="Más colores: cuadro RGB" aria-label="Más colores: cuadro RGB"></button>
+    <div id="pop" role="dialog" aria-label="Elegir un color" hidden>
+      <div id="sv" tabindex="0" role="application" aria-roledescription="selector de saturación y brillo" aria-label="Saturación y brillo"><i id="svt"></i></div>
+      <label class="hl">Matiz<input type="range" id="hue" min="0" max="359" value="0"></label>
+      <div class="hx"><span id="prev" aria-hidden="true"></span><label>Hex<input type="text" id="hex" maxlength="7" spellcheck="false" autocomplete="off"></label><output id="rgb" aria-label="Valores RGB"></output></div>
+      <div class="pb"><button type="button" id="pcancel">Cancelar</button><button type="button" id="puse" class="primary">Usar color</button></div>
+    </div>
+  </span>
   <span class="sep"></span>
   <button class="a" id="undo" title="Deshacer (Ctrl/Cmd+Z)" aria-label="Deshacer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14L4 9l5-5M4 9h10a6 6 0 010 12h-3"/></svg></button>
   <span class="sep"></span>
@@ -34,6 +47,8 @@
 <div id="notice" role="alert" hidden></div>
 <script src="logic.js"></script>
 <script src="annotate.js"></script>
+<script src="colors.js"></script>
+<script src="toolbar.js"></script>
 <script src="overlay.js"></script>
 </body>
 </html>
