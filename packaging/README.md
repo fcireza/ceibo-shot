@@ -1,6 +1,6 @@
 # Packaging
 
-Fedora and Arch install notes (also in the main READMEs) and the package sources.
+Fedora and Arch install notes (also in the [README](../README.en.md) and [Installation](../docs/en/install.md#linux)) and the package sources.
 
 ## Fedora (`.rpm`)
 
@@ -10,7 +10,7 @@ Download `ceibo-shot-<version>-linux-x86_64.rpm` from the [latest release](https
 sudo dnf install ./ceibo-shot-<version>-linux-x86_64.rpm
 ```
 
-On Wayland, screen capture goes through `xdg-desktop-portal` (recommended by the package; GNOME ships it).
+On Wayland, screen capture goes through `xdg-desktop-portal` (recommended by the package; GNOME ships it). Requires glibc 2.36 or newer; Ubuntu 22.04 is not supported ([Troubleshooting](../docs/en/troubleshooting.md#linux)).
 
 ## Arch Linux (AUR, `ceibo-shot-bin`)
 
@@ -31,4 +31,4 @@ Dependencies: `webkit2gtk-4.1`, `gtk3`, `libayatana-appindicator`, `libpipewire`
 
 ## Files
 
-- `aur/PKGBUILD`, `aur/.SRCINFO`: `pkgver` and `sha256sums` are updated automatically after each release by `scripts/release/update-brew.sh` (PR from the Update brew workflow). Pushing to the AUR is manual: see `docs/RELEASING.md`.
+- `aur/PKGBUILD`, `aur/.SRCINFO`: `pkgver` and `sha256sums` are updated automatically after each release by `scripts/release/update-brew.sh` (PR from the Update brew workflow). Pushing to the AUR is manual: see [`docs/RELEASING.md`](../docs/RELEASING.md#publish-to-the-aur-manual).

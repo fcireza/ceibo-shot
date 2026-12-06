@@ -1,5 +1,7 @@
 # Releasing Ceibo Shot
 
+Part of the [documentation](en/README.md) ([development guide](en/development.md), [install guide](en/install.md)).
+
 `main` is protected by a ruleset: changes land through pull requests with the three CI checks
 (`rust (macos-15)`, `rust (ubuntu-latest)`, `rust (windows-2025)`). Nothing here pushes to `main`.
 The other CI jobs (below) are not required checks, but a red one is a reason not to merge.

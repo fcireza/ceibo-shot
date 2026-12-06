@@ -1,13 +1,13 @@
 # Ceibo Shot for GNOME Shell
 
-A GNOME Shell extension (GNOME 45 to 51; X11 sessions exist up to GNOME 49, GNOME 50 and newer are Wayland only) for [Ceibo Shot](../README.md):
+A GNOME Shell extension (GNOME 45 to 51; X11 sessions exist up to GNOME 49, GNOME 50 and newer are Wayland only) for [Ceibo Shot](../README.en.md):
 
-- a panel button: click to capture, right click for a menu (**Capture area**, **Settings**);
+- a panel button: click to capture, right click for a menu (**Capturar área**, **Ajustes del atajo…**; the extension's text is in Spanish like the app);
 - a global shortcut, **Ctrl+Alt+S** by default, that works on Wayland too.
 
 Both run `ceibo-shot --capture`, which makes the running app open the capture overlay (or starts the app and captures). The app must be installed and `ceibo-shot` must be in your `PATH`; otherwise the extension shows a notification asking you to install it.
 
-GNOME only (Ubuntu, Fedora, Arch with GNOME). macOS and Windows have no GNOME Shell; there the app's own menu bar / tray and global shortcut are used.
+GNOME only (Ubuntu, Fedora, Arch with GNOME). Installing the app: [Installation](../docs/en/install.md); problems: [Troubleshooting](../docs/en/troubleshooting.md#linux). macOS and Windows have no GNOME Shell; there the app's own menu bar / tray and global shortcut are used.
 
 ## Install from the release zip
 

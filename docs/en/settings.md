@@ -1,5 +1,7 @@
 # Settings
 
+[Español](../es/settings.md) | English
+
 One window, with the same sections on every system, in Spanish (the app's interface language; the Spanish label is given first, then its English meaning). Open it from the tray (or menu-bar) icon, **Ajustes…** (Settings…; ⌘, on macOS, Ctrl+, elsewhere). The sections are collapsible cards: **Atajo** (Shortcut) and **Al capturar** (When capturing) start open; **Avisos** (Notices) and **General** start closed and, while closed, show their current value on the right (for example `PNG · carpeta Ceibo Shot`).
 
 Changes do not apply until you press **Guardar** (Save). **Cancelar** (Cancel) goes back to the last saved state (it also undoes the **Apariencia** preview). Both buttons are disabled while there is nothing to save, and the status line in the footer reads *Sin cambios* (no changes), *Cambios sin guardar* (unsaved changes) or *Guardado* (saved).
@@ -28,7 +30,7 @@ The whole app is in Spanish: Ajustes, the tray menu (**Capturar área**, **Abrir
 
 Ceibo Shot cannot capture without **Grabación de pantalla** (Screen Recording). If it is missing, Ajustes shows a **Faltan permisos** block at the top with one row, **Grabación de pantalla**, and an **Abrir Ajustes** (Open Settings) button that opens System Settings on the Screen Recording pane. The check (`CGPreflightScreenCaptureAccess`) never prompts.
 
-The block refreshes when Ajustes opens and whenever the window regains focus, and disappears once the permission is granted. macOS may only apply a new grant after the app is reopened. It hides no setting. Windows and Linux have no system permission to grant.
+The block refreshes when Ajustes opens and whenever the window regains focus, and disappears once the permission is granted. macOS may only apply a new grant after the app is reopened. It hides no setting. Windows and Linux have no system permission to grant. If it still fails, see [Troubleshooting](troubleshooting.md#macos).
 
 ## Faltan requisitos (Missing requirements, Linux)
 
@@ -51,4 +53,4 @@ In `settings.json` inside the app's config folder:
 | Linux | `~/.config/dev.fcireza.ceiboshot/settings.json` (or `$XDG_CONFIG_HOME/…`) |
 | Windows | `%APPDATA%\dev.fcireza.ceiboshot\settings.json` |
 
-Keys: `shortcut` (`Ctrl+Alt+S` form), `save_folder` (`null` = default), `format` (`png`/`jpg`), `appearance` (`system`/`light`/`dark`), `open_at_login`, `reveal_after_save`, `notify_saved`, `notify_copied` (booleans). A file from an older version, without the newer keys, loads with their defaults. A file that cannot be read (bad JSON, an invalid value) is kept next to it as `settings.json.bak`, the defaults load, and Ajustes tells you where the old one went. Open at login is also stored by the system (see above).
+Keys: `shortcut` (`Ctrl+Alt+S` form), `save_folder` (`null` = default), `format` (`png`/`jpg`), `appearance` (`system`/`light`/`dark`), `open_at_login`, `reveal_after_save`, `notify_saved`, `notify_copied` (booleans). A file from an older version, without the newer keys, loads with their defaults. A file that cannot be read (bad JSON, an invalid value) is kept next to it as `settings.json.bak`, the defaults load, and Ajustes tells you where the old one went. Open at login is also stored by the system (see above). Where each system keeps the rest of the data: [How it works](how-it-works.md#where-data-is-stored).
