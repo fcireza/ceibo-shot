@@ -6,6 +6,7 @@ mod frame;
 mod output;
 mod overlay;
 mod permission;
+mod ready;
 mod settings;
 mod shortcut;
 mod spike;
@@ -18,6 +19,12 @@ use tauri::{AppHandle, Manager};
 #[tauri::command]
 fn overlay_painted(app: AppHandle, id: u64) {
     app.state::<spike::Painted>().notify(id);
+}
+
+/// The overlay page listens for frames (see [`ready`]).
+#[tauri::command]
+fn overlay_ready(app: AppHandle) {
+    app.state::<ready::Gate>().open();
 }
 
 /// Esc or a finished capture: hide the overlay.
@@ -50,6 +57,10 @@ fn main() {
             eprintln!("ceibo-shot: unknown argument `{arg}`\n{}", cli::USAGE);
             std::process::exit(2);
         }
+        Action::TooMany => {
+            eprintln!("ceibo-shot: give at most one option\n{}", cli::USAGE);
+            std::process::exit(2);
+        }
         Action::Run | Action::Capture => {}
     }
     let capture_on_start = action == Action::Capture;
@@ -64,6 +75,7 @@ fn main() {
         .plugin(shortcut::plugin())
         .manage(shortcut::Status::default())
         .manage(frame::Frames::default())
+        .manage(ready::Gate::default())
         .manage(capture::Capture::default())
         .manage(spike::Painted::default())
         .manage(output::Save::default())
@@ -73,6 +85,7 @@ fn main() {
         })
         .invoke_handler(tauri::generate_handler![
             overlay_painted,
+            overlay_ready,
             overlay_close,
             output::frame_crop,
             output::output_copy,

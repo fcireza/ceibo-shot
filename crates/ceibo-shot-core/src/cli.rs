@@ -13,29 +13,38 @@ pub enum Action {
     Version,
     /// An argument that is not understood; carries the first offender.
     Unknown(String),
+    /// More than one known flag: only one is accepted.
+    TooMany,
 }
 
 /// One-line usage, shown by `--help` and after an unknown argument.
 pub const USAGE: &str = "usage: ceibo-shot [--capture | --help | --version]";
 
-/// Parses the arguments after the program name. Exactly zero or one known flag is valid.
+/// Parses the arguments after the program name. At most one known flag is valid; the first
+/// unknown argument is reported before a count problem. A macOS process serial number
+/// (`-psn_...`, added by Finder on older systems) is ignored.
 pub fn parse<I, S>(args: I) -> Action
 where
     I: IntoIterator<Item = S>,
     S: AsRef<str>,
 {
-    let mut args = args.into_iter();
-    let Some(first) = args.next() else {
-        return Action::Run;
-    };
-    if let Some(extra) = args.next() {
-        return Action::Unknown(extra.as_ref().to_string());
+    let mut known = Vec::new();
+    for arg in args {
+        let arg = arg.as_ref();
+        if arg.starts_with("-psn_") {
+            continue;
+        }
+        known.push(match arg {
+            "--capture" => Action::Capture,
+            "--help" | "-h" => Action::Help,
+            "--version" | "-V" => Action::Version,
+            other => return Action::Unknown(other.to_string()),
+        });
     }
-    match first.as_ref() {
-        "--capture" => Action::Capture,
-        "--help" | "-h" => Action::Help,
-        "--version" | "-V" => Action::Version,
-        other => Action::Unknown(other.to_string()),
+    match known.len() {
+        0 => Action::Run,
+        1 => known.remove(0),
+        _ => Action::TooMany,
     }
 }
 
@@ -68,11 +77,29 @@ mod tests {
     }
 
     #[test]
-    fn extra_arguments_are_rejected() {
+    fn several_known_flags_are_too_many() {
+        assert_eq!(parse(["--capture", "--help"]), Action::TooMany);
+        assert_eq!(parse(["--capture", "--capture"]), Action::TooMany);
+    }
+
+    #[test]
+    fn the_first_unknown_argument_is_reported() {
         assert_eq!(
-            parse(["--capture", "--help"]),
-            Action::Unknown("--help".into())
+            parse(["--bogus", "--capture"]),
+            Action::Unknown("--bogus".into())
         );
+        assert_eq!(
+            parse(["--capture", "--bogus"]),
+            Action::Unknown("--bogus".into())
+        );
+        assert_eq!(parse([""]), Action::Unknown(String::new()));
+    }
+
+    #[test]
+    fn macos_process_serial_numbers_are_ignored() {
+        // Older macOS launches from Finder add `-psn_<n>_<n>`; it must not stop the app.
+        assert_eq!(parse(["-psn_0_12345"]), Action::Run);
+        assert_eq!(parse(["-psn_0_12345", "--capture"]), Action::Capture);
     }
 
     #[test]

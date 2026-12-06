@@ -46,5 +46,7 @@ test("a shortcut needs a key and at least one modifier", () => {
   assert.equal(acceptShortcut([true, 115, 12]), true); // <Control><Alt>s
   assert.equal(acceptShortcut([true, 115, 0]), false); // bare "s" would grab the key everywhere
   assert.equal(acceptShortcut([true, 0, 12]), false); // modifiers only
+  assert.equal(acceptShortcut([true, 115, 1]), false); // <Shift>s would take the capital S
+  assert.equal(acceptShortcut([true, 115, 5]), true); // <Shift><Control>s
   assert.equal(acceptShortcut([false, 0, 0]), false); // not an accelerator
 });

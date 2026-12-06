@@ -34,7 +34,7 @@ Lightshot-style capture: a global shortcut freezes the screen, you drag an area,
 - [x] T15 (S4,S5) Docs: bilingual README with `brand/png/banner.png`, install guide per system, `docs/RELEASING.md` (commits: d8b8aa3)
 - [x] T16 (S13) `ceibo-shot --capture`: a second launch hands the request to the running instance (single instance) and opens the capture; with no instance running, the app starts and captures; same on macOS, Linux and Windows (commit: 64263b5)
 - [x] T17 (S13) GNOME Shell extension `gnome-extension/ceibo-shot@fcireza.github.io/`: panel button, global shortcut (default Ctrl+Alt+S, changeable), runs `ceibo-shot --capture`; release zip and install docs (commits: d4449a0, b6d95b6, 2c9f0b7; experimental: not loaded in a real GNOME Shell)
-- [x] T18 (S13) Packages: `.rpm` (Fedora) in the release with checksums, AUR `PKGBUILD` (Arch) from the release `tar.gz`; docs (commits: e2bc9c5, docs and libpipewire in the next commit; unproven until the first Release run)
+- [x] T18 (S13) Packages: `.rpm` (Fedora) in the release with checksums, AUR `PKGBUILD` (Arch) from the release `tar.gz`; docs (commits: e2bc9c5, 26e62ac; unproven until the first Release run)
 
 ## Log
 - L1: "comoces Lightshot? sigiendo Ceibo Cap me gustaria generar CeiboShot  similar a esa app pero para MacOs, Linux y en un futuro para Windows. Podemos bajar la idea? la arquitectura, lenguaje, nombre (siguiendo ceibo-cap)"

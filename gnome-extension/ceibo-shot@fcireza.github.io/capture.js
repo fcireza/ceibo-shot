@@ -27,8 +27,11 @@ export function noticeForExit({ exited, status }) {
   return { title: TITLE, body: `Ceibo Shot exited with status ${status}.` };
 }
 
+// Gdk.ModifierType.SHIFT_MASK: Shift alone is not enough (it would take capital letters).
+const SHIFT_MASK = 1;
+
 /** Whether a parsed accelerator ([ok, key, mods] from Gtk.accelerator_parse) may become the
- * global shortcut: a bare key without modifiers would be grabbed everywhere. */
+ * global shortcut: a bare key, or one with only Shift, would be grabbed everywhere. */
 export function acceptShortcut([ok, key, mods]) {
-  return Boolean(ok) && key !== 0 && mods !== 0;
+  return Boolean(ok) && key !== 0 && (mods & ~SHIFT_MASK) !== 0;
 }

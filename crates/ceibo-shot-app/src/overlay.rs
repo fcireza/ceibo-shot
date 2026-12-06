@@ -104,7 +104,14 @@ pub fn open_unchecked(app: &AppHandle) -> Result<(FrameReady, Timings), String> 
     result
 }
 
+/// How long a capture waits for the overlay page right after launch (it loads in ~50-120 ms).
+const PAGE_READY_LIMIT: Duration = Duration::from_secs(3);
+
 fn open_inner(app: &AppHandle) -> Result<(FrameReady, Timings), String> {
+    // A frame sent before the page listens would be lost and the overlay would stay blank.
+    if !app.state::<crate::ready::Gate>().wait(PAGE_READY_LIMIT) {
+        eprintln!("ceibo-shot: the overlay page is not ready yet; capturing anyway");
+    }
     let window = app
         .get_webview_window(LABEL)
         .ok_or("the overlay window is missing")?;
