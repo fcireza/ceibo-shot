@@ -12,7 +12,7 @@ Features the user picked from the design review of design/ceibo-shot (01 capture
 ## Tasks
 - [ ] T1 (S3 signing) Generate the updater key pair, store the private key and its password as repository secrets, the public key in tauri.conf.json (route: parent)
 - [x] T2 (S1,S5) Current and most used colors with a custom picker, movable toolbar (route: worker; commits: 24fcde7, 51d4bd0)
-- [ ] T3 (S2,S6) Settings sidebar (design 06) with notification sounds (route: worker, after T6)
+- [x] T3 (S2,S6) Settings sidebar (design 06) with notification sounds (route: worker; commits: 69df043, 9332eaa, 179b27c)
 - [ ] T4 (S3) Updates: Tauri updater, release artifacts (latest.json, signatures), install-source detection, Settings UI and tray indicator (route: worker, after T3: both touch Settings)
 - [x] T6 (S5) Apply the second round of canvas comments to the design (route: worker)
 - [ ] T5 (S4) macOS tray item "Dar permiso de pantalla…" (route: worker or inline)
@@ -24,4 +24,5 @@ Features the user picked from the design review of design/ceibo-shot (01 capture
 - L4: "Sí, implementar el 06" (S6): T3 now builds the sidebar Settings with sounds; T4 adds Actualizaciones to it.
 - L5: T6 done: 03-ajustes.html deleted (its implemented-handoff record removed; the card layout stays in git history and in the app until T3); 01 without presets, "Más usados" (default red, white, black), draggable toolbar; 06 is now "Ajustes: barra lateral" with Acerca de, theme icons, no footer version; 04 shows "Izq. captura · Der. menú" on every variant.
 - L6: T2 evidence: node 108 tests pass; native review approved 24fcde7 (advisory: grip arrow keys could also nudge the selection); independent verify ran the overlay in headless Chrome with a Tauri stub (14 checks pass) and listed 4 low advisories; all fixed in 51d4bd0 (assess: not due). Not run in the real app (no Screen Recording here).
+- L7: T3 evidence: macOS and Linux (docker) clippy and tests green; native review approved 69df043+9332eaa with advisories (a player that starts and then fails does not fall through to the next one and Probar reports success; PowerShell env name duplicated as a literal; unused AppHandle; folder rescans). Independent verify found blocker B1: Guardar, Cancelar and Cambiar… threw because showError built "save-folder-error" while the element is "folder-error" — present on main since PR #7 (dc93dd7), unreleased; fixed test-first in 179b27c (the ids come from one map; a test checks every slot has its element). Remaining advisories go into a sound follow-up: player fall-through on non-zero exit, async commands, reap open_link's child, deb recommends, libpulse optdepend.
 
