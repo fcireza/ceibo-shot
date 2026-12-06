@@ -32,6 +32,7 @@ Files are on [Releases](https://github.com/fcireza/ceibo-shot/releases); every r
 
 ```sh
 brew tap fcireza/ceibo-shot https://github.com/fcireza/ceibo-shot
+brew trust fcireza/ceibo-shot   # Homebrew 7+ asks to trust third-party taps
 brew install --cask ceibo-shot
 ```
 
@@ -41,7 +42,7 @@ Or download `CeiboShot-<version>-macos-universal.dmg` (universal: Apple Silicon 
 
 ### Linux
 
-- **Homebrew (x86_64):** `brew tap fcireza/ceibo-shot https://github.com/fcireza/ceibo-shot` then `brew install ceibo-shot`. It needs the system `webkit2gtk-4.1`, `gtk3` and `ayatana-appindicator`.
+- **Homebrew (x86_64):** `brew tap fcireza/ceibo-shot https://github.com/fcireza/ceibo-shot`, `brew trust fcireza/ceibo-shot`, then `brew install ceibo-shot`. It needs the system `webkit2gtk-4.1`, `gtk3`, `ayatana-appindicator` and `libpipewire`.
 - **Debian/Ubuntu:** `sudo apt install ./ceibo-shot-<version>-linux-amd64.deb`
 - **Fedora:** `sudo dnf install ./ceibo-shot-<version>-linux-x86_64.rpm`
 - **Arch Linux:** from a clone of this repository, `cd packaging/aur && makepkg -si` (package `ceibo-shot-bin`, built from the release `tar.gz`); once published on the AUR, `yay -S ceibo-shot-bin`.

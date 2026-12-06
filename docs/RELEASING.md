@@ -44,7 +44,7 @@ opens a PR `brew/ceibo-shot-<v>` titled `chore(brew): ceibo-shot <v>`. It never 
 file whose asset is missing from `SHA256SUMS` with a warning.
 
 - Setting needed once: Settings → Actions → General → *Allow GitHub Actions to create and approve pull requests*.
-- PRs opened with the workflow token do not start `pull_request` workflows, so the script starts CI on the brew branch with `workflow_dispatch`; its checks report on the PR commit and satisfy the `protect-main` ruleset (which has no bypass).
+- The PR is opened by `github-actions`, so landing it needs a maintainer (seen on v0.1.0, PR #5): approve its `pull_request` CI run (Actions shows it as *approval required*), approve the PR (the `protect-main` ruleset requires approval for unattributed bot commits), then merge once the three `rust (...)` checks pass. The script also starts CI on the brew branch with `workflow_dispatch`; those checks pass on the commit but do not count for the PR.
 - The cask and formula start with placeholder `0.0.0` and zero hashes; the first release replaces them.
 - Run the update by hand from Actions → **Update brew** → *Run workflow*.
 - The PKGBUILD starts with placeholder `0.0.0` and a zero hash too.
@@ -54,6 +54,7 @@ Users install with:
 
 ```sh
 brew tap fcireza/ceibo-shot https://github.com/fcireza/ceibo-shot
+brew trust fcireza/ceibo-shot    # Homebrew 7+ refuses untrusted third-party taps
 brew install --cask ceibo-shot   # macOS
 brew install ceibo-shot          # Linux
 ```
@@ -75,4 +76,4 @@ Check the package first with `makepkg -si` (or `namcap PKGBUILD`) in `packaging/
 
 ## Only verifiable on a real release
 
-The build jobs, the `.dmg`/`.deb`/`.rpm`/`.AppImage`/`.msi`/NSIS bundles, the ad-hoc signature, the Screen Recording prompt, `gh release create`, the GNOME extension zip, the rpm installing on Fedora, the AUR build from the real tarball, the brew PR and `brew install --cask ceibo-shot` on a real Mac have not run yet: check them on the first tag (or the dry run) and fix forward.
+Verified on v0.1.0 (2026-12-06): every build job and bundle (`.dmg` universal and ad-hoc signed, `.deb`, `.rpm`, `.AppImage`, `.tar.gz`, `.msi`, NSIS `.exe`, GNOME extension zip), the dry run, `gh release create` with SHA256SUMS, the brew PR, and `brew install --cask ceibo-shot` on a real Mac (quarantine removed by `postflight_steps`). Not yet tried: the Screen Recording prompt with real content, the rpm on Fedora, the AUR build from the real tarball, the GNOME extension in a real GNOME Shell, and Windows on a real machine.
