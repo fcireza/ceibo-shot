@@ -1,8 +1,8 @@
 class CeiboShot < Formula
   desc "One-shortcut screenshots: select, annotate, copy or save (Linux, experimental)"
   homepage "https://github.com/fcireza/ceibo-shot"
-  url "https://github.com/fcireza/ceibo-shot/releases/download/v0.0.0/ceibo-shot-0.0.0-linux-x86_64.tar.gz"
-  sha256 "0000000000000000000000000000000000000000000000000000000000000000"
+  url "https://github.com/fcireza/ceibo-shot/releases/download/v0.1.0/ceibo-shot-0.1.0-linux-x86_64.tar.gz"
+  sha256 "c8691ce08b66bc883b60ed2d2b3c69643360f3f8b490ab1d6a70bfa055da6431"
   license "MIT"
 
   livecheck do

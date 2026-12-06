@@ -1,6 +1,6 @@
 pkgbase = ceibo-shot-bin
 	pkgdesc = One-shortcut screenshots: select, annotate, copy or save
-	pkgver = 0.0.0
+	pkgver = 0.1.0
 	pkgrel = 1
 	url = https://github.com/fcireza/ceibo-shot
 	arch = x86_64
@@ -13,7 +13,7 @@ pkgbase = ceibo-shot-bin
 	provides = ceibo-shot
 	conflicts = ceibo-shot
 	options = !strip
-	source = https://github.com/fcireza/ceibo-shot/releases/download/v0.0.0/ceibo-shot-0.0.0-linux-x86_64.tar.gz
-	sha256sums = 0000000000000000000000000000000000000000000000000000000000000000
+	source = https://github.com/fcireza/ceibo-shot/releases/download/v0.1.0/ceibo-shot-0.1.0-linux-x86_64.tar.gz
+	sha256sums = c8691ce08b66bc883b60ed2d2b3c69643360f3f8b490ab1d6a70bfa055da6431
 
 pkgname = ceibo-shot-bin
