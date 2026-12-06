@@ -52,3 +52,5 @@ En `settings.json`, dentro de la carpeta de configuración de la app:
 | Windows | `%APPDATA%\dev.fcireza.ceiboshot\settings.json` |
 
 Claves: `shortcut` (forma `Ctrl+Alt+S`), `save_folder` (`null` = la de por defecto), `format` (`png`/`jpg`), `appearance` (`system`/`light`/`dark`), `open_at_login`, `reveal_after_save`, `notify_saved`, `notify_copied` (booleanos). Un archivo de una versión anterior, sin las claves nuevas, carga con sus valores por defecto. Un archivo que no se puede leer (JSON roto, un valor inválido) se conserva al lado como `settings.json.bak`, cargan los valores por defecto y Ajustes te dice dónde quedó el anterior. Abrir al iniciar sesión también lo guarda el sistema (ver arriba).
+
+Ver también [Cómo funciona](how-it-works.md#dónde-se-guardan-los-datos) y [Solución de problemas](troubleshooting.md).
