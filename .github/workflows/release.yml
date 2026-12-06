@@ -81,8 +81,12 @@ jobs:
 
   build-linux:
     needs: prepare
-    # Older glibc baseline (22.04 = glibc 2.35) so the binary runs on current mainstream distros.
-    runs-on: ubuntu-22.04
+    # Debian 12 (glibc 2.36, PipeWire 0.3.65): libspa (xcap's PipeWire bindings) does not build
+    # against Ubuntu 22.04's PipeWire 0.3.48. The binary runs on Debian 12+, Ubuntu 24.04+,
+    # current Fedora and Arch.
+    runs-on: ubuntu-latest
+    container:
+      image: rust:1-bookworm
     timeout-minutes: 45
     permissions:
       contents: read
@@ -107,9 +111,10 @@ jobs:
             done
           }
           PKGS="libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libxdo-dev libssl-dev patchelf zip libglib2.0-bin libxcb1-dev libxrandr-dev libdbus-1-dev libpipewire-0.3-dev libwayland-dev libegl-dev libgbm-dev clang file"
-          retry timeout -k 10 300 sudo apt-get update
-          retry timeout -k 10 300 sudo apt-get install -y --no-install-recommends --download-only $PKGS
-          sudo apt-get install -y --no-install-recommends $PKGS
+          export DEBIAN_FRONTEND=noninteractive
+          retry timeout -k 10 300 apt-get update
+          retry timeout -k 10 300 apt-get install -y --no-install-recommends --download-only $PKGS
+          apt-get install -y --no-install-recommends $PKGS
       - name: Toolchain
         run: rustup toolchain install stable --profile minimal
       - name: Tauri CLI

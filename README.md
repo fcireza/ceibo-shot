@@ -48,6 +48,8 @@ O bajá `CeiboShot-<versión>-macos-universal.dmg` (universal: Apple Silicon e I
 - **AppImage:** `chmod +x ceibo-shot-<versión>-linux-x86_64.AppImage && ./ceibo-shot-<versión>-linux-x86_64.AppImage`
 - **tar.gz:** `ceibo-shot-<versión>-linux-x86_64.tar.gz` trae el binario, los íconos y el `.desktop`.
 
+Los paquetes de Linux son x86_64 y necesitan glibc 2.36 o más nuevo: Debian 12+, Ubuntu 24.04+, Fedora y Arch actuales (Ubuntu 22.04 no está soportado).
+
 X11 captura directo. **Wayland es experimental:** usa el portal xdg-desktop-portal Screenshot (necesita `xdg-desktop-portal` y el backend de tu escritorio, que puede pedir permiso una vez) y todavía no se probó en una máquina real. En Wayland:
 
 - la app no puede registrar un atajo global (Wayland no deja que las apps capturen teclas): en GNOME instalá la extensión de abajo; en otros escritorios usá **Capture area** en el menú de la bandeja o asigná `ceibo-shot --capture` a un atajo de tu escritorio;
