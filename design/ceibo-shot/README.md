@@ -4,11 +4,10 @@ The designs behind Ceibo Shot. They are mockups and demos, **not screenshots of 
 
 | File | What it is |
 | --- | --- |
-| `01-captura.html` | The capture overlay: frozen screen, selection with handles and size badge, annotation toolbar (pen, line, arrow, rectangle, text, marker, blur, colors, undo), Copy (primary) and Save. Drag on the screen to pick another area; Esc cancels. Captured content and sizes are simulated. |
+| `01-captura.html` | The capture overlay: frozen screen, selection with handles and size badge, annotation toolbar (drag handle to move it anywhere, pen, line, arrow, rectangle, text, marker, blur, current color, three most used colors and a custom picker, undo), Copy (primary) and Save. Drag on the screen to pick another area; Esc cancels. Captured content and sizes are simulated. |
 | `02-logo-y-paleta.html` | Logo on dark, light and gray, app icon, menu-bar icons, banner, palette with usage, type. |
-| `03-ajustes.html` | Settings v2 as shipped: collapsible cards (Atajo, Al capturar, Avisos, General), the "Faltan permisos" / "Faltan requisitos" block, Restablecer, Cambiar… and Predeterminada, Cancelar / Guardar. A demo toggle switches between missing permission (macOS), missing requirements (Linux Wayland), a distro without a known command, and all good. |
-| `04-menu-barra.html` | The tray menu exactly as `tray.rs` builds it on macOS, Windows/Linux X11 and Wayland (with the disabled "Atajo no disponible" line), plus the GNOME Shell extension panel menu. |
-| `06-ajustes-alternativa-barra-lateral.html` | The Settings alternative (sidebar) the user is iterating on after the v2 review; not implemented. General first (shortcut + open at login), Al capturar, Notificaciones (sound switch + system sound picker), Actualizaciones (badge, manual and at-startup check, states), Claro/Auto/Oscuro at the bottom, Permisos/Requisitos pinned on top when missing. The one-page alternative was removed (S12). |
+| `04-menu-barra.html` | The tray menu exactly as `tray.rs` builds it on macOS, Windows/Linux X11 and Wayland (with the disabled "Atajo no disponible" line), plus the GNOME Shell extension panel menu. Each figure states that a left click on the icon captures and a right click opens the menu. |
+| `06-ajustes-alternativa-barra-lateral.html` | The Settings design (sidebar); the shipped app still uses the card layout until it is implemented. General first (shortcut + open at login), Al capturar, Notificaciones (sound switch + system sound picker), Actualizaciones (badge, manual and at-startup check, states), Acerca de (version, repository, MIT license, developer, Ceibo Cap), Claro/Auto/Oscuro as icon buttons at the bottom, Permisos/Requisitos pinned on top when missing. |
 | `design.json` | The manifest the gentle-design canvas reads (open this folder as a design). |
 
 ## Regenerate the brand
@@ -17,7 +16,7 @@ The designs behind Ceibo Shot. They are mockups and demos, **not screenshots of 
 python3 brand/gen_assets.py     # SVG and PNG logo assets (needs Chrome for the PNGs)
 ```
 
-The artboards inline the SVGs from `brand/svg/`; after changing the mark, re-inline it in `02`, `03` and `04`.
+The artboards inline the SVGs from `brand/svg/`; after changing the mark, re-inline it in `02`, `04` and `06`.
 
 ## Differences from Ceibo Cap
 

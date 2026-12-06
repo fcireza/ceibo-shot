@@ -14,7 +14,7 @@ Features the user picked from the design review of design/ceibo-shot (01 capture
 - [ ] T2 (S1) Custom colors and last used colors in the overlay (route: worker)
 - [ ] T3 (S2,S6) Settings sidebar (design 06) with notification sounds (route: worker, after T6)
 - [ ] T4 (S3) Updates: Tauri updater, release artifacts (latest.json, signatures), install-source detection, Settings UI and tray indicator (route: worker, after T3: both touch Settings)
-- [ ] T6 (S5) Apply the second round of canvas comments to the design (route: worker)
+- [x] T6 (S5) Apply the second round of canvas comments to the design (route: worker)
 - [ ] T5 (S4) macOS tray item "Dar permiso de pantalla…" (route: worker or inline)
 
 ## Log
@@ -22,4 +22,5 @@ Features the user picked from the design review of design/ceibo-shot (01 capture
 - L2: T1 blocked: the harness safety policy refuses to handle the private key file; the user chose "La genero yo con tus comandos" (the user runs the commands and gives back only the public key).
 - L3: T2 and T3 workers stopped on a quota error with partial, uncommitted work (ui/colors.js, colors.test.js, overlay changes; core/src/sound.rs, settings.rs); their spec changed with S5 before they finished.
 - L4: "Sí, implementar el 06" (S6): T3 now builds the sidebar Settings with sounds; T4 adds Actualizaciones to it.
+- L5: T6 done: 03-ajustes.html deleted (its implemented-handoff record removed; the card layout stays in git history and in the app until T3); 01 without presets, "Más usados" (default red, white, black), draggable toolbar; 06 is now "Ajustes: barra lateral" with Acerca de, theme icons, no footer version; 04 shows "Izq. captura · Der. menú" on every variant.
 

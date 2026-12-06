@@ -140,9 +140,10 @@
       "excerpt": "Estado de la demo: Falta un permiso (macOS) Faltan requisitos (GNOME Wayland, Debian/Ubuntu) Faltan requisitos (Wayland, distro sin comando) Todo bien Ajustes Faltan permisos Grabación de pantalla Necesario para capturar. Se activa en Ajustes del Sistema → Privacidad y seguridad. Abrir Ajustes Se ac",
       "comment": "Borrala",
       "createdAt": "2026-12-06T18:17:52.307Z",
-      "status": "open",
+      "status": "resolved",
       "sentAt": "2026-12-06T18:37:39.252Z",
-      "resolvedAt": null
+      "resolvedAt": "2026-12-06T21:34:32.701Z",
+      "resolution": "Borré 03; ahora 06 (barra lateral) es el diseño de Ajustes."
     },
     {
       "id": "nwqvol15",
@@ -151,9 +152,10 @@
       "excerpt": "Colores predefinidos",
       "comment": "Borra esta seccion",
       "createdAt": "2026-12-06T18:18:50.860Z",
-      "status": "open",
+      "status": "resolved",
       "sentAt": "2026-12-06T18:37:39.252Z",
-      "resolvedAt": null
+      "resolvedAt": "2026-12-06T21:34:32.715Z",
+      "resolution": "Saqué los cinco colores predefinidos."
     },
     {
       "id": "srtctmk9",
@@ -162,9 +164,10 @@
       "excerpt": "Últimos colores usados",
       "comment": "Estos son los mas usados, pero por default: red, white, black",
       "createdAt": "2026-12-06T18:19:16.787Z",
-      "status": "open",
+      "status": "resolved",
       "sentAt": "2026-12-06T18:37:39.252Z",
-      "resolvedAt": null
+      "resolvedAt": "2026-12-06T21:34:32.760Z",
+      "resolution": "\"Más usados\": los tres colores con más usos; para un usuario nuevo, rojo, blanco y negro."
     },
     {
       "id": "ous16ceg",
@@ -173,9 +176,10 @@
       "excerpt": "Guardar Copiar",
       "comment": "Que me permita moverlo a donde yo quiera",
       "createdAt": "2026-12-06T18:20:21.875Z",
-      "status": "open",
+      "status": "resolved",
       "sentAt": "2026-12-06T18:37:39.252Z",
-      "resolvedAt": null
+      "resolvedAt": "2026-12-06T21:34:32.768Z",
+      "resolution": "La barra tiene una manija: se arrastra o se mueve con flechas, no sale de la pantalla y recuerda la posición."
     },
     {
       "id": "xflmz2ep",
@@ -184,9 +188,10 @@
       "excerpt": "Ceibo Shot General Al capturar Notificaciones Actualizaciones Nueva versión disponible Claro Auto Oscuro",
       "comment": "Agrega un about sobre el proyecto, repo, licencia, desarrollado por...,",
       "createdAt": "2026-12-06T18:24:17.309Z",
-      "status": "open",
+      "status": "resolved",
       "sentAt": "2026-12-06T18:37:39.252Z",
-      "resolvedAt": null
+      "resolvedAt": "2026-12-06T21:34:32.784Z",
+      "resolution": "Panel \"Acerca de\": versión, descripción, repo, licencia MIT, \"Desarrollado por Federico Cireza\" y Ceibo Cap."
     },
     {
       "id": "7f123bz1",
@@ -195,9 +200,10 @@
       "excerpt": "Claro Auto Oscuro",
       "comment": "Dejalos como iconos",
       "createdAt": "2026-12-06T18:24:29.675Z",
-      "status": "open",
+      "status": "resolved",
       "sentAt": "2026-12-06T18:37:39.252Z",
-      "resolvedAt": null
+      "resolvedAt": "2026-12-06T21:34:32.954Z",
+      "resolution": "Claro / Auto / Oscuro ahora son íconos (sol, medio círculo, luna) con nombre accesible y tooltip."
     },
     {
       "id": "yu9ur9bd",
@@ -206,9 +212,10 @@
       "excerpt": "Ceibo Shot 0.1.0",
       "comment": "quitalo",
       "createdAt": "2026-12-06T18:24:37.692Z",
-      "status": "open",
+      "status": "resolved",
       "sentAt": "2026-12-06T18:37:39.252Z",
-      "resolvedAt": null
+      "resolvedAt": "2026-12-06T21:34:32.963Z",
+      "resolution": "Saqué la versión del pie; queda en Acerca de y Actualizaciones."
     },
     {
       "id": "imeyfgx2",
@@ -217,9 +224,10 @@
       "excerpt": "",
       "comment": "Click Izq. captura. Click Der. menu",
       "createdAt": "2026-12-06T18:25:43.041Z",
-      "status": "open",
+      "status": "resolved",
       "sentAt": "2026-12-06T18:37:39.252Z",
-      "resolvedAt": null
+      "resolvedAt": "2026-12-06T21:34:32.969Z",
+      "resolution": "Cada variante indica junto al ícono y en el pie: clic izquierdo captura, clic derecho abre el menú."
     },
     {
       "id": "cow7i3tq",
@@ -228,9 +236,10 @@
       "excerpt": "",
       "comment": "Click Izq. captura. Click Der. menu",
       "createdAt": "2026-12-06T18:25:46.373Z",
-      "status": "open",
+      "status": "resolved",
       "sentAt": "2026-12-06T18:37:39.252Z",
-      "resolvedAt": null
+      "resolvedAt": "2026-12-06T21:34:32.969Z",
+      "resolution": "Cada variante indica junto al ícono y en el pie: clic izquierdo captura, clic derecho abre el menú."
     },
     {
       "id": "ktp8c62c",
@@ -239,9 +248,10 @@
       "excerpt": "",
       "comment": "Click Izq. captura. Click Der. menu",
       "createdAt": "2026-12-06T18:25:49.807Z",
-      "status": "open",
+      "status": "resolved",
       "sentAt": "2026-12-06T18:37:39.252Z",
-      "resolvedAt": null
+      "resolvedAt": "2026-12-06T21:34:32.969Z",
+      "resolution": "Cada variante indica junto al ícono y en el pie: clic izquierdo captura, clic derecho abre el menú."
     },
     {
       "id": "70vogequ",
@@ -250,9 +260,10 @@
       "excerpt": "",
       "comment": "Click Izq. captura. Click Der. menu",
       "createdAt": "2026-12-06T18:25:55.240Z",
-      "status": "open",
+      "status": "resolved",
       "sentAt": "2026-12-06T18:37:39.252Z",
-      "resolvedAt": null
+      "resolvedAt": "2026-12-06T21:34:32.969Z",
+      "resolution": "Cada variante indica junto al ícono y en el pie: clic izquierdo captura, clic derecho abre el menú."
     }
   ]
 }
