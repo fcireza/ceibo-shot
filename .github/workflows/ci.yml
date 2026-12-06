@@ -231,8 +231,11 @@ jobs:
           tap="$(brew --repository ceibo/local)"
           mkdir -p "$tap/Formula"
           cp Formula/ceibo-shot.rb "$tap/Formula/"
-          # Homebrew 7 refuses to load formulae from an untrusted tap (audit, install, test).
-          brew trust ceibo/local
+          # Homebrew 7 refuses to load formulae from an untrusted tap (audit, install, test);
+          # older Homebrew has no `trust` command and loads any tap.
+          if brew commands --quiet | grep -qx trust; then
+            brew trust ceibo/local
+          fi
       - name: brew style
         run: brew style ceibo/local/ceibo-shot
       - name: brew audit
