@@ -1,0 +1,128 @@
+{
+  "version": 1,
+  "comments": [
+    {
+      "id": "cldnkouw",
+      "file": "04-menu-barra.html",
+      "selector": "body > figure:nth-of-type(4)",
+      "excerpt": "GNOME Shell · extensión «Ceibo Shot» Actividades vie 15:32 Capturar área Ajustes del atajo… El panel de GNOME tiene su propio ícono: clic principal captura; otro botón abre este menú. Ajustes del atajo… abre las preferencias de la extensión (la fila «Atajo»). Es lo que da a Wayland su atajo global.",
+      "comment": "Usemos nuestro icono",
+      "createdAt": "2026-12-06T17:59:31.810Z",
+      "status": "open",
+      "sentAt": "2026-12-06T18:07:43.219Z",
+      "resolvedAt": null
+    },
+    {
+      "id": "plpggfng",
+      "file": "01-captura.html",
+      "selector": "#palette",
+      "excerpt": "Color",
+      "comment": "Mue gustaria el cuadro RGB para yo poder elegir los colores, ademas de los ultimo tres usados y el actaul",
+      "createdAt": "2026-12-06T18:01:56.476Z",
+      "status": "open",
+      "sentAt": "2026-12-06T18:07:43.219Z",
+      "resolvedAt": null
+    },
+    {
+      "id": "vvt2rpdy",
+      "file": "01-captura.html",
+      "selector": "#tb > button:nth-of-type(7)",
+      "excerpt": "Pixelar",
+      "comment": "Que es esto?",
+      "createdAt": "2026-12-06T18:02:03.790Z",
+      "status": "open",
+      "sentAt": "2026-12-06T18:07:43.219Z",
+      "resolvedAt": null
+    },
+    {
+      "id": "0ppuhmym",
+      "file": "05-ajustes-alternativa-una-pagina.html",
+      "selector": "body > div",
+      "excerpt": "Estado de la demo: Falta un permiso (macOS) Faltan requisitos (Linux Wayland) Todo bien Ajustes Ajustes Ceibo Shot 0.1.0 ATAJO Capturar un área Atajo global. Nunca ⌘⇧4: lo usa macOS. Predeterminado: ⌥⌘S ⌥⌘P Cambiar… Restablecer AL CAPTURAR Guardar en Si la carpeta no está disponible se usa la de por",
+      "comment": "Borralo",
+      "createdAt": "2026-12-06T18:02:40.674Z",
+      "status": "resolved",
+      "sentAt": "2026-12-06T18:07:43.219Z",
+      "resolvedAt": "2026-12-06T18:13:27.262Z",
+      "resolution": "Borré el artboard 05 y lo saqué del manifiesto, la disposición y el README."
+    },
+    {
+      "id": "mvmjs2zm",
+      "file": "06-ajustes-alternativa-barra-lateral.html",
+      "selector": "#p-need > div",
+      "excerpt": "Faltan permisos Grabación de pantalla Necesario para capturar. Se activa en Ajustes del Sistema → Privacidad y seguridad. Abrir Ajustes Se actualiza al abrir esta ventana y al volver a ella.",
+      "comment": "Si falta un permiso no se ve esa seccion",
+      "createdAt": "2026-12-06T18:03:31.490Z",
+      "status": "resolved",
+      "sentAt": "2026-12-06T18:07:43.219Z",
+      "resolvedAt": "2026-12-06T18:13:27.257Z",
+      "resolution": "Si falta algo, Permisos/Requisitos aparece arriba con su contador y queda seleccionado; solo se oculta en \"Todo bien\"."
+    },
+    {
+      "id": "1hlz5nst",
+      "file": "06-ajustes-alternativa-barra-lateral.html",
+      "selector": "body > div > main",
+      "excerpt": "Ajustes Ceibo Shot Permisos 1 permiso falta Atajo Al capturar Avisos General Faltan permisos Grabación de pantalla Necesario para capturar. Se activa en Ajustes del Sistema → Privacidad y seguridad. Abrir Ajustes Se actualiza al abrir esta ventana y al volver a ella. Ceibo Shot 0.1.0 Sin cambios Can",
+      "comment": "Me falta el icono de fondo, centrado",
+      "createdAt": "2026-12-06T18:03:56.375Z",
+      "status": "open",
+      "sentAt": "2026-12-06T18:07:43.219Z",
+      "resolvedAt": null
+    },
+    {
+      "id": "6ga9wykx",
+      "file": "06-ajustes-alternativa-barra-lateral.html",
+      "selector": "body > div > main > div:nth-of-type(2) > nav",
+      "excerpt": "Ceibo Shot Permisos 1 permiso falta Atajo Al capturar Avisos General",
+      "comment": "Abajo al medio pondria los modos: claro, auto, oscuro",
+      "createdAt": "2026-12-06T18:04:14.574Z",
+      "status": "open",
+      "sentAt": "2026-12-06T18:07:43.219Z",
+      "resolvedAt": null
+    },
+    {
+      "id": "irgjjoct",
+      "file": "06-ajustes-alternativa-barra-lateral.html",
+      "selector": "body > div > main > div:nth-of-type(2) > div > div:nth-of-type(1)",
+      "excerpt": "Avisos Captura guardada Avisa con el nombre del archivo. Un clic lo muestra. Captura copiada Avisa cuando la imagen queda en el portapapeles. Fallos Siempre se avisan: no se pueden apagar. Siempre",
+      "comment": "Seria Notificaciones, y colocaria si hacer sonido o no, en caso de que si seleccionar un sonido del sistema (elegible)",
+      "createdAt": "2026-12-06T18:04:53.289Z",
+      "status": "open",
+      "sentAt": "2026-12-06T18:07:43.219Z",
+      "resolvedAt": null
+    },
+    {
+      "id": "m60bvkyf",
+      "file": "06-ajustes-alternativa-barra-lateral.html",
+      "selector": "body > div > main > div:nth-of-type(2) > div > div:nth-of-type(1)",
+      "excerpt": "General Apariencia Claro Auto Oscuro Abrir al iniciar sesión",
+      "comment": "Lo unificaria con Atajos, teniendo Atajo aca",
+      "createdAt": "2026-12-06T18:05:25.941Z",
+      "status": "open",
+      "sentAt": "2026-12-06T18:07:43.219Z",
+      "resolvedAt": null
+    },
+    {
+      "id": "3jqp7yd7",
+      "file": "06-ajustes-alternativa-barra-lateral.html",
+      "selector": "body > div > main > div:nth-of-type(2) > nav > button:nth-of-type(5)",
+      "excerpt": "General",
+      "comment": "Primero de la lista",
+      "createdAt": "2026-12-06T18:05:47.424Z",
+      "status": "open",
+      "sentAt": "2026-12-06T18:07:43.219Z",
+      "resolvedAt": null
+    },
+    {
+      "id": "ljr0iz0s",
+      "file": "06-ajustes-alternativa-barra-lateral.html",
+      "selector": "body > div > main > div:nth-of-type(2) > nav",
+      "excerpt": "Ceibo Shot Permisos 1 permiso falta Atajo Al capturar Avisos General",
+      "comment": "Agrega una opcion de Actualizar, si hay disponible indica eso. Puede ser manual, o que corra cada ves que se inicie la app",
+      "createdAt": "2026-12-06T18:07:13.125Z",
+      "status": "open",
+      "sentAt": "2026-12-06T18:07:43.219Z",
+      "resolvedAt": null
+    }
+  ]
+}

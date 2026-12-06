@@ -22,7 +22,7 @@ Ceibo Shot v0.1.0 is released. This feature brings over the Ceibo Cap practices 
 - [x] T3 (S7) Docs and READMEs in the Ceibo Cap format (route: two workers, es and en, after a first worker stopped on a quota error; commits: ce1ed4b, 79f3915)
 - [x] T4 (S8) Parity rule for fixes in AGENTS.md and CLAUDE.md (route: inline; commit: e404450)
 - [x] T6 (S11) Align the designs with the implemented app (route: worker; commit: d9753fa)
-- [ ] T7 (S12) Apply the canvas comments to the design (route: worker); implementing the new features they imply is a separate decision
+- [x] T7 (S12) Apply the canvas comments to the design (route: worker; implementing the new features they imply is a separate decision)
 
 ## Log
 - L1: "compara con ceibo-cap. puntos de mejora en worflows, panel de ajustes". The parent compared both repos (an explorer could not read ../ceibo-cap: harness path policy) and recommended items.
@@ -37,3 +37,4 @@ Ceibo Shot v0.1.0 is released. This feature brings over the Ceibo Cap practices 
 - L10: Review answers: "Primero comento en el canvas" (merge after the canvas comments are applied); "Sí, agregar ítem \"Dar permiso de pantalla…\"" (a macOS tray item while Screen Recording is missing; code + design in a later PR; Linux and Windows have no such permission, so not applicable there); "Solo tokens de Ceibo Shot" (GNOME panel variant: --ink bar and the dark --card value #1c1e27 for the menu).
 - L11: "Unificamelos en un design solo": design/ajustes-v2 merged into design/ceibo-shot. 03-ajustes.html is now the shipped Settings with its demo states (the former ajustes-v2/02, chosen and implemented; its handoff record moved to design/ceibo-shot/handoffs.json); the former ajustes-v2/01 and 03 are 05 and 06 (alternatives not implemented); design.json, layout.json, README and docs/{es,en}/development.md updated; design/ajustes-v2 removed.
 - L12: 11 canvas comments received (S12, T7).
+- L13: T7 done: 04 GNOME panel uses the extension icon; 01 color group with current, last three and a custom HSV/hex picker, Pixelar labelled "Pixelar: tapá datos sensibles" with a pixel icon; 05 deleted; 06 (the direction being iterated): permissions pane shown and selected when something is missing, centered watermark, Claro/Auto/Oscuro at the sidebar bottom, Notificaciones with sound and a selectable system sound, General first with the shortcut and open at login, Actualizaciones (manual check, check on launch, available/up to date/checking/error states).
