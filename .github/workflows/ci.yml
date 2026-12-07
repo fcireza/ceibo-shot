@@ -292,6 +292,7 @@ jobs:
           set -euo pipefail
           for f in scripts/release/*.sh gnome-extension/pack.sh; do bash -n "$f"; done
           ./scripts/release/test-should-rerun-failed.sh
+          ./scripts/release/test-deb-drop-depends.sh
           ./scripts/release/update-brew.sh self-test
 
   secrets-scan:
