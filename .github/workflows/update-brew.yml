@@ -1,6 +1,8 @@
 name: Update brew
 
-# After every successful Release run, points Casks/ceibo-shot.rb (macOS), Formula/ceibo-shot.rb (Linux) and
+# After every successful Release run (a push to main that merged the release PR, a pushed tag, or a manual dry
+# run; a Release run on a push that is not a release also ends green and is a no-op here, because the latest
+# published release is already in the files), points Casks/ceibo-shot.rb (macOS), Formula/ceibo-shot.rb (Linux) and
 # packaging/aur/PKGBUILD + .SRCINFO (Arch, published to the AUR by hand) at
 # the newest stable release by opening a pull request (main is protected: it cannot be pushed to directly).
 # It can also be run by hand. Needs "Allow GitHub Actions to create and approve pull requests" in

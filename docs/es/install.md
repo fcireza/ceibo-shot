@@ -2,7 +2,7 @@
 
 Las versiones están en [GitHub Releases](https://github.com/fcireza/ceibo-shot/releases/latest); también se puede compilar desde el código. Para publicar una versión, ver [Lanzar una versión](../RELEASING.md).
 
-Cada release trae `SHA256SUMS` (las sumas de todos los archivos) y un `.sha256` por archivo. En los ejemplos, cambiá `<versión>` por la que bajes.
+Cada release trae `SHA256SUMS` (las sumas de todos los archivos). En los ejemplos, cambiá `<versión>` por la que bajes.
 
 **Verificar una descarga.** Bajá `SHA256SUMS` a la misma carpeta y:
 
@@ -12,7 +12,7 @@ shasum -a 256 -c --ignore-missing SHA256SUMS      # macOS (en Linux también sha
 
 ```powershell
 # Windows: compará con la línea del archivo en SHA256SUMS
-Get-FileHash .\CeiboShot-<versión>-windows-x64.msi -Algorithm SHA256
+Get-FileHash .\ceibo-shot-<versión>-windows-x86_64-setup.exe -Algorithm SHA256
 ```
 
 ## macOS
@@ -31,7 +31,9 @@ Instala la última versión publicada. La app va firmada ad hoc y sin notarizar,
 
 ### Con el `.dmg`
 
-Bajá `CeiboShot-<versión>-macos-universal.dmg` de Releases, abrilo y arrastrá **Ceibo Shot** a Aplicaciones.
+Bajá `ceibo-shot-<versión>-macos-universal.dmg` de Releases, abrilo y arrastrá **Ceibo Shot** a Aplicaciones.
+
+Como alternativa, `ceibo-shot-<versión>-macos-universal.zip` trae la misma app: descomprimila y movela a Aplicaciones (conserva la firma ad hoc; vale lo de abajo sobre la primera vez).
 
 ### La primera vez que abrís la app desde el `.dmg`
 
@@ -53,9 +55,8 @@ Requisitos: x86_64 con glibc 2.36 o más nuevo (Debian 12+, Ubuntu 24.04+, Fedor
 
 | Formato | Cómo |
 | --- | --- |
-| `.deb` (Debian, Ubuntu) | `sudo apt install ./ceibo-shot-<versión>-linux-amd64.deb` |
+| `.deb` (Debian, Ubuntu) | `sudo apt install ./ceibo-shot-<versión>-linux-x86_64.deb` |
 | `.rpm` (Fedora) | `sudo dnf install ./ceibo-shot-<versión>-linux-x86_64.rpm` |
-| `.AppImage` | `chmod +x ceibo-shot-<versión>-linux-x86_64.AppImage && ./ceibo-shot-<versión>-linux-x86_64.AppImage` |
 | `.tar.gz` | `ceibo-shot-<versión>-linux-x86_64.tar.gz` trae el binario, los íconos y el `.desktop` |
 | AUR (Arch) | desde un clon del repo, `cd packaging/aur && makepkg -si` (paquete `ceibo-shot-bin`, armado desde el `tar.gz` del release); cuando esté publicado en el AUR, `yay -S ceibo-shot-bin` |
 | Homebrew | ver abajo |
@@ -81,12 +82,12 @@ X11 captura directo. **Wayland es experimental:** usa el portal `xdg-desktop-por
 
 ## Windows (experimental)
 
-Bajá uno de los dos instaladores de Releases y ejecutalo:
+Bajá de Releases una de estas dos opciones:
 
-- `CeiboShot-<versión>-windows-x64.msi` (instalador MSI), o
-- `CeiboShot-<versión>-windows-x64-setup.exe` (instalador NSIS, por usuario, sin permisos de administrador).
+- `ceibo-shot-<versión>-windows-x86_64-setup.exe` (instalador NSIS, por usuario, sin permisos de administrador), o
+- `ceibo-shot-<versión>-windows-x86_64.zip` (portable: descomprimilo y ejecutá `ceibo-shot.exe`, sin instalar).
 
-Los instaladores no están firmados, así que SmartScreen puede avisar: **Más información** y **Ejecutar de todas formas**. Necesita WebView2 (si falta, el instalador lo descarga). El atajo es Ctrl+Alt+S y el ícono queda en la bandeja (si no lo ves, está en el menú de íconos ocultos). Windows es experimental: compila y pasa los tests en CI, pero no se probó en una PC real.
+El instalador y el `.exe` portable no están firmados, así que SmartScreen puede avisar: **Más información** y **Ejecutar de todas formas**. Necesita WebView2 (si falta, el instalador lo descarga). El atajo es Ctrl+Alt+S y el ícono queda en la bandeja (si no lo ves, está en el menú de íconos ocultos). Windows es experimental: compila y pasa los tests en CI, pero no se probó en una PC real.
 
 ## Extensión de GNOME
 

@@ -1,5 +1,5 @@
 #!/bin/bash
-# macOS: builds the universal app with the Tauri CLI, then adds Info.plist keys, signs it ad hoc and packs the dmg
+# macOS: builds the universal app with the Tauri CLI, then adds Info.plist keys, signs it ad hoc and packs the dmg and the zip
 # (macos-dmg.sh). Needs both Rust macOS targets and the Tauri CLI. Run from the repository root.
 # Usage: build-macos.sh <version> <out-dir>
 set -euo pipefail

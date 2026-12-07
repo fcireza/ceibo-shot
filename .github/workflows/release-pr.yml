@@ -1,0 +1,89 @@
+name: Release PR
+
+# On every push to main, works out the next version from the Conventional Commits since the latest vX.Y.Z
+# tag (scripts/release/next-version.sh) and opens or updates ONE pull request, branch release/next, titled
+# "chore(release): vX.Y.Z": it bumps the version (scripts/release/bump-version.sh) and its body is the
+# release note (scripts/release/release-notes.sh). Merging it makes Release (release.yml) publish vX.Y.Z.
+# Nothing happens when no commit is releasable (docs/ci/chore/test/style/refactor/build only) or when the
+# manifests are already newer than the latest tag (the release PR was merged, the release is on its way).
+# main is protected: this workflow never pushes to it. PRs opened with GITHUB_TOKEN do not trigger
+# pull_request workflows, so CI is started with workflow_dispatch on the branch, like update-brew.yml
+# (the maintainer still approves the PR and the pull_request CI run; see docs/RELEASING.md).
+# Needs "Allow GitHub Actions to create and approve pull requests" in Settings -> Actions -> General.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions: {}
+
+# A newer push waits for the running one and recomputes the PR from the newest main.
+concurrency:
+  group: release-pr
+  cancel-in-progress: false
+
+jobs:
+  release-pr:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      actions: write # start CI on release/next (bot PRs do not trigger it)
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          fetch-depth: 0
+          persist-credentials: true
+      - name: Open or update the release PR
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          branch=release/next
+          latest="$(git tag --merged HEAD --list 'v*' | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -n 1 || true)"
+          current="$(sed -n -E 's/^version = "([^"]+)"$/\1/p' Cargo.toml | head -n 1)"
+          if [ -n "$latest" ] && [ "$current" != "${latest#v}" ] \
+            && [ "$(printf '%s\n%s\n' "${latest#v}" "$current" | sort -V | tail -n 1)" = "$current" ]; then
+            echo "Manifests are at $current, newer than $latest: the release PR was merged and the release is pending. Nothing to do."
+            exit 0
+          fi
+          next="$(./scripts/release/next-version.sh)"
+          if [ -z "$next" ]; then
+            echo "No releasable commit since ${latest:-the start}: no release PR."
+            exit 0
+          fi
+          title="chore(release): v$next"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          main_sha="$(git rev-parse HEAD)"
+          git switch -C "$branch"
+          ./scripts/release/bump-version.sh "$next"
+          ./scripts/release/check-version.sh "$next"
+          ./scripts/release/release-notes.sh "$next" > "$RUNNER_TEMP/notes.md"
+          git add Cargo.toml Cargo.lock crates/ceibo-shot-app/tauri.conf.json
+          git commit -m "$title"
+          # Push only when the remote branch is not already this exact commit content on this main.
+          pushed=0
+          git fetch origin "$branch" 2>/dev/null || true
+          if git rev-parse --verify -q "origin/$branch" >/dev/null \
+            && [ "$(git rev-parse "origin/$branch^{tree}")" = "$(git rev-parse 'HEAD^{tree}')" ] \
+            && [ "$(git rev-parse "origin/$branch^")" = "$main_sha" ]; then
+            echo "$branch is already up to date."
+          else
+            git push --force-with-lease origin "$branch"
+            pushed=1
+          fi
+          number="$(gh pr list --head "$branch" --base main --state open --json number --jq '.[0].number // empty')"
+          if [ -n "$number" ]; then
+            gh pr edit "$number" --title "$title" --body-file "$RUNNER_TEMP/notes.md"
+          else
+            gh pr create --base main --head "$branch" --title "$title" --body-file "$RUNNER_TEMP/notes.md"
+          fi
+          if [ "$pushed" = 1 ]; then
+            # A push made with GITHUB_TOKEN triggers nothing: start CI on the new commit by hand.
+            gh workflow run ci.yml --ref "$branch"
+          fi

@@ -1,6 +1,6 @@
 #!/bin/bash
 # Points the Homebrew and AUR files of this tap at the newest stable release (see update-brew.yml):
-#   Casks/ceibo-shot.rb    (macOS): version + sha256 of CeiboShot-<v>-macos-universal.dmg
+#   Casks/ceibo-shot.rb    (macOS): version + sha256 of ceibo-shot-<v>-macos-universal.dmg
 #   Formula/ceibo-shot.rb  (Linux): url + sha256 of ceibo-shot-<v>-linux-x86_64.tar.gz (no version line:
 #                          the version is read from the url)
 #   packaging/aur/PKGBUILD + .SRCINFO (Arch, ceibo-shot-bin): pkgver (pkgrel stays 1) + sha256 of the same
@@ -103,11 +103,15 @@ replace_in() {
   awk "$@" "$prog" "$file" > "$file.tmp" && mv "$file.tmp" "$file"
 }
 
+# The url line keeps the "#{version}" placeholder and is rewritten to the current asset name, so a cask
+# that still points at a name an older release used (CeiboShot-<v>-...) moves to ceibo-shot-<v>-... exactly
+# when a release that has the new name is the one it is bumped to.
 edit_cask() { # <file> <version> <sha>
   replace_in "$1" '
     /^  version ".*"$/ { print "  version \"" v "\""; next }
     /^  sha256 ".*"$/  { print "  sha256 \"" s "\""; next }
-    { print }' -v v="$2" -v s="$3"
+    /^  url "/         { print "  url \"" b "/v#{version}/ceibo-shot-#{version}-macos-universal.dmg\""; next }
+    { print }' -v v="$2" -v s="$3" -v b="$rel_base"
 }
 
 edit_formula() { # <file> <version> <sha>
@@ -125,10 +129,10 @@ apply() {
     cur="$(cask_version "$root/$cask_file")" || exit 1
     if ! is_newer "$cur" "$version"; then
       echo "Cask at $cur: not behind $version." >&2
-    elif cask_sha="$(sha_of "$sums" "CeiboShot-$version-macos-universal.dmg")"; then
+    elif cask_sha="$(sha_of "$sums" "ceibo-shot-$version-macos-universal.dmg")"; then
       do_cask=1
     else
-      skipped="$cask_file (CeiboShot-$version-macos-universal.dmg missing from SHA256SUMS)"
+      skipped="$cask_file (ceibo-shot-$version-macos-universal.dmg missing from SHA256SUMS)"
     fi
   fi
   if [ -f "$root/$formula_file" ]; then
@@ -180,7 +184,7 @@ self_test() {
   local a b
   a="$(printf 'a%.0s' $(seq 1 64))"
   b="$(printf 'b%.0s' $(seq 1 64))"
-  printf '%s  CeiboShot-9.8.7-macos-universal.dmg\n%s  ceibo-shot-9.8.7-linux-x86_64.tar.gz\n' "$a" "$b" > "$tmp/SHA256SUMS"
+  printf '%s  ceibo-shot-9.8.7-macos-universal.dmg\n%s  ceibo-shot-9.8.7-linux-x86_64.tar.gz\n' "$a" "$b" > "$tmp/SHA256SUMS"
   local sums_other="$tmp/SUMS_OTHER"
   check() { # <description> <condition exit status>
     if [ "$2" = 0 ]; then echo "ok   - $1"; else echo "FAIL - $1" >&2; fail=1; fi
@@ -191,6 +195,7 @@ self_test() {
   ! is_newer 0.2.0 0.1.9; check "is-newer rejects older" $?
   out="$(apply 9.8.7 "$tmp/SHA256SUMS" "$tmp")"
   [ "$out" = "updated: $cask_file $formula_file $pkgbuild_file $srcinfo_file" ]; check "apply updates cask, formula and AUR files ($out)" $?
+  grep -q "^  url \"$rel_base/v#{version}/ceibo-shot-#{version}-macos-universal.dmg\"$" "$tmp/$cask_file"; check "cask url uses the new asset name once a release brings it" $?
   grep -q "^pkgver=9.8.7$" "$tmp/$pkgbuild_file"; check "PKGBUILD pkgver" $?
   grep -q "^sha256sums=('$b')$" "$tmp/$pkgbuild_file"; check "PKGBUILD sha256sums" $?
   grep -q "^	pkgver = 9.8.7$" "$tmp/$srcinfo_file"; check ".SRCINFO pkgver" $?
@@ -207,7 +212,7 @@ self_test() {
   out="$(apply 9.8.6 "$tmp/SHA256SUMS" "$tmp" 2>/dev/null)"
   [ "$out" = "nothing to do" ]; check "never moves backwards" $?
   # A PKGBUILD ahead of the release is left alone; one missing from SHA256SUMS is skipped.
-  printf '%s  CeiboShot-9.9.0-macos-universal.dmg\n' "$a" > "$sums_other"
+  printf '%s  ceibo-shot-9.9.0-macos-universal.dmg\n' "$a" > "$sums_other"
   out="$(apply 9.9.0 "$sums_other" "$tmp" 2>/dev/null)"
   printf '%s' "$out" | grep -q "^skipped: .*$pkgbuild_file"; check "AUR files skipped when the tarball is missing from SHA256SUMS" $?
   grep -q "^pkgver=9.8.7$" "$tmp/$pkgbuild_file"; check "PKGBUILD untouched when skipped" $?

@@ -23,7 +23,7 @@ brew trust fcireza/ceibo-shot     # Homebrew 7+
 brew install --cask ceibo-shot
 ```
 
-On Linux Homebrew installs a formula instead (`brew install ceibo-shot`); for the `.deb`, `.rpm`, AppImage, Arch, Windows and the GNOME extension see [Install](#install); details in [Installation](docs/en/install.md). If you download the macOS `.dmg` instead of using Homebrew, the first time you have to allow the app in System Settings > Privacy & Security > **Open Anyway** (explained in [Installation](docs/en/install.md#the-first-time-you-open-the-app-from-the-dmg)).
+On Linux Homebrew installs a formula instead (`brew install ceibo-shot`); for the `.deb`, `.rpm`, Arch, Windows and the GNOME extension see [Install](#install); details in [Installation](docs/en/install.md). If you download the macOS `.dmg` instead of using Homebrew, the first time you have to allow the app in System Settings > Privacy & Security > **Open Anyway** (explained in [Installation](docs/en/install.md#the-first-time-you-open-the-app-from-the-dmg)).
 
 ## Documentation
 
@@ -91,13 +91,13 @@ Wayland and Windows work from the code and from CI, but nobody has tried them on
 
 ## Install
 
-Files are on [Releases](https://github.com/fcireza/ceibo-shot/releases/latest); every release ships `SHA256SUMS` and one `.sha256` per file.
+Files are on [Releases](https://github.com/fcireza/ceibo-shot/releases/latest); every release ships `SHA256SUMS`.
 
 | System | Homebrew | Download from Releases | From source |
 | --- | --- | --- | --- |
-| **macOS** | Yes (`brew install --cask ceibo-shot`) | `CeiboShot-<version>-macos-universal.dmg` | `cargo tauri build` |
-| **Linux x86_64** | Yes (`brew install ceibo-shot`) | `.deb`, `.rpm`, `.AppImage`, `.tar.gz`; AUR `ceibo-shot-bin` | `cargo tauri build` |
-| **Windows x64** | No | `CeiboShot-<version>-windows-x64.msi` or `-setup.exe` | `cargo tauri build` |
+| **macOS** | Yes (`brew install --cask ceibo-shot`) | `ceibo-shot-<version>-macos-universal.dmg` or `.zip` | `cargo tauri build` |
+| **Linux x86_64** | Yes (`brew install ceibo-shot`) | `.deb`, `.rpm`, `.tar.gz`; AUR `ceibo-shot-bin` | `cargo tauri build` |
+| **Windows x64** | No | `ceibo-shot-<version>-windows-x86_64-setup.exe` (installer) or `ceibo-shot-<version>-windows-x86_64.zip` (portable) | `cargo tauri build` |
 | **GNOME extension** | No | `ceibo-shot-gnome-extension-<version>.zip` | `gnome-extension/pack.sh` |
 
 ### macOS
@@ -108,15 +108,14 @@ brew trust fcireza/ceibo-shot   # Homebrew 7+ asks you to trust third-party taps
 brew install --cask ceibo-shot
 ```
 
-Or download `CeiboShot-<version>-macos-universal.dmg` and drag the app to Applications. The app is ad-hoc signed, not notarized: the first time, open it from System Settings > Privacy & Security > **Open Anyway**. Then turn on **Screen Recording** for Ceibo Shot (System Settings > Privacy & Security > Screen Recording) and reopen it; because the app is ad-hoc signed, macOS may ask again after each update ([Troubleshooting](docs/en/troubleshooting.md#macos)).
+Or download `ceibo-shot-<version>-macos-universal.dmg` and drag the app to Applications (`ceibo-shot-<version>-macos-universal.zip` holds the same app if you prefer a zip: unzip it and move `Ceibo Shot.app` to Applications). The app is ad-hoc signed, not notarized: the first time, open it from System Settings > Privacy & Security > **Open Anyway**. Then turn on **Screen Recording** for Ceibo Shot (System Settings > Privacy & Security > Screen Recording) and reopen it; because the app is ad-hoc signed, macOS may ask again after each update ([Troubleshooting](docs/en/troubleshooting.md#macos)).
 
 ### Linux
 
 - **Homebrew (x86_64):** `brew tap fcireza/ceibo-shot https://github.com/fcireza/ceibo-shot`, `brew trust fcireza/ceibo-shot`, then `brew install ceibo-shot`. It needs the system `webkit2gtk-4.1`, `gtk3` and `libpipewire`. The tray is our own StatusNotifierItem: on GNOME you need the extension below.
-- **Debian/Ubuntu:** `sudo apt install ./ceibo-shot-<version>-linux-amd64.deb`
+- **Debian/Ubuntu:** `sudo apt install ./ceibo-shot-<version>-linux-x86_64.deb`
 - **Fedora:** `sudo dnf install ./ceibo-shot-<version>-linux-x86_64.rpm`
 - **Arch Linux:** from a clone of this repository, `cd packaging/aur && makepkg -si` (package `ceibo-shot-bin`, built from the release `tar.gz`); once published on the AUR, `yay -S ceibo-shot-bin`.
-- **AppImage:** `chmod +x ceibo-shot-<version>-linux-x86_64.AppImage && ./ceibo-shot-<version>-linux-x86_64.AppImage`
 - **tar.gz:** `ceibo-shot-<version>-linux-x86_64.tar.gz` holds the binary, the icons and the `.desktop` file.
 
 On Wayland, screen capture needs `xdg-desktop-portal` and your desktop's backend; Settings shows a **Faltan requisitos** row when it is missing.
@@ -135,12 +134,12 @@ Change the shortcut in the extension's preferences. On X11 (GNOME 49 or older) t
 
 ### Windows
 
-Download one of the two installers from [Releases](https://github.com/fcireza/ceibo-shot/releases/latest) and run it:
+Download one of these from [Releases](https://github.com/fcireza/ceibo-shot/releases/latest) and run it:
 
-- `CeiboShot-<version>-windows-x64.msi` (MSI installer), or
-- `CeiboShot-<version>-windows-x64-setup.exe` (NSIS installer, per user, no administrator rights).
+- `ceibo-shot-<version>-windows-x86_64-setup.exe` (NSIS installer, per user, no administrator rights), or
+- `ceibo-shot-<version>-windows-x86_64.zip` (portable: unzip it and run `ceibo-shot.exe`, no install).
 
-Verify the file against `SHA256SUMS` (`Get-FileHash <file>` in PowerShell). The installers are not signed, so SmartScreen may warn: "More info", then "Run anyway". It needs WebView2 (part of Windows 10/11; the installer downloads it if missing). The icon lives in the tray (if you cannot see it, look in the hidden-icons menu).
+Verify the file against `SHA256SUMS` (`Get-FileHash <file>` in PowerShell). The installer and the portable `.exe` are not signed, so SmartScreen may warn: "More info", then "Run anyway". It needs WebView2 (part of Windows 10/11; the installer downloads it if missing). The icon lives in the tray (if you cannot see it, look in the hidden-icons menu).
 
 ## License
 

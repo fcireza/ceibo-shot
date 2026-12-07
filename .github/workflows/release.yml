@@ -1,21 +1,31 @@
 name: Release
 
-# Two ways to run it:
-#   1. Push an annotated tag vX.Y.Z (the tag commit must be on main and X.Y.Z must match the Cargo and
-#      tauri.conf.json versions): builds every platform and PUBLISHES the GitHub Release with SHA256SUMS.
-#   2. Run it manually (Actions -> Release -> Run workflow): a DRY RUN. It builds and checks everything and
+# Three ways to run it:
+#   1. Merge the release PR (chore(release): vX.Y.Z, opened by release-pr.yml): the push to main changes the
+#      Cargo version to one newer than the latest vX.Y.Z tag, so this builds every platform, creates the tag
+#      vX.Y.Z at the pushed commit and PUBLISHES the GitHub Release (notes since the previous tag + assets).
+#      Any other push to main skips everything (the run ends green without building).
+#   2. Push an annotated tag vX.Y.Z by hand (the tag commit must be on main and X.Y.Z must match the Cargo and
+#      tauri.conf.json versions): same build, publishes with the notes since the previous tag.
+#   3. Run it manually (Actions -> Release -> Run workflow): a DRY RUN. It builds and checks everything and
 #      keeps the files as workflow artifacts; it creates no tag and no release.
-# Windows ships an .msi and an NSIS installer; it is experimental (the capture is not tried on a real machine yet).
+# Assets: ceibo-shot-<v>-linux-x86_64.{tar.gz,deb,rpm}, ceibo-shot-<v>-macos-universal.{zip,dmg},
+# ceibo-shot-<v>-windows-x86_64.zip, ceibo-shot-<v>-windows-x86_64-setup.exe, ceibo-shot-gnome-extension-<v>.zip
+# and SHA256SUMS. Windows is experimental (the capture is not tried on a real machine yet).
 
 on:
   push:
+    branches: [main]
     tags: ["v[0-9]+.[0-9]+.[0-9]+"]
   workflow_dispatch:
 
 permissions: {}
 
+# One group per commit: a queue keeps only the newest pending run, which would drop the run of a release
+# commit when another push to main follows it. Runs of different commits are independent (only the one
+# that bumps the version builds).
 concurrency:
-  group: release-${{ github.workflow }}
+  group: release-${{ github.sha }}
   cancel-in-progress: false
 
 jobs:
@@ -25,6 +35,8 @@ jobs:
     permissions:
       contents: read
     outputs:
+      release: ${{ steps.v.outputs.release }}
+      publish: ${{ steps.v.outputs.publish }}
       tag: ${{ steps.v.outputs.tag }}
       version: ${{ steps.v.outputs.version }}
     steps:
@@ -33,25 +45,49 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
       - id: v
-        name: Derive the version and check it against Cargo.toml and tauri.conf.json
+        name: Decide whether to build/publish; check the version against Cargo.toml and tauri.conf.json
         env:
           EVENT: ${{ github.event_name }}
+          REF_TYPE: ${{ github.ref_type }}
           REF_NAME: ${{ github.ref_name }}
+          BEFORE: ${{ github.event.before }}
         run: |
           set -euo pipefail
-          if [ "$EVENT" = "push" ]; then
+          manifest() { sed -n -E 's/^version = "([^"]+)"$/\1/p' | head -n 1; }
+          newer() { [ "$1" != "$2" ] && [ "$(printf '%s\n%s\n' "$1" "$2" | sort -V | tail -n 1)" = "$2" ]; }  # $2 is newer than $1
+          release=true; publish=true
+          if [ "$EVENT" = "push" ] && [ "$REF_TYPE" = "tag" ]; then
             version="${REF_NAME#v}"
             git fetch --no-tags origin main
             git merge-base --is-ancestor HEAD origin/main || { echo "::error::tag $REF_NAME is not on main"; exit 1; }
           else
-            version="$(sed -n -E 's/^version = "([^"]+)"$/\1/p' Cargo.toml | head -n 1)"
+            version="$(manifest < Cargo.toml)"
+            if [ "$EVENT" = "push" ]; then
+              # A push to main releases only when it raised the version above the previous commit's and above
+              # the latest tag (the release PR merge). Everything else is a green no-op.
+              latest="$(git tag --list 'v*' | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -n 1 || true)"
+              before="$(git show "$BEFORE:Cargo.toml" 2>/dev/null | manifest || true)"
+              if newer "${before:-0.0.0}" "$version" && { [ -z "$latest" ] || newer "${latest#v}" "$version"; }; then
+                echo "Cargo version $version is new (before: ${before:-none}, latest tag: ${latest:-none}): releasing."
+              else
+                echo "Cargo version $version is not newer than ${before:-none} / ${latest:-none}: not a release push."
+                release=false; publish=false
+              fi
+            else
+              publish=false # manual run: dry run
+            fi
           fi
-          ./scripts/release/check-version.sh "$version"
-          echo "version=$version" >> "$GITHUB_OUTPUT"
-          echo "tag=v$version" >> "$GITHUB_OUTPUT"
+          if [ "$release" = true ]; then ./scripts/release/check-version.sh "$version"; fi
+          {
+            echo "release=$release"
+            echo "publish=$publish"
+            echo "version=$version"
+            echo "tag=v$version"
+          } >> "$GITHUB_OUTPUT"
 
   build-macos:
     needs: prepare
+    if: ${{ needs.prepare.outputs.release == 'true' }}
     runs-on: macos-15
     timeout-minutes: 45
     permissions:
@@ -76,6 +112,7 @@ jobs:
 
   build-linux:
     needs: prepare
+    if: ${{ needs.prepare.outputs.release == 'true' }}
     # Debian 12 (glibc 2.36, PipeWire 0.3.65): libspa (xcap's PipeWire bindings) does not build
     # against Ubuntu 22.04's PipeWire 0.3.48. The binary runs on Debian 12+, Ubuntu 24.04+,
     # current Fedora and Arch.
@@ -100,7 +137,7 @@ jobs:
         run: rustup toolchain install stable --profile minimal
       - name: Tauri CLI
         run: ./scripts/release/install-tauri-cli.sh
-      - name: Build the .deb, .rpm, .AppImage, .tar.gz and the GNOME extension zip
+      - name: Build the .deb, .rpm, .tar.gz and the GNOME extension zip
         env:
           VERSION: ${{ needs.prepare.outputs.version }}
         run: ./scripts/release/build-linux.sh "$VERSION" dist
@@ -112,6 +149,7 @@ jobs:
 
   build-windows:
     needs: prepare
+    if: ${{ needs.prepare.outputs.release == 'true' }}
     runs-on: windows-2025
     timeout-minutes: 60
     permissions:
@@ -127,7 +165,7 @@ jobs:
         run: rustup toolchain install stable --profile minimal
       - name: Tauri CLI
         run: ./scripts/release/install-tauri-cli.sh
-      - name: Build the .msi and the NSIS installer
+      - name: Build the portable zip and the NSIS installer
         env:
           VERSION: ${{ needs.prepare.outputs.version }}
         run: ./scripts/release/build-windows.sh "$VERSION" dist
@@ -139,14 +177,17 @@ jobs:
 
   publish:
     needs: [prepare, build-macos, build-linux, build-windows]
+    if: ${{ needs.prepare.outputs.release == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
       contents: write
     steps:
       # Checkout first: it empties a workspace that has no .git, which would delete downloaded assets.
+      # Full history and tags: the release notes list the commits since the previous tag.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          fetch-depth: 0
           persist-credentials: false
           sparse-checkout: scripts/release
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
@@ -154,26 +195,53 @@ jobs:
           pattern: dist-*
           merge-multiple: true
           path: dist
-      - name: Checksums (one .sha256 per asset and SHA256SUMS)
+      - name: Checksums (SHA256SUMS)
         run: ./scripts/release/release-checksums.sh dist
       - name: Release gate (expected assets present, checksums verify)
         env:
           VERSION: ${{ needs.prepare.outputs.version }}
         run: ./scripts/release/check-release-assets.sh dist "$VERSION"
       - name: Dry run (manual runs), keep the files as an artifact, no release
-        if: ${{ github.event_name != 'push' }}
+        if: ${{ needs.prepare.outputs.publish != 'true' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: release-dry-run
           path: dist/*
           if-no-files-found: error
-      - name: Create the release (tag pushes only)
-        if: ${{ github.event_name == 'push' }}
+      - name: Create the tag and the release (push runs only)
+        if: ${{ needs.prepare.outputs.publish == 'true' }}
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
+          REPO: ${{ github.repository }}
           TAG: ${{ needs.prepare.outputs.tag }}
+          VERSION: ${{ needs.prepare.outputs.version }}
+          REF_TYPE: ${{ github.ref_type }}
+          SHA: ${{ github.sha }}
         run: |
           set -euo pipefail
-          notes="Install guide: https://github.com/${GH_REPO}#readme. macOS builds are ad-hoc signed, not notarized. Linux Wayland and Windows are experimental."
-          gh release create "$TAG" dist/* --verify-tag --generate-notes --notes "$notes" --title "$TAG" --latest
+          notes="$RUNNER_TEMP/notes.md"
+          ./scripts/release/release-notes.sh "$VERSION" . "$SHA" > "$notes"
+          {
+            echo
+            echo "macOS: la app va firmada ad hoc, sin notarizar. Linux Wayland y Windows son experimentales."
+            echo "Guía de instalación: https://github.com/${GH_REPO}#readme"
+          } >> "$notes"
+          # Exactly the release assets (a stray file in dist is never attached).
+          assets=(
+            "dist/ceibo-shot-$VERSION-linux-x86_64.tar.gz"
+            "dist/ceibo-shot-$VERSION-linux-x86_64.deb"
+            "dist/ceibo-shot-$VERSION-linux-x86_64.rpm"
+            "dist/ceibo-shot-$VERSION-macos-universal.zip"
+            "dist/ceibo-shot-$VERSION-macos-universal.dmg"
+            "dist/ceibo-shot-$VERSION-windows-x86_64.zip"
+            "dist/ceibo-shot-$VERSION-windows-x86_64-setup.exe"
+            "dist/ceibo-shot-gnome-extension-$VERSION.zip"
+            dist/SHA256SUMS
+          )
+          if [ "$REF_TYPE" = tag ]; then
+            tag_flag=(--verify-tag)          # the tag exists (pushed by hand)
+          else
+            tag_flag=(--target "$SHA")       # creates the tag at the pushed commit
+          fi
+          gh release create "$TAG" "${assets[@]}" "${tag_flag[@]}" --notes-file "$notes" --title "$TAG" --latest
