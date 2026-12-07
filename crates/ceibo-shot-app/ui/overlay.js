@@ -185,7 +185,6 @@
       b.className = "sw rc";
       b.dataset.color = c;
       b.style.background = c;
-      if (c === "#ffffff") b.style.borderColor = "rgba(255,255,255,.35)";
       b.title = label;
       b.setAttribute("aria-label", label);
       box.appendChild(b);

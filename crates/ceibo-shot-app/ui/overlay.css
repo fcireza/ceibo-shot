@@ -23,7 +23,8 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #000; cursor
 #recent { display: flex; align-items: center; }
 .sep.sm { height: 16px; margin: 0 4px; }
 #cur { width: 22px; height: 22px; box-sizing: border-box; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 0 0 1px rgba(26, 18, 24, .96); margin: 0 2px 0 4px; display: block; }
-.sw.rc { width: 16px; height: 16px; }
+.sw.rc { width: 16px; height: 16px; margin: 0 3px; border-color: rgba(255, 255, 255, .35); }
+.sw.rc[aria-pressed=true] { border-color: #fff; }
 #pkb { width: 20px; height: 20px; box-sizing: border-box; border-radius: 50%; border: 2px solid rgba(255, 255, 255, .7); margin: 0 3px 0 5px; padding: 0; cursor: pointer; background: conic-gradient(#ec3a22, #ffb04a, #28c840, #0a84ff, #a050ff, #ec3a22); }
 #pkb[aria-expanded=true] { border-color: #fff; box-shadow: 0 0 0 2px var(--flame); }
 #pop { position: absolute; right: 0; bottom: calc(100% + 14px); width: 224px; box-sizing: border-box; background: rgba(26, 18, 24, .98); border: 1px solid rgba(255, 255, 255, .14); border-radius: 12px; padding: 12px; box-shadow: 0 12px 34px rgba(0, 0, 0, .5); color: #f2e9e6; display: grid; gap: 10px; }
@@ -46,15 +47,18 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #000; cursor
 .pb button:hover { background: rgba(255, 255, 255, .12); }
 .pb .primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
 .pb .primary:hover { background: #a81d14; }
-.sw { width: 18px; height: 18px; border-radius: 50%; border: 2px solid transparent; margin: 0 3px; cursor: pointer; padding: 0; box-sizing: content-box; }
+.sw { width: 18px; height: 18px; border-radius: 50%; border: 2px solid transparent; margin: 0 3px; cursor: pointer; padding: 0; box-sizing: border-box; }
 .sw[aria-pressed=true] { border-color: #fff; }
 .go { width: auto; padding: 0 12px; gap: 6px; display: flex; align-items: center; font-weight: 600; font-size: 13px; }
 .go.primary { background: var(--accent); color: #fff; }
 .go.primary:hover { background: #a81d14; }
 :focus-visible { outline: 3px solid var(--flame); outline-offset: 2px; }
 #notice { position: fixed; left: 50%; top: 44px; transform: translateX(-50%); max-width: min(80vw, 640px); background: var(--ink); color: #fff; padding: 10px 16px; border-radius: 10px; font-weight: 600; border: 1px solid #ec3a22; cursor: default; }
-.gr { width: 18px; height: 34px; border: 0; border-radius: 8px; background: none; color: #bfb1ad; display: grid; place-items: center; padding: 0; cursor: grab; touch-action: none; }
-.gr svg { width: 12px; height: 18px; }
+.gr { width: 22px; height: 34px; border: 0; border-radius: 8px; background: none; color: #cdbfba; display: grid; place-items: center; padding: 0; cursor: grab; touch-action: none; position: relative; margin-right: 2px; }
+.gr svg { width: 14px; height: 20px; }
 .gr:hover { background: rgba(255, 255, 255, .12); color: #fff; }
 #tb.moving .gr { cursor: grabbing; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+.t { position: relative; }
+.t[data-tip]:hover::after, .t[data-tip]:focus-visible::after, .gr[data-tip]:hover::after, .gr[data-tip]:focus-visible::after { content: attr(data-tip); position: absolute; bottom: calc(100% + 8px); left: 50%; transform: translateX(-50%); white-space: nowrap; background: var(--ink); color: #fff; border: 1px solid rgba(255, 255, 255, .14); border-radius: 8px; padding: 4px 10px; font: 600 12.5px/1.4 -apple-system, "SF Pro Text", "Segoe UI", system-ui, sans-serif; pointer-events: none; z-index: 5; }
+.gr[data-tip]:hover::after, .gr[data-tip]:focus-visible::after { left: 0; transform: none; }
