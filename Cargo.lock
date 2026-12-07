@@ -530,7 +530,7 @@ dependencies = [
 
 [[package]]
 name = "ceibo-shot-app"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "ashpd",
  "ceibo-shot-core",
@@ -553,7 +553,7 @@ dependencies = [
 
 [[package]]
 name = "ceibo-shot-core"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "serde",
  "serde_json",
