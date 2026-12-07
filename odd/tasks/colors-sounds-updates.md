@@ -20,9 +20,9 @@ Features the user picked from the design review of design/ceibo-shot (01 capture
 - [x] T5 (S4) macOS tray item "Dar permiso de pantalla…" (route: worker; commit: f6d52e2)
 - [x] T7 (S7) Author line links to the GitHub profile (route: worker)
 - [x] T8 (S8) Overlay matches design 01 (route: worker; commit: see Log L12)
-- [ ] T9 (S8) Tray: left click captures, right click opens the menu (Tauri tray on macOS/Windows; own StatusNotifierItem on Linux); color icon everywhere (route: worker)
-- [ ] T10 (S8) Clicking the saved notification reveals the file (route: worker)
-- [ ] T11 (S8) Re-sync design/system.md; design 02/04 texts follow the "color always" decision (route: worker)
+- [x] T9 (S8) Tray: left click captures, right click opens the menu (Tauri tray on macOS/Windows; own StatusNotifierItem on Linux); color icon everywhere (route: worker)
+- [x] T10 (S8) Clicking the saved notification reveals the file (route: worker)
+- [x] T11 (S8) Re-sync design/system.md; design 02/04 texts follow the "color always" decision (route: worker)
 
 ## Log
 - L1: Answers in the design review: implement "Colores libres + últimos usados, Sonido en las notificaciones, Actualizaciones"; keep commenting the design ("Sigo comentando", the design branch stays open). Updater signing: "Generala vos y cargala en GitHub"; key copy: "Solo en GitHub". Homebrew/.deb/.rpm: "Avisar y mostrar el comando". Branch feat/colors-sounds-updates stacked on design/sync-implemented.
@@ -40,3 +40,4 @@ Features the user picked from the design review of design/ceibo-shot (01 capture
 - L12: Gap analysis of the designs vs the code; answers: Linux "Bandeja propia (StatusNotifierItem)", icon "Color siempre", notification "Que el clic muestre el archivo" (S8). T8 overlay parity committed (Pixelar label and icon, styled tooltips, grip, swatch borders); node 109 tests pass.
 
 - L13: T10 (S8, "Que el clic muestre el archivo"): tauri-plugin-notification 2.8 reports a click on desktop through `Notification::on_action` (`tap`): macOS and Windows via notify-rust's response wait, Linux via the `default` action of the D-Bus notification. The saved notification registers its id with its file (`ceibo_shot_core::notice`, tested RED/GREEN) and a click runs `reveal` (Finder selection, Explorer /select, file manager on the folder). Technical debt, per AGENTS.md (request quoted: "Que el clic muestre el archivo" / "clicking it reveals the file where the system allows it"): Windows reports a click only while the toast is on screen, not once it moved to the Action Center; Linux depends on the notification server reporting `default` (GNOME and KDE do; others may not). Not run in a real notification here (unverified on all three).
+- L14: T9/T10 done: tray clicks and SNI (64029cf, native review approved, verify met S8 with a Linux release build and readelf showing no appindicator), notification click and docs (4cffef2), fixes for the review/verify advisories (the Linux tray keeps waiting for a StatusNotifierItem host — every 5 s for 3 min, then every minute —, case-insensitive dbusmenu modifiers, unused gray icons removed); macOS and Linux (docker) clippy and tests green.
