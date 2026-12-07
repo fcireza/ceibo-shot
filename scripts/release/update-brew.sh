@@ -103,11 +103,15 @@ replace_in() {
   awk "$@" "$prog" "$file" > "$file.tmp" && mv "$file.tmp" "$file"
 }
 
+# The url line keeps the "#{version}" placeholder and is rewritten to the current asset name, so a cask
+# that still points at a name an older release used (CeiboShot-<v>-...) moves to ceibo-shot-<v>-... exactly
+# when a release that has the new name is the one it is bumped to.
 edit_cask() { # <file> <version> <sha>
   replace_in "$1" '
     /^  version ".*"$/ { print "  version \"" v "\""; next }
     /^  sha256 ".*"$/  { print "  sha256 \"" s "\""; next }
-    { print }' -v v="$2" -v s="$3"
+    /^  url "/         { print "  url \"" b "/v#{version}/ceibo-shot-#{version}-macos-universal.dmg\""; next }
+    { print }' -v v="$2" -v s="$3" -v b="$rel_base"
 }
 
 edit_formula() { # <file> <version> <sha>
@@ -191,6 +195,7 @@ self_test() {
   ! is_newer 0.2.0 0.1.9; check "is-newer rejects older" $?
   out="$(apply 9.8.7 "$tmp/SHA256SUMS" "$tmp")"
   [ "$out" = "updated: $cask_file $formula_file $pkgbuild_file $srcinfo_file" ]; check "apply updates cask, formula and AUR files ($out)" $?
+  grep -q "^  url \"$rel_base/v#{version}/ceibo-shot-#{version}-macos-universal.dmg\"$" "$tmp/$cask_file"; check "cask url uses the new asset name once a release brings it" $?
   grep -q "^pkgver=9.8.7$" "$tmp/$pkgbuild_file"; check "PKGBUILD pkgver" $?
   grep -q "^sha256sums=('$b')$" "$tmp/$pkgbuild_file"; check "PKGBUILD sha256sums" $?
   grep -q "^	pkgver = 9.8.7$" "$tmp/$srcinfo_file"; check ".SRCINFO pkgver" $?
