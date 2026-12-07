@@ -1,12 +1,12 @@
 #!/bin/bash
-# Windows: builds the .msi and the NSIS installer with the Tauri CLI and names them as the release does.
-# The bundler downloads WiX and NSIS tools on first use: a flaky download is retried (3 attempts).
+# Windows: builds the NSIS installer with the Tauri CLI, zips the portable exe and names both as the release does.
+# The bundler downloads the NSIS tools on first use: a flaky download is retried (3 attempts).
 # Run from the repository root (Git Bash on the runner). Usage: build-windows.sh <version> <out-dir>
 set -euo pipefail
 version="${1:?usage: build-windows.sh <version> <out-dir>}"
 out="${2:?usage: build-windows.sh <version> <out-dir>}"
 attempt=1
-until cargo tauri build --bundles msi,nsis; do
+until cargo tauri build --bundles nsis; do
   rc=$?
   if [ "$attempt" -ge 3 ]; then
     echo "::error::cargo tauri build failed after 3 attempts (exit $rc)"
@@ -17,8 +17,12 @@ until cargo tauri build --bundles msi,nsis; do
   attempt=$((attempt + 1))
 done
 mkdir -p "$out"
-msi="$(find target/release/bundle/msi -maxdepth 1 -name '*.msi' | head -n 1)"
 exe="$(find target/release/bundle/nsis -maxdepth 1 -name '*-setup.exe' | head -n 1)"
-[ -n "$msi" ] && [ -n "$exe" ] || { echo "::error::missing .msi or NSIS installer"; exit 1; }
-cp "$msi" "$out/CeiboShot-$version-windows-x64.msi"
-cp "$exe" "$out/CeiboShot-$version-windows-x64-setup.exe"
+[ -n "$exe" ] || { echo "::error::missing NSIS installer"; exit 1; }
+[ -f target/release/ceibo-shot.exe ] || { echo "::error::missing target/release/ceibo-shot.exe"; exit 1; }
+cp "$exe" "$out/ceibo-shot-$version-windows-x86_64-setup.exe"
+# Portable app: the exe alone (Git Bash on the runner has no zip; PowerShell does).
+exe_win="$(cygpath -w "$PWD/target/release/ceibo-shot.exe")"
+out_abs="$(cd "$out" && pwd)"
+zip_win="$(cygpath -w "$out_abs/ceibo-shot-$version-windows-x86_64.zip")"
+powershell.exe -NoProfile -Command "Compress-Archive -LiteralPath '$exe_win' -DestinationPath '$zip_win' -Force"

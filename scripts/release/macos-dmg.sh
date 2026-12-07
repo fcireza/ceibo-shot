@@ -1,6 +1,6 @@
 #!/bin/bash
 # macOS: takes the universal "Ceibo Shot.app" built by `cargo tauri build --target universal-apple-darwin
-# --bundles app`, adds NSScreenCaptureUsageDescription to its Info.plist, signs it ad hoc and packs the dmg.
+# --bundles app`, adds NSScreenCaptureUsageDescription to its Info.plist, signs it ad hoc and packs the zip (the .app) and the dmg.
 # Usage: macos-dmg.sh <version> <out-dir> [bundle-macos-dir]
 set -euo pipefail
 version="${1:?usage: macos-dmg.sh <version> <out-dir> [bundle-macos-dir]}"
@@ -16,8 +16,10 @@ desc="Ceibo Shot captures the screen so you can select, annotate and copy or sav
 codesign --force --deep --sign - "$app"
 codesign --verify --deep --strict "$app"
 mkdir -p "$out"
+# ditto keeps the ad-hoc signature, resource forks and symlinks; a plain zip would break them.
+ditto -c -k --keepParent "$app" "$out/ceibo-shot-$version-macos-universal.zip"
 stage="$(mktemp -d)"
 trap 'rm -rf "$stage"' EXIT
 cp -R "$app" "$stage/"
 ln -s /Applications "$stage/Applications"
-hdiutil create -volname "Ceibo Shot" -srcfolder "$stage" -ov -format UDZO "$out/CeiboShot-$version-macos-universal.dmg"
+hdiutil create -volname "Ceibo Shot" -srcfolder "$stage" -ov -format UDZO "$out/ceibo-shot-$version-macos-universal.dmg"

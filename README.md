@@ -35,7 +35,7 @@ brew trust fcireza/ceibo-shot     # Homebrew 7 o posterior
 brew install --cask ceibo-shot
 ```
 
-En Linux hay una fórmula de Homebrew (x86_64), y también `.deb`, `.rpm`, `.AppImage`, `.tar.gz` y un paquete para el AUR. En Windows, un instalador `.msi` o `.exe`. Todo está en [GitHub Releases](https://github.com/fcireza/ceibo-shot/releases/latest); el detalle por sistema está en [Instalar](#instalar) y en la [Instalación](docs/es/install.md). Si bajás el `.dmg` de macOS en vez de usar Homebrew, la primera vez hay que permitir la app en Ajustes del Sistema → Privacidad y seguridad → **Abrir igualmente** ([paso a paso](docs/es/install.md#la-primera-vez-que-abrís-la-app-desde-el-dmg)).
+En Linux hay una fórmula de Homebrew (x86_64), y también `.deb`, `.rpm`, `.tar.gz` y un paquete para el AUR. En Windows, un instalador `.exe` o un `.zip` portable. Todo está en [GitHub Releases](https://github.com/fcireza/ceibo-shot/releases/latest); el detalle por sistema está en [Instalar](#instalar) y en la [Instalación](docs/es/install.md). Si bajás el `.dmg` (o el `.zip`) de macOS en vez de usar Homebrew, la primera vez hay que permitir la app en Ajustes del Sistema → Privacidad y seguridad → **Abrir igualmente** ([paso a paso](docs/es/install.md#la-primera-vez-que-abrís-la-app-desde-el-dmg)).
 
 ## Documentación
 
@@ -101,14 +101,14 @@ Linux necesita glibc 2.36 o más nuevo: Debian 12+, Ubuntu 24.04+, Fedora y Arch
 
 ## Instalar
 
-Cada release trae `SHA256SUMS` (las sumas de todos los archivos) y un `.sha256` por archivo; esos no hace falta bajarlos. En los ejemplos, cambiá `<versión>` por la que bajes.
+Cada release trae `SHA256SUMS` (las sumas de todos los archivos); no hace falta bajarlo. En los ejemplos, cambiá `<versión>` por la que bajes.
 
 | Sistema | Homebrew | Descarga de [Releases](https://github.com/fcireza/ceibo-shot/releases/latest) | Desde el código |
 | --- | --- | --- | --- |
-| **macOS 13+** | Sí (`brew install --cask ceibo-shot`) | `CeiboShot-<versión>-macos-universal.dmg` (universal: Apple Silicon e Intel) | `cargo tauri build` |
-| **Linux (x86_64)** | Sí, fórmula (`brew install ceibo-shot`) | `.deb`, `.rpm`, `.AppImage` y `.tar.gz` | `cargo tauri build` |
+| **macOS 13+** | Sí (`brew install --cask ceibo-shot`) | `ceibo-shot-<versión>-macos-universal.dmg` o `.zip` (universal: Apple Silicon e Intel) | `cargo tauri build` |
+| **Linux (x86_64)** | Sí, fórmula (`brew install ceibo-shot`) | `.deb`, `.rpm` y `.tar.gz` | `cargo tauri build` |
 | **Arch Linux** | No | `ceibo-shot-bin` desde `packaging/aur` | `makepkg -si` |
-| **Windows** | No | `CeiboShot-<versión>-windows-x64.msi` y `-setup.exe` | `cargo tauri build` |
+| **Windows** | No | `ceibo-shot-<versión>-windows-x86_64-setup.exe` (instalador) o `ceibo-shot-<versión>-windows-x86_64.zip` (portable) | `cargo tauri build` |
 | **Extensión de GNOME** | No | `ceibo-shot-gnome-extension-<versión>.zip` | `gnome-extension/pack.sh` |
 
 **Verificar una descarga.** Bajá `SHA256SUMS` a la misma carpeta y:
@@ -119,7 +119,7 @@ shasum -a 256 -c --ignore-missing SHA256SUMS      # macOS (en Linux también sha
 
 ```powershell
 # Windows: compará con la línea del archivo en SHA256SUMS
-Get-FileHash .\CeiboShot-<versión>-windows-x64.msi -Algorithm SHA256
+Get-FileHash .\ceibo-shot-<versión>-windows-x86_64-setup.exe -Algorithm SHA256
 ```
 
 ### macOS
@@ -132,17 +132,16 @@ brew trust fcireza/ceibo-shot   # Homebrew 7+ pide confiar en taps de terceros
 brew install --cask ceibo-shot
 ```
 
-Con el `.dmg` de Releases: abrilo y arrastrá **Ceibo Shot** a Aplicaciones. La app va firmada ad hoc y sin notarizar: la primera vez permitila en Ajustes del Sistema → Privacidad y seguridad → **Abrir igualmente**.
+Con el `.dmg` de Releases: abrilo y arrastrá **Ceibo Shot** a Aplicaciones. Como alternativa, `ceibo-shot-<versión>-macos-universal.zip` trae la misma app (`Ceibo Shot.app`): descomprimila y movela a Aplicaciones. La app va firmada ad hoc y sin notarizar: la primera vez permitila en Ajustes del Sistema → Privacidad y seguridad → **Abrir igualmente**.
 
 **Permiso de Grabación de pantalla:** para capturar, macOS pide el permiso en Ajustes del Sistema → Privacidad y seguridad → Grabación de pantalla. Activalo para Ceibo Shot y volvé a abrir la app. Al ir firmada ad hoc, macOS puede pedirlo de nuevo después de cada actualización. Ver [Solución de problemas](docs/es/troubleshooting.md#macos).
 
 ### Linux
 
 - **Homebrew (x86_64):** `brew tap fcireza/ceibo-shot https://github.com/fcireza/ceibo-shot`, `brew trust fcireza/ceibo-shot` y `brew install ceibo-shot`. Necesita `webkit2gtk-4.1`, `gtk3` y `libpipewire` del sistema. La bandeja es un StatusNotifierItem propio: en GNOME necesitás la extensión de abajo.
-- **Debian/Ubuntu:** `sudo apt install ./ceibo-shot-<versión>-linux-amd64.deb`
+- **Debian/Ubuntu:** `sudo apt install ./ceibo-shot-<versión>-linux-x86_64.deb`
 - **Fedora:** `sudo dnf install ./ceibo-shot-<versión>-linux-x86_64.rpm`
 - **Arch Linux:** desde un clon del repo, `cd packaging/aur && makepkg -si` (paquete `ceibo-shot-bin`, armado desde el `tar.gz` del release); cuando esté publicado en el AUR, `yay -S ceibo-shot-bin`.
-- **AppImage:** `chmod +x ceibo-shot-<versión>-linux-x86_64.AppImage && ./ceibo-shot-<versión>-linux-x86_64.AppImage`
 - **tar.gz:** `ceibo-shot-<versión>-linux-x86_64.tar.gz` trae el binario, los íconos y el `.desktop`.
 
 X11 captura directo. **Wayland es experimental:** usa el portal `xdg-desktop-portal` Screenshot (necesita `xdg-desktop-portal` y el backend de tu escritorio, que puede pedir permiso una vez). En Wayland:
@@ -152,12 +151,12 @@ X11 captura directo. **Wayland es experimental:** usa el portal `xdg-desktop-por
 
 ### Windows (experimental)
 
-Bajá uno de los dos instaladores de [Releases](https://github.com/fcireza/ceibo-shot/releases/latest) y ejecutalo:
+Bajá de [Releases](https://github.com/fcireza/ceibo-shot/releases/latest) una de estas dos opciones:
 
-- `CeiboShot-<versión>-windows-x64.msi` (instalador MSI), o
-- `CeiboShot-<versión>-windows-x64-setup.exe` (instalador NSIS, por usuario, sin permisos de administrador).
+- `ceibo-shot-<versión>-windows-x86_64-setup.exe` (instalador NSIS, por usuario, sin permisos de administrador), o
+- `ceibo-shot-<versión>-windows-x86_64.zip` (portable: descomprimilo y ejecutá `ceibo-shot.exe`, sin instalar).
 
-Los instaladores no están firmados, así que SmartScreen puede avisar: «Más información» y «Ejecutar de todas formas». Necesita WebView2 (si falta, el instalador lo descarga). El atajo es Ctrl+Alt+S y el ícono queda en la bandeja (si no lo ves, está en el menú de íconos ocultos). La captura cubre el monitor donde está el cursor, también la barra de tareas.
+El instalador y el `.exe` portable no están firmados, así que SmartScreen puede avisar: «Más información» y «Ejecutar de todas formas». Necesita WebView2 (si falta, el instalador lo descarga). El atajo es Ctrl+Alt+S y el ícono queda en la bandeja (si no lo ves, está en el menú de íconos ocultos). La captura cubre el monitor donde está el cursor, también la barra de tareas.
 
 ### Extensión de GNOME
 

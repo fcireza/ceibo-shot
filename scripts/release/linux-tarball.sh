@@ -1,7 +1,7 @@
 #!/bin/bash
 # Linux x86_64: packs the release binary, the icons and a .desktop file into
 # ceibo-shot-<v>-linux-x86_64.tar.gz (the file the Homebrew formula installs), and renames the
-# Tauri .deb, .rpm and .AppImage to the release names. Usage: linux-tarball.sh <version> <out-dir> [target-dir]
+# Tauri .deb and .rpm to the release names. Usage: linux-tarball.sh <version> <out-dir> [target-dir]
 set -euo pipefail
 version="${1:?usage: linux-tarball.sh <version> <out-dir> [target-dir]}"
 out="${2:?usage: linux-tarball.sh <version> <out-dir> [target-dir]}"
@@ -31,12 +31,10 @@ StartupNotify=false
 DESKTOP
 cp LICENSE "$pkg/LICENSE"
 tar -C "$stage" -czf "$out/ceibo-shot-$version-linux-x86_64.tar.gz" "ceibo-shot-$version-linux-x86_64"
-# Tauri names: "Ceibo Shot_<v>_amd64.deb" / ceibo-shot_<v>_amd64.deb and "Ceibo Shot_<v>_amd64.AppImage".
+# Tauri names: "Ceibo Shot_<v>_amd64.deb" / ceibo-shot_<v>_amd64.deb and ceibo-shot-<v>-1.x86_64.rpm.
 deb="$(find "$target/bundle/deb" -maxdepth 1 -name '*.deb' | head -n 1)"
 rpm="$(find "$target/bundle/rpm" -maxdepth 1 -name '*.rpm' | head -n 1)"
-appimage="$(find "$target/bundle/appimage" -maxdepth 1 -name '*.AppImage' | head -n 1)"
-[ -n "$deb" ] && [ -n "$rpm" ] && [ -n "$appimage" ] || { echo "Missing .deb, .rpm or .AppImage under $target/bundle" >&2; exit 1; }
-cp "$deb" "$out/ceibo-shot-$version-linux-amd64.deb"
+[ -n "$deb" ] && [ -n "$rpm" ] || { echo "Missing .deb or .rpm under $target/bundle" >&2; exit 1; }
+cp "$deb" "$out/ceibo-shot-$version-linux-x86_64.deb"
 cp "$rpm" "$out/ceibo-shot-$version-linux-x86_64.rpm"
-cp "$appimage" "$out/ceibo-shot-$version-linux-x86_64.AppImage"
 ls -l "$out"
