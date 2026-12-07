@@ -13,7 +13,20 @@ use tauri_plugin_notification::NotificationExt;
 /// Saved-file notifications remembered for a click (S8, T10).
 const REMEMBERED: usize = 16;
 
-static NEXT_ID: AtomicI32 = AtomicI32::new(1);
+static NEXT_ID: OnceLock<AtomicI32> = OnceLock::new();
+
+/// The next notification id: high and different per launch (see `notice::first_id`).
+fn next_id() -> i32 {
+    NEXT_ID
+        .get_or_init(|| {
+            let nanos = std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .map_or(0, |d| d.as_nanos() as u64);
+            let seed = nanos ^ u64::from(std::process::id()).rotate_left(32);
+            AtomicI32::new(ceibo_shot_core::notice::first_id(seed))
+        })
+        .fetch_add(1, Ordering::Relaxed)
+}
 static CLICKABLE: OnceLock<Mutex<Revealable>> = OnceLock::new();
 static LISTEN: Once = Once::new();
 
@@ -66,7 +79,7 @@ fn send(app: &AppHandle, notice: Notice, body: &str, path: Option<&Path>) {
         return;
     }
     listen(app);
-    let id = NEXT_ID.fetch_add(1, Ordering::Relaxed);
+    let id = next_id();
     if let Some(path) = path {
         clickable()
             .lock()

@@ -46,9 +46,35 @@ impl Revealable {
     }
 }
 
+/// Lowest first notification id (see [`first_id`]).
+pub const FIRST_ID_MIN: i32 = 0x0100_0000;
+/// Highest first notification id; leaves room to count up without overflowing.
+pub const FIRST_ID_MAX: i32 = 0x3fff_ffff;
+
+/// The id of the first notification of this launch, from a per-launch `seed` (time and
+/// process id). Linux notification servers keep one id space for every app, so counting from
+/// 1 could replace another app's notification; a high id that changes per launch avoids it.
+pub fn first_id(seed: u64) -> i32 {
+    let span = (FIRST_ID_MAX - FIRST_ID_MIN) as u64 + 1;
+    // Mix the bits so that close seeds land far apart.
+    let mixed = seed.wrapping_mul(0x9e37_79b9_7f4a_7c15) ^ (seed >> 29);
+    FIRST_ID_MIN + (mixed % span) as i32
+}
+
 #[cfg(test)]
 #[allow(clippy::unwrap_used)]
 mod tests {
+    #[test]
+    fn notification_ids_start_far_from_small_numbers() {
+        // Linux notification servers share one id space across apps: starting at 1 could
+        // replace another app's notification. The first id is high and varies per launch.
+        for seed in [0u64, 1, 42, u64::MAX, 0xdead_beef_cafe] {
+            let id = first_id(seed);
+            assert!((FIRST_ID_MIN..=FIRST_ID_MAX).contains(&id), "{seed}: {id}");
+        }
+        assert_ne!(first_id(1), first_id(2));
+    }
+
     use super::*;
 
     #[test]
