@@ -183,13 +183,13 @@ fn save(app: &AppHandle, request: &Request<'_>) -> Result<String, String> {
     let name = path
         .file_name()
         .map_or_else(String::new, |n| n.to_string_lossy().into_owned());
-    crate::notify::show(app, Notice::Saved, &format!("Captura guardada: {name}"));
+    crate::notify::saved(app, &format!("Captura guardada: {name}"), &path);
     Ok(path.display().to_string())
 }
 
 /// Shows the saved file in the file manager (see `ceibo_shot_core::reveal`). A file manager that
 /// cannot start is logged: the screenshot is already saved.
-fn reveal(path: &Path) {
+pub(crate) fn reveal(path: &Path) {
     let plan = ceibo_shot_core::reveal::command(Platform::current(), path);
     let mut command = std::process::Command::new(plan.program);
     add_args(&mut command, &plan);

@@ -24,8 +24,8 @@ class CeiboShot < Formula
   def caveats
     <<~EOS
       Ceibo Shot needs these host libraries (install them with your distribution's package manager):
-        webkit2gtk-4.1, gtk3 and ayatana-appindicator.
-      Debian/Ubuntu: sudo apt install libwebkit2gtk-4.1-0 libgtk-3-0 libayatana-appindicator3-1
+        webkit2gtk-4.1 and gtk3.
+      Debian/Ubuntu: sudo apt install libwebkit2gtk-4.1-0 libgtk-3-0
       X11 captures directly; Wayland goes through the xdg-desktop-portal and is experimental.
       Homebrew does not touch your home directory: to get the launcher entry, run
         cp #{opt_share}/applications/ceibo-shot.desktop ~/.local/share/applications/

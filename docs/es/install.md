@@ -49,7 +49,7 @@ Para capturar, macOS pide **Grabación de pantalla** (Ajustes del Sistema → Pr
 
 ## Linux
 
-Requisitos: x86_64 con glibc 2.36 o más nuevo (Debian 12+, Ubuntu 24.04+, Fedora y Arch actuales). **Ubuntu 22.04 no está soportado.** Las librerías `webkit2gtk-4.1`, `gtk3`, `ayatana-appindicator` y `libpipewire` tienen que estar en el sistema (los paquetes `.deb`, `.rpm` y el de Arch las declaran).
+Requisitos: x86_64 con glibc 2.36 o más nuevo (Debian 12+, Ubuntu 24.04+, Fedora y Arch actuales). **Ubuntu 22.04 no está soportado.** Las librerías `webkit2gtk-4.1`, `gtk3` y `libpipewire` tienen que estar en el sistema (los paquetes `.deb`, `.rpm` y el de Arch las declaran). El ícono de la bandeja es un StatusNotifierItem propio: necesita un escritorio que lo muestre. GNOME puro no lo hace: usá la [extensión de GNOME](#extensión-de-gnome), que agrega su botón en el panel.
 
 | Formato | Cómo |
 | --- | --- |
@@ -70,7 +70,7 @@ brew trust fcireza/ceibo-shot     # Homebrew 7 o posterior
 brew install ceibo-shot           # sin --cask: en Linux es una fórmula
 ```
 
-Las bibliotecas del sistema no vienen con Homebrew: instalá `webkit2gtk-4.1`, `gtk3`, `ayatana-appindicator` y `libpipewire` con el gestor de paquetes de tu distribución (la fórmula muestra los nombres de Debian/Ubuntu al terminar). Se actualiza con `brew upgrade ceibo-shot` y se quita con `brew uninstall ceibo-shot`.
+Las bibliotecas del sistema no vienen con Homebrew: instalá `webkit2gtk-4.1`, `gtk3` y `libpipewire` con el gestor de paquetes de tu distribución (la fórmula muestra los nombres de Debian/Ubuntu al terminar). Se actualiza con `brew upgrade ceibo-shot` y se quita con `brew uninstall ceibo-shot`.
 
 ### X11 y Wayland
 

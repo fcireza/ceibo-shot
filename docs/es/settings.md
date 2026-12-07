@@ -15,7 +15,7 @@ Los cambios no se aplican hasta que apretás **Guardar**. **Cancelar** vuelve a 
 | Al capturar | Guardar en | la ruta de la carpeta y **Cambiar…**, que abre el selector de carpetas del sistema (macOS, Windows y Linux). **Predeterminada** aparece cuando elegiste otra y vuelve a la de por defecto. La carpeta se crea si no existe | `Imágenes/Ceibo Shot` (`Pictures/Ceibo Shot`) |
 | Al capturar | Formato | PNG, JPG | PNG |
 | Al capturar | Mostrar la carpeta al guardar | sí / no. Al guardar una captura abre Finder con el archivo seleccionado (macOS), el Explorador con el archivo seleccionado (Windows) o tu gestor de archivos en la carpeta (Linux, que no tiene una forma estándar de seleccionar un archivo) | sí |
-| Notificaciones | Captura guardada | sí / no. Una notificación del sistema con el nombre del archivo | sí |
+| Notificaciones | Captura guardada | sí / no. Una notificación del sistema con el nombre del archivo. Un clic en ella muestra el archivo (Finder lo selecciona en macOS, el Explorador en Windows; en Linux se abre la carpeta). En Windows el clic solo se detecta mientras el aviso está en pantalla, y en Linux depende de que el servidor de notificaciones informe el clic | sí |
 | Notificaciones | Captura copiada | sí / no. Una notificación del sistema cuando la imagen va al portapapeles | no |
 | Notificaciones | Fallos | siempre. Una captura, copia o guardado que falla (un permiso faltante incluido) se avisa siempre y no se puede apagar | siempre |
 | Notificaciones | Sonido | sí / no. Si está activado, cada notificación que se muestra (guardada, copiada, fallo) también reproduce el sonido elegido | no |

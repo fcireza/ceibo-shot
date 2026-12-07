@@ -18,7 +18,7 @@ odd/tasks/                especificaciones, decisiones y tareas del proyecto (el
 
 ## Compilar
 
-Necesitás Rust estable y, en Linux, las librerías de Tauri (`libwebkit2gtk-4.1-dev`, `libayatana-appindicator3-dev`, `libpipewire-0.3-dev`, entre otras: la lista completa está en el job `rust` de `.github/workflows/ci.yml` y en `scripts/release/linux-build-deps.sh`).
+Necesitás Rust estable y, en Linux, las librerías de Tauri (`libwebkit2gtk-4.1-dev`, `libdbus-1-dev`, `libpipewire-0.3-dev`, entre otras: la lista completa está en el job `rust` de `.github/workflows/ci.yml` y en `scripts/release/linux-build-deps.sh`).
 
 ```sh
 cargo build -p ceibo-shot-app --release     # binario en target/release/ceibo-shot

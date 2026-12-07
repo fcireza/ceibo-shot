@@ -40,16 +40,16 @@ To capture, macOS asks for **Screen Recording** (System Settings > Privacy & Sec
 
 The Linux packages are x86_64 and need glibc 2.36 or newer: Debian 12+, Ubuntu 24.04+, current Fedora and Arch. **Ubuntu 22.04 is not supported.**
 
-- **Homebrew (x86_64):** `brew tap fcireza/ceibo-shot https://github.com/fcireza/ceibo-shot`, `brew trust fcireza/ceibo-shot`, then `brew install ceibo-shot` (no `--cask`: on Linux it is a formula). It needs the system `webkit2gtk-4.1`, `gtk3`, `ayatana-appindicator` and `libpipewire`.
+- **Homebrew (x86_64):** `brew tap fcireza/ceibo-shot https://github.com/fcireza/ceibo-shot`, `brew trust fcireza/ceibo-shot`, then `brew install ceibo-shot` (no `--cask`: on Linux it is a formula). It needs the system `webkit2gtk-4.1`, `gtk3` and `libpipewire`.
 - **Debian/Ubuntu:** `sudo apt install ./ceibo-shot-<version>-linux-amd64.deb`
-- **Fedora:** `sudo dnf install ./ceibo-shot-<version>-linux-x86_64.rpm` (dnf pulls `webkit2gtk4.1`, `gtk3`, `libayatana-appindicator-gtk3` and `pipewire-libs`).
+- **Fedora:** `sudo dnf install ./ceibo-shot-<version>-linux-x86_64.rpm` (dnf pulls `webkit2gtk4.1`, `gtk3` and `pipewire-libs`).
 - **Arch Linux (AUR, `ceibo-shot-bin`):** from a clone of this repository, `cd packaging/aur && makepkg -si` (built from the release `tar.gz`); once published on the AUR, `yay -S ceibo-shot-bin`.
 - **AppImage:** `chmod +x ceibo-shot-<version>-linux-x86_64.AppImage && ./ceibo-shot-<version>-linux-x86_64.AppImage`
 - **tar.gz:** `ceibo-shot-<version>-linux-x86_64.tar.gz` holds the binary, the icons and the `.desktop` file.
 
 X11 captures directly. **Wayland is experimental:** capture goes through `xdg-desktop-portal` (and your desktop's backend; the desktop may ask once for permission), and the app cannot register a global shortcut there: install the [GNOME extension](#gnome-extension), use **Capturar área** in the tray menu, or bind `ceibo-shot --capture` in your desktop's settings. Settings shows **Faltan requisitos** (Missing requirements) rows for what is missing ([Settings](settings.md#faltan-requisitos-missing-requirements-linux)). Fedora and Arch notes: [Packaging](../../packaging/README.md).
 
-On GNOME the tray icon may need an AppIndicator extension, or use the GNOME extension below, which adds its own panel button.
+The tray icon is a StatusNotifierItem, so it needs a desktop with a tray host. Plain GNOME has none: use the GNOME extension below, which adds its own panel button, or an AppIndicator extension.
 
 ## Windows
 

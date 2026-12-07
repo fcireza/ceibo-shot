@@ -130,7 +130,7 @@ Con el `.dmg` de Releases: abrilo y arrastrá **Ceibo Shot** a Aplicaciones. La 
 
 ### Linux
 
-- **Homebrew (x86_64):** `brew tap fcireza/ceibo-shot https://github.com/fcireza/ceibo-shot`, `brew trust fcireza/ceibo-shot` y `brew install ceibo-shot`. Necesita `webkit2gtk-4.1`, `gtk3`, `ayatana-appindicator` y `libpipewire` del sistema.
+- **Homebrew (x86_64):** `brew tap fcireza/ceibo-shot https://github.com/fcireza/ceibo-shot`, `brew trust fcireza/ceibo-shot` y `brew install ceibo-shot`. Necesita `webkit2gtk-4.1`, `gtk3` y `libpipewire` del sistema. La bandeja es un StatusNotifierItem propio: en GNOME necesitás la extensión de abajo.
 - **Debian/Ubuntu:** `sudo apt install ./ceibo-shot-<versión>-linux-amd64.deb`
 - **Fedora:** `sudo dnf install ./ceibo-shot-<versión>-linux-x86_64.rpm`
 - **Arch Linux:** desde un clon del repo, `cd packaging/aur && makepkg -si` (paquete `ceibo-shot-bin`, armado desde el `tar.gz` del release); cuando esté publicado en el AUR, `yay -S ceibo-shot-bin`.

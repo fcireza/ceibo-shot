@@ -17,7 +17,7 @@ Changes do not apply until you press **Guardar** (Save). **Cancelar** (Cancel) g
 | Al capturar | Guardar en (Save to) | the folder path and **Cambiar…**, which opens the system folder picker (macOS, Windows and Linux). **Predeterminada** (Default) appears once you chose another folder and goes back to the default. The folder is created if it does not exist | `Pictures/Ceibo Shot` |
 | Al capturar | Formato (Format) | PNG, JPG | PNG |
 | Al capturar | Mostrar la carpeta al guardar (Show the folder after saving) | on / off. After a screenshot is saved: Finder with the file selected (macOS), Explorer with the file selected (Windows) or your file manager on the folder (Linux, which has no standard way to select a file) | on |
-| Notificaciones | Captura guardada (Screenshot saved) | on / off. A system notification with the file name | on |
+| Notificaciones | Captura guardada (Screenshot saved) | on / off. A system notification with the file name. Clicking it shows the file (Finder selects it on macOS, Explorer on Windows; on Linux the folder opens). On Windows the click is only detected while the toast is on screen, and on Linux it depends on the notification server reporting the click | on |
 | Notificaciones | Captura copiada (Screenshot copied) | on / off. A system notification when the image goes to the clipboard | off |
 | Notificaciones | Fallos (Failures) | always. A capture, copy or save that fails (a missing permission included) is always shown and cannot be turned off | always |
 | Notificaciones | Sonido (Sound) | on / off. When on, every notification shown (saved, copied, failure) also plays the chosen sound | off |

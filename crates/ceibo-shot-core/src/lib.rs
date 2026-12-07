@@ -6,6 +6,7 @@ pub mod bmp;
 pub mod cli;
 pub mod desktop;
 pub mod monitor;
+pub mod notice;
 pub mod output;
 pub mod permission;
 pub mod requirements;

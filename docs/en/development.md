@@ -27,7 +27,7 @@ Read `odd/tasks/ceibo-shot-mvp.md` (the plan, specs and decisions) before workin
 
 ## Build and test
 
-You need stable Rust and, on Linux, the Tauri libraries (`libwebkit2gtk-4.1-dev`, `libayatana-appindicator3-dev`, `librsvg2-dev`, `libxdo-dev`, `libssl-dev`, `patchelf` and the capture ones; `scripts/release/linux-build-deps.sh` installs the exact set CI uses).
+You need stable Rust and, on Linux, the Tauri libraries (`libwebkit2gtk-4.1-dev`, `librsvg2-dev`, `libxdo-dev`, `libssl-dev`, `libdbus-1-dev`, `patchelf` and the capture ones; `scripts/release/linux-build-deps.sh` installs the exact set CI uses).
 
 ```sh
 cargo build -p ceibo-shot-app --release     # binary in target/release/ceibo-shot
