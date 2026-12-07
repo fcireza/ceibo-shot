@@ -10,6 +10,8 @@
   <a href="LICENSE"><img src="https://img.shields.io/github/license/fcireza/ceibo-shot?style=flat-square" alt="MIT license"></a>
 </p>
 
+<p align="center"><img src="docs/images/capture.png" alt="Ceibo Shot in action: the selected area with an arrow, a rectangle and a text, and the toolbar with Save and Copy" width="760"></p>
+
 Sister of [Ceibo Cap](https://github.com/fcireza/ceibo-cap), the one-click screen recorder. One stack for every system: Rust + Tauri 2.
 
 ## Quick install
@@ -73,6 +75,12 @@ At the top, **Faltan permisos** (macOS: Screen Recording) and **Faltan requisito
 | **Windows** 10/11 | Tauri 2, tray | xcap | **Experimental**: builds and passes tests in CI; not tried on a real PC. |
 
 The Linux packages are x86_64 and need glibc 2.36 or newer: Debian 12+, Ubuntu 24.04+, current Fedora and Arch (Ubuntu 22.04 is not supported). More in [State per system](docs/PLATFORMS.md).
+
+<p align="center"><img src="docs/images/design-macos.png" alt="Ceibo Shot on macOS: menu bar with the colour icon, its menu with “Dar permiso de pantalla…” and Settings with “Faltan permisos”" width="860"><br><sub>macOS: the menu bar menu (with “Dar permiso de pantalla…” while the Screen Recording permission is missing) and Settings with the “Faltan permisos” notice.</sub></p>
+
+<p align="center"><img src="docs/images/design-windows.png" alt="Ceibo Shot on Windows: tray with the colour icon, its menu and Settings" width="860"><br><sub>Windows (experimental): the tray menu and Settings with the Ctrl shortcuts.</sub></p>
+
+<p align="center"><img src="docs/images/design-linux.png" alt="Ceibo Shot on Linux: GNOME panel with the extension, its menu and Settings with “Faltan requisitos”" width="860"><br><sub>Linux (GNOME, Wayland): the extension in the top panel with its menu, and Settings with the “Faltan requisitos” notice (xdg-desktop-portal and the GNOME extension).</sub></p>
 
 ### Experimental features
 

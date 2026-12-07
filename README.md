@@ -22,6 +22,8 @@ Español | [English](README.en.md)
   <img src="https://img.shields.io/badge/Tauri-2-1A1218?labelColor=1A1218&color=24C8DB&style=flat-square" alt="Tauri 2">
 </p>
 
+<p align="center"><img src="docs/images/capture.png" alt="Ceibo Shot en acción: el área elegida con una flecha, un rectángulo y un texto, y la barra de herramientas con Guardar y Copiar" width="760"></p>
+
 Hermana de [Ceibo Cap](https://github.com/fcireza/ceibo-cap), el grabador de pantalla de un clic. Un solo stack en todos los sistemas: Rust + Tauri 2.
 
 ## Instalación rápida
@@ -84,6 +86,12 @@ Arriba de todo aparece **Faltan permisos** (macOS: Grabación de pantalla, con u
 | **Linux Wayland** | Portal `xdg-desktop-portal` Screenshot | **Experimental**: sin probar en una sesión real. Sin atajo global propio (Wayland no lo permite) y siempre en el monitor principal. |
 | **Windows** | `xcap` | **Experimental**: compila y pasa los tests en CI, y los instaladores se publican; sin probar en una PC real. |
 | **GNOME** | Extensión de Shell que ejecuta `ceibo-shot --capture` | Experimental: sin cargar en un GNOME Shell real. |
+
+<p align="center"><img src="docs/images/design-macos.png" alt="Ceibo Shot en macOS: barra de menú con el ícono de color, menú con «Dar permiso de pantalla…» y Ajustes con «Faltan permisos»" width="860"><br><sub>macOS: el menú de la barra (con «Dar permiso de pantalla…» mientras falta el permiso de Grabación de pantalla) y Ajustes con el aviso «Faltan permisos».</sub></p>
+
+<p align="center"><img src="docs/images/design-windows.png" alt="Ceibo Shot en Windows: bandeja con el ícono de color, menú y Ajustes" width="860"><br><sub>Windows (experimental): el menú de la bandeja y Ajustes con los atajos con Ctrl.</sub></p>
+
+<p align="center"><img src="docs/images/design-linux.png" alt="Ceibo Shot en Linux: panel de GNOME con la extensión, su menú y Ajustes con «Faltan requisitos»" width="860"><br><sub>Linux (GNOME, Wayland): la extensión en el panel superior con su menú, y Ajustes con el aviso «Faltan requisitos» (xdg-desktop-portal y la extensión de GNOME).</sub></p>
 
 ### Funciones experimentales
 

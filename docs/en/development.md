@@ -94,6 +94,16 @@ The logo and icons are generated from one script (rasterizing the PNGs needs Goo
 python3 brand/gen_assets.py     # brand/svg and brand/png
 ```
 
+## README images
+
+The images in `docs/images/` (`capture.png`, `design-macos.png`, `design-windows.png`, `design-linux.png`, 1920×1230) are rendered from the mockups in `design/ceibo-shot/` (tray menu, Settings and capture overlay). Regenerating them needs Google Chrome (set `CHROME=/path/to/binary` to use another one); the PNGs are committed:
+
+```sh
+python3 design/ceibo-shot/gen_readme_images.py
+```
+
+When a mockup or the logo changes, regenerate them and look at every image before committing.
+
 ## Design
 
 The mockups are in `design/ceibo-shot/` (overlay, logo and palette, Settings with its demo states, tray menu, and two Settings alternatives that were not implemented; see its README). `design/system.md` and `design/system.html` hold the design system (colors, type, components) synced from `settings.css` and `overlay.css`. They are standalone HTML pages: open them in a browser.
