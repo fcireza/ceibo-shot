@@ -8,6 +8,7 @@ Features the user picked from the design review of design/ceibo-shot (01 capture
 - S4: "Sí, agregar ítem \"Dar permiso de pantalla…\"" (ci-settings-v2 L10): a macOS tray item, shown while Screen Recording is missing, that requests it / opens the right System Settings pane. Linux and Windows have no such permission: not applicable there.
 - S5: Second round of canvas comments (verbatim): 03-ajustes "Borrala"; 01 palette "Colores predefinidos": "Borra esta seccion"; 01 #recent "Estos son los mas usados, pero por default: red, white, black"; 01 toolbar: "Que me permita moverlo a donde yo quiera"; 06 nav: "Agrega un about sobre el proyecto, repo, licencia, desarrollado por...,"; 06 theme switch: "Dejalos como iconos"; 06 "Ceibo Shot 0.1.0": "quitalo"; 04 every menu-bar icon: "Click Izq. captura. Click Der. menu". S1 changes accordingly: no presets; the color group shows the current color, the most used colors (default red, white, black) and the custom picker; the overlay toolbar can be dragged anywhere.
 - S6: "Sí, implementar el 06": the shipped Settings window becomes the sidebar design (design/ceibo-shot/06-ajustes-alternativa-barra-lateral.html): General (shortcut, open at login) first, Al capturar, Notificaciones (with sound, S2), Actualizaciones (S3), Acerca de, the permissions/requirements entry on top when something is missing, the theme as icons at the bottom of the sidebar, the centered watermark. Replaces the card layout; S2 goes into this layout.
+- S7: "En ajustes, el Desarrollado por: puede ir el perdil de github" — in Acerca de, the author line links to the GitHub profile https://github.com/fcireza (design 06 and the app; open_link gets a third closed id).
 
 ## Tasks
 - [ ] T1 (S3 signing) Generate the updater key pair, store the private key and its password as repository secrets, the public key in tauri.conf.json (route: parent)
@@ -16,6 +17,7 @@ Features the user picked from the design review of design/ceibo-shot (01 capture
 - [ ] T4 (S3) Updates: Tauri updater, release artifacts (latest.json, signatures), install-source detection, Settings UI and tray indicator (route: worker, after T3: both touch Settings)
 - [x] T6 (S5) Apply the second round of canvas comments to the design (route: worker)
 - [x] T5 (S4) macOS tray item "Dar permiso de pantalla…" (route: worker; commit: f6d52e2)
+- [ ] T7 (S7) Author line links to the GitHub profile (route: worker)
 
 ## Log
 - L1: Answers in the design review: implement "Colores libres + últimos usados, Sonido en las notificaciones, Actualizaciones"; keep commenting the design ("Sigo comentando", the design branch stays open). Updater signing: "Generala vos y cargala en GitHub"; key copy: "Solo en GitHub". Homebrew/.deb/.rpm: "Avisar y mostrar el comando". Branch feat/colors-sounds-updates stacked on design/sync-implemented.
@@ -28,3 +30,5 @@ Features the user picked from the design review of design/ceibo-shot (01 capture
 - L8: T5 done in f6d52e2 (pure rule tested RED/GREEN; macOS clippy/tests and Linux clippy in docker green; assess: not due). Unverified: the real permission prompt and whether the tray Enter event fires on macOS; shortcut/--capture captures do not refresh the menu by themselves (the next hover or Settings change does). Note: a parent `git commit -a` had swept the worker's in-progress files into the docs commit; it was undone with a soft reset before pushing and re-split.
 
 - L9: Sound follow-ups in 0026ed7: players fall through on a non-zero exit (run_players in core, tested), Probar reports the failure after up to 3 s, async play_sound/open_link reap their child, PowerShell script built from the constant, cached sound list, deb recommends (pulseaudio-utils | pipewire-bin, sound-theme-freedesktop), AUR libpulse; macOS and Linux (docker) clippy/tests green; assess: not due. Pushed to run CI on Windows.
+- L10: "En ajustes, el Desarrollado por: puede ir el perdil de github" (S7, T7).
+
