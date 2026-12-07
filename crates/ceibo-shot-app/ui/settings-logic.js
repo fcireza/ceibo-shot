@@ -288,13 +288,13 @@
     ].map((b) => ({ ...b, pressed: b.value === appearance }));
   }
 
-  /** The rows of "Acerca de"; `link` is the id the app opens in the browser. */
+  /** The rows of "Acerca de"; `link` is the id the app opens in the browser; `name` is its accessible name when the text alone is not enough. */
   function aboutRows(version) {
     return [
       { label: "Versión", text: String(version || "") },
       { label: "Repositorio", link: "repository", text: "github.com/fcireza/ceibo-shot" },
       { label: "Licencia", text: "MIT" },
-      { label: "Desarrollado por", text: "Federico Cireza" },
+      { label: "Desarrollado por", link: "author", name: "Federico Cireza en GitHub", text: "Federico Cireza" },
       { label: "Proyecto hermano", help: "Ceibo Cap, el grabador de pantalla de un clic.", link: "ceibo-cap", text: "github.com/fcireza/ceibo-cap" },
     ];
   }

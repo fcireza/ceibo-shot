@@ -17,7 +17,7 @@ Features the user picked from the design review of design/ceibo-shot (01 capture
 - [ ] T4 (S3) Updates: Tauri updater, release artifacts (latest.json, signatures), install-source detection, Settings UI and tray indicator (route: worker, after T3: both touch Settings)
 - [x] T6 (S5) Apply the second round of canvas comments to the design (route: worker)
 - [x] T5 (S4) macOS tray item "Dar permiso de pantalla…" (route: worker; commit: f6d52e2)
-- [ ] T7 (S7) Author line links to the GitHub profile (route: worker)
+- [x] T7 (S7) Author line links to the GitHub profile (route: worker)
 
 ## Log
 - L1: Answers in the design review: implement "Colores libres + últimos usados, Sonido en las notificaciones, Actualizaciones"; keep commenting the design ("Sigo comentando", the design branch stays open). Updater signing: "Generala vos y cargala en GitHub"; key copy: "Solo en GitHub". Homebrew/.deb/.rpm: "Avisar y mostrar el comando". Branch feat/colors-sounds-updates stacked on design/sync-implemented.

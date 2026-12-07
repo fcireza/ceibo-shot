@@ -152,7 +152,7 @@
   }
 
   // "Acerca de": the rows come from L.aboutRows; the links open in the browser through the app,
-  // which only knows the two ids.
+  // which only knows the three ids.
   function renderAbout() {
     $("about-rows").replaceChildren(...L.aboutRows(view.version).map((row) => {
       const line = document.createElement("div");
@@ -173,7 +173,7 @@
         button.type = "button";
         button.className = "lnk";
         button.textContent = row.text;
-        button.setAttribute("aria-label", row.label + ": " + row.text + " (se abre en el navegador)");
+        button.setAttribute("aria-label", (row.name || row.label + ": " + row.text) + " (se abre en el navegador)");
         button.addEventListener("click", () => {
           invoke("open_link", { id: row.link }).catch((error) => showError("general", L.errorSlot(error).message));
         });

@@ -342,12 +342,12 @@ test("the theme buttons have accessible names and mark the chosen one", () => {
   assert.equal(S.themeButtons("dark").find((b) => b.pressed).value, "dark");
 });
 
-test("Acerca de shows the version, license, author and the two links", () => {
+test("Acerca de shows the version, license, author and the three links", () => {
   assert.deepEqual(S.aboutRows("0.1.0"), [
     { label: "Versión", text: "0.1.0" },
     { label: "Repositorio", link: "repository", text: "github.com/fcireza/ceibo-shot" },
     { label: "Licencia", text: "MIT" },
-    { label: "Desarrollado por", text: "Federico Cireza" },
+    { label: "Desarrollado por", link: "author", name: "Federico Cireza en GitHub", text: "Federico Cireza" },
     { label: "Proyecto hermano", help: "Ceibo Cap, el grabador de pantalla de un clic.", link: "ceibo-cap", text: "github.com/fcireza/ceibo-cap" },
   ]);
 });
