@@ -24,7 +24,7 @@ Features the user picked from the design review of design/ceibo-shot (01 capture
 - [x] T9 (S8) Tray: left click captures, right click opens the menu (Tauri tray on macOS/Windows; own StatusNotifierItem on Linux); color icon everywhere (route: worker)
 - [x] T10 (S8) Clicking the saved notification reveals the file (route: worker)
 - [x] T11 (S8) Re-sync design/system.md; design 02/04 texts follow the "color always" decision (route: worker)
-- [ ] T12 (S9) README images per system like Ceibo Cap (route: worker)
+- [x] T12 (S9) README images per system like Ceibo Cap (route: worker)
 
 ## Log
 - L1: Answers in the design review: implement "Colores libres + últimos usados, Sonido en las notificaciones, Actualizaciones"; keep commenting the design ("Sigo comentando", the design branch stays open). Updater signing: "Generala vos y cargala en GitHub"; key copy: "Solo en GitHub". Homebrew/.deb/.rpm: "Avisar y mostrar el comando". Branch feat/colors-sounds-updates stacked on design/sync-implemented.
