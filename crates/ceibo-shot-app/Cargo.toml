@@ -18,7 +18,7 @@ chrono = "0.4"
 dirs = "6"
 image = { version = "0.25", default-features = false, features = ["png", "jpeg"] }
 serde = { version = "1.0.229", features = ["derive"] }
-tauri = { version = "2", features = ["tray-icon", "image-png"] }
+tauri = { version = "2", features = ["image-png"] }
 tauri-plugin-autostart = "2"
 tauri-plugin-clipboard-manager = "2"
 tauri-plugin-dialog = "2"
@@ -27,12 +27,20 @@ tauri-plugin-notification = "2"
 tauri-plugin-single-instance = "2"
 xcap = "0.9"
 
+# Tauri's tray (macOS, Windows). Linux has its own StatusNotifierItem tray (src/sni.rs), so the
+# `tray-icon` feature, which pulls libayatana-appindicator, stays off there.
+[target.'cfg(any(target_os = "macos", windows))'.dependencies]
+tauri = { version = "2", features = ["tray-icon", "image-png"] }
+
 [target.'cfg(target_os = "macos")'.dependencies]
 objc2-core-graphics = { version = "0.3", default-features = false, features = ["std", "CGWindow"] }
 
 [target.'cfg(target_os = "linux")'.dependencies]
 # Same features xcap already enables: no new runtime, only the Screenshot portal.
 ashpd = { version = "0.14", default-features = false, features = ["async-io", "screenshot"] }
+# Our own StatusNotifierItem tray (libayatana-appindicator never delivers left clicks).
+# Unlicense; zbus 5 is already in the lock through other crates; async-io runtime, no tokio.
+ksni = { version = "0.3", default-features = false, features = ["async-io", "blocking"] }
 
 [lints]
 workspace = true

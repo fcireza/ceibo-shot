@@ -8,7 +8,7 @@ pkgdesc='One-shortcut screenshots: select, annotate, copy or save'
 arch=('x86_64')
 url='https://github.com/fcireza/ceibo-shot'
 license=('MIT')
-depends=('webkit2gtk-4.1' 'gtk3' 'libayatana-appindicator' 'libpipewire')
+depends=('webkit2gtk-4.1' 'gtk3' 'libpipewire')
 optdepends=('xdg-desktop-portal: screen capture on Wayland'
             'pipewire: pw-play for notification sounds'
             'libpulse: paplay for notification sounds'

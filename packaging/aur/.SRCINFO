@@ -7,7 +7,6 @@ pkgbase = ceibo-shot-bin
 	license = MIT
 	depends = webkit2gtk-4.1
 	depends = gtk3
-	depends = libayatana-appindicator
 	depends = libpipewire
 	optdepends = xdg-desktop-portal: screen capture on Wayland
 	optdepends = pipewire: pw-play for notification sounds

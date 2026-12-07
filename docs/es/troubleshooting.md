@@ -18,14 +18,14 @@ La app escribe sus mensajes de diagnóstico en la salida de error (stderr), con 
 | Síntoma | Causa probable | Solución |
 | --- | --- | --- |
 | La app no instala o no arranca en Ubuntu 22.04 | Los paquetes se arman con glibc 2.36; Ubuntu 22.04 no está soportado | Usá Debian 12+, Ubuntu 24.04+, Fedora o Arch actuales. |
-| `ceibo-shot` no arranca: `error while loading shared libraries: …` | Falta una biblioteca del sistema (WebKitGTK, GTK 3, ayatana-appindicator, PipeWire) | Instalá `webkit2gtk-4.1`, `gtk3`, `ayatana-appindicator` y `libpipewire` (en Debian/Ubuntu: `sudo apt install libwebkit2gtk-4.1-0 libgtk-3-0 libayatana-appindicator3-1 libpipewire-0.3-0`). |
+| `ceibo-shot` no arranca: `error while loading shared libraries: …` | Falta una biblioteca del sistema (WebKitGTK, GTK 3, PipeWire) | Instalá `webkit2gtk-4.1`, `gtk3` y `libpipewire` (en Debian/Ubuntu: `sudo apt install libwebkit2gtk-4.1-0 libgtk-3-0 libpipewire-0.3-0`). |
 | Ajustes muestra **Faltan requisitos → xdg-desktop-portal** (Wayland) | El portal no está corriendo ni se puede arrancar | `sudo apt install xdg-desktop-portal xdg-desktop-portal-gnome` (Fedora: `sudo dnf install …`; Arch: `sudo pacman -S …`; KDE: `xdg-desktop-portal-kde`). Al volver a Ajustes la fila se va. |
 | En Wayland la captura falla o no aparece nada | El portal de capturas no responde o la captura fue denegada | Revisá que corra `xdg-desktop-portal` con el backend de tu escritorio. El primer uso puede abrir un diálogo de permiso del escritorio; aceptalo. Sin portal, la app prueba las vías propias de xcap (GNOME Shell, wlroots) y, si fallan, el aviso dice los dos errores. |
 | El atajo no hace nada en Wayland | Wayland no deja que las apps registren atajos globales | Instalá la [extensión de GNOME](install.md#extensión-de-gnome), usá **Capturar área** en la bandeja, o asigná `ceibo-shot --capture` a un atajo de tu escritorio. |
 | Ajustes muestra **Faltan requisitos → Extensión de GNOME para el atajo** | GNOME Shell no informa la extensión como habilitada | `gnome-extensions install --force …zip`, `gnome-extensions enable ceibo-shot@fcireza.github.io` y cerrá sesión y volvé a entrar. Una extensión instalada después de iniciar sesión no se carga hasta entonces. |
 | Con la extensión en X11 se abre dos veces | La app y la extensión registran Ctrl+Alt+S | Dejá un solo atajo (ver el [README de la extensión](../../gnome-extension/README.md)). Si disparan los dos, la app ignora el segundo mientras el overlay está abierto. |
 | En Wayland la captura sale siempre en el mismo monitor | Wayland no informa dónde está el cursor | Es una limitación conocida: siempre el monitor principal (ver [Estado por sistema](../PLATFORMS.md)). |
-| No se ve el ícono en GNOME | GNOME no muestra íconos de bandeja sin una extensión | Usá el botón del panel de la [extensión de GNOME](install.md#extensión-de-gnome) o la extensión «AppIndicator». |
+| No se ve el ícono de la bandeja en Linux (el terminal dice «no tray icon») | El ícono es un StatusNotifierItem: necesita un escritorio que lo muestre. GNOME puro no lo hace | En GNOME usá el botón del panel de la [extensión de GNOME](install.md#extensión-de-gnome) (o la extensión «AppIndicator»). En otros escritorios, activá el área de notificación / bandeja del sistema. El ícono aparece solo cuando hay uno. |
 
 ## Windows (experimental)
 

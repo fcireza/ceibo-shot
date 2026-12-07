@@ -13,6 +13,7 @@ pub mod reveal;
 pub mod settings;
 pub mod shortcut;
 pub mod sound;
+pub mod tray;
 
 /// Product name shown to people.
 pub const PRODUCT_NAME: &str = "Ceibo Shot";

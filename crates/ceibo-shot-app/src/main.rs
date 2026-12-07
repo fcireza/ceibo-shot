@@ -11,6 +11,8 @@ mod ready;
 mod requirements;
 mod settings;
 mod shortcut;
+#[cfg(target_os = "linux")]
+mod sni;
 mod sound;
 mod spike;
 mod tray;

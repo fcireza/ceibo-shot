@@ -44,7 +44,7 @@ jobs:
               attempt=$((attempt + 1))
             done
           }
-          PKGS="libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libxdo-dev libssl-dev patchelf libxcb1-dev libxrandr-dev libdbus-1-dev libpipewire-0.3-dev libwayland-dev libegl-dev libgbm-dev clang libglib2.0-bin"
+          PKGS="libwebkit2gtk-4.1-dev librsvg2-dev libxdo-dev libssl-dev patchelf libxcb1-dev libxrandr-dev libdbus-1-dev libpipewire-0.3-dev libwayland-dev libegl-dev libgbm-dev clang libglib2.0-bin"
           retry timeout -k 10 300 sudo apt-get update
           retry timeout -k 10 300 sudo apt-get install -y --no-install-recommends --download-only $PKGS
           sudo apt-get install -y --no-install-recommends $PKGS

@@ -56,7 +56,7 @@ If Ceibo Shot is running, it asks the running app for a capture. If it is not, i
 
 ## The tray menu
 
-Click (or right click, depending on the system) the icon in the menu bar or tray:
+**Left click** the icon in the menu bar or tray to **capture** (same as the shortcut); **right click** opens the menu. The icon is always the color one, on every system (on macOS it is not tinted by the bar). The menu is the same everywhere, except the first item (macOS only):
 
 | Item | What it does |
 | --- | --- |
@@ -67,6 +67,8 @@ Click (or right click, depending on the system) the icon in the menu bar or tray
 | **Ajustes…** (Settings…) | Opens the [Settings](settings.md) window (⌘, on macOS, Ctrl+, elsewhere). |
 | Ceibo Shot *version* | A disabled line with the version. |
 | **Salir** (Quit) | Closes Ceibo Shot (⌘Q on macOS, Ctrl+Q elsewhere). |
+
+On Linux the icon is Ceibo Shot's own StatusNotifierItem: it needs a desktop that shows those (KDE Plasma, XFCE, Cinnamon, MATE, or GNOME with the extension; see [Troubleshooting](troubleshooting.md)).
 
 The tooltip of the icon reads `Ceibo Shot (⌥⌘S)` with the current shortcut.
 
