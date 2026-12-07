@@ -7,7 +7,7 @@ crates/ceibo-shot-core/   lógica pura (geometría, nombres de archivo, ajustes,
 crates/ceibo-shot-app/    la app (Rust + Tauri 2): src/ (ventanas, captura, bandeja), ui/ (overlay y Ajustes, con tests de Node)
 gnome-extension/          extensión de GNOME Shell (con tests, esquema y ESLint)
 brand/                    logo y assets (svg/, png/) generados con gen_assets.py
-design/                   diseño: ceibo-shot/ (captura, logo, Ajustes, menú), ajustes-v2/ y el sistema de diseño (system.md, system.html)
+design/                   diseño: ceibo-shot/ (captura, logo, Ajustes, menú) y el sistema de diseño (system.md, system.html)
 packaging/                paquete de Arch (aur/) y notas de Fedora
 Formula/, Casks/          Homebrew: fórmula de Linux y cask de macOS
 scripts/release/          scripts de empaquetado, checksums y reintentos de CI
@@ -18,7 +18,7 @@ odd/tasks/                especificaciones, decisiones y tareas del proyecto (el
 
 ## Compilar
 
-Necesitás Rust estable y, en Linux, las librerías de Tauri (`libwebkit2gtk-4.1-dev`, `libayatana-appindicator3-dev`, `libpipewire-0.3-dev`, entre otras: la lista completa está en el job `rust` de `.github/workflows/ci.yml` y en `scripts/release/linux-build-deps.sh`).
+Necesitás Rust estable y, en Linux, las librerías de Tauri (`libwebkit2gtk-4.1-dev`, `libdbus-1-dev`, `libpipewire-0.3-dev`, entre otras: la lista completa está en el job `rust` de `.github/workflows/ci.yml` y en `scripts/release/linux-build-deps.sh`).
 
 ```sh
 cargo build -p ceibo-shot-app --release     # binario en target/release/ceibo-shot
@@ -91,9 +91,19 @@ El logo sale de un solo script. Para regenerar `brand/svg` y `brand/png`:
 python3 brand/gen_assets.py
 ```
 
+## Imágenes del README
+
+Las imágenes de `docs/images/` (`capture.png`, `design-macos.png`, `design-windows.png`, `design-linux.png`, de 1920×1230) salen de las maquetas de `design/ceibo-shot/` (menú de la barra, Ajustes y captura). Para regenerarlas hace falta Google Chrome (con `CHROME=/ruta/al/binario` se usa otro) y se versionan los PNG:
+
+```sh
+python3 design/ceibo-shot/gen_readme_images.py
+```
+
+Cuando cambia una maqueta o el logo, regeneralas y mirá cada imagen antes de commitear.
+
 ## Diseño
 
-Las maquetas están en `design/ceibo-shot/` (captura, logo y paleta, Ajustes, menú de la barra; ver [design/ceibo-shot/README.md](../../design/ceibo-shot/README.md)). Las alternativas del panel de Ajustes y la elegida («02 Tarjetas plegables») están en `design/ajustes-v2/`, y el sistema de diseño sincronizado con `settings.css` y `overlay.css`, en `design/system.md` y `design/system.html`.
+Las maquetas están en `design/ceibo-shot/` (captura, logo y paleta, Ajustes, menú de la barra; ver [design/ceibo-shot/README.md](../../design/ceibo-shot/README.md)). Ahí también están los estados de Ajustes y dos alternativas que no se implementaron. El sistema de diseño sincronizado con `settings.css` y `overlay.css` está en `design/system.md` y `design/system.html`.
 
 ## Convenciones
 

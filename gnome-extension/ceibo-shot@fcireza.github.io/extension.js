@@ -21,7 +21,7 @@ const CeiboButton = GObject.registerClass(
           this._onCapture = onCapture;
           this.add_child(
               new St.Icon({
-                  gicon: Gio.icon_new_for_string(`${extension.path}/icons/ceibo-shot-symbolic.svg`),
+                  gicon: Gio.icon_new_for_string(`${extension.path}/icons/ceibo-shot.svg`),
                   style_class: 'system-status-icon',
               })
           );

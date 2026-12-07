@@ -9,6 +9,7 @@ use std::path::{Path, PathBuf};
 use serde::{Deserialize, Serialize};
 
 use crate::shortcut::{self, Platform};
+use crate::sound;
 
 /// File name inside the app config dir.
 pub const FILE_NAME: &str = "settings.json";
@@ -63,6 +64,12 @@ pub struct Settings {
     /// Notify when a screenshot is copied to the clipboard (default off).
     #[serde(default)]
     pub notify_copied: bool,
+    /// Play a system sound with the notifications (default off, also in an old file).
+    #[serde(default)]
+    pub sound_enabled: bool,
+    /// The chosen system sound; `None` until one is chosen (the OS default is used then).
+    #[serde(default)]
+    pub sound_name: Option<String>,
 }
 
 /// What Ceibo Shot can tell the person with a system notification.
@@ -95,7 +102,24 @@ impl Settings {
             reveal_after_save: true,
             notify_saved: true,
             notify_copied: false,
+            sound_enabled: false,
+            sound_name: None,
         }
+    }
+
+    /// Checks the sound name against the sounds the system has: an unknown name (or none, with
+    /// the sound on) becomes the OS default; with the sound off an unknown name is dropped.
+    pub fn with_sound_checked(mut self, platform: Platform, available: &[String]) -> Settings {
+        let known = self
+            .sound_name
+            .as_deref()
+            .filter(|n| available.iter().any(|a| a == n));
+        self.sound_name = match (known, self.sound_enabled) {
+            (Some(n), _) => Some(n.to_string()),
+            (None, true) => sound::resolve(platform, None, available),
+            (None, false) => None,
+        };
+        self
     }
 }
 
@@ -237,6 +261,65 @@ mod tests {
         assert!(mac.reveal_after_save);
         assert!(mac.notify_saved);
         assert!(!mac.notify_copied);
+        // Sound: off, no name chosen.
+        assert!(!mac.sound_enabled);
+        assert_eq!(mac.sound_name, None);
+    }
+
+    #[test]
+    fn an_old_file_loads_with_the_sound_off_and_no_name() {
+        let s: Settings = serde_json::from_str(r#"{"format":"jpg"}"#).unwrap();
+        assert!(!s.sound_enabled);
+        assert_eq!(s.sound_name, None);
+        let s: Settings = serde_json::from_str(r#"{"sound_enabled":true}"#).unwrap();
+        assert!(s.sound_enabled);
+        assert_eq!(s.sound_name, None);
+    }
+
+    #[test]
+    fn the_sound_name_is_checked_against_the_listed_sounds() {
+        let list = vec!["Basso".to_string(), "Glass".to_string()];
+        let mut s = Settings::defaults_for(MacOs);
+        s.sound_enabled = true;
+        s.sound_name = Some("Basso".into());
+        assert_eq!(
+            s.clone()
+                .with_sound_checked(MacOs, &list)
+                .sound_name
+                .as_deref(),
+            Some("Basso")
+        );
+        s.sound_name = Some("Gone".into());
+        assert_eq!(
+            s.clone()
+                .with_sound_checked(MacOs, &list)
+                .sound_name
+                .as_deref(),
+            Some("Glass")
+        );
+        // Switched on with no name: the OS default.
+        s.sound_name = None;
+        assert_eq!(
+            s.clone()
+                .with_sound_checked(MacOs, &list)
+                .sound_name
+                .as_deref(),
+            Some("Glass")
+        );
+        // Switched off: nothing to choose, an unknown name is dropped, a known one is kept.
+        s.sound_enabled = false;
+        assert_eq!(s.clone().with_sound_checked(MacOs, &list).sound_name, None);
+        s.sound_name = Some("Basso".into());
+        assert_eq!(
+            s.clone()
+                .with_sound_checked(MacOs, &list)
+                .sound_name
+                .as_deref(),
+            Some("Basso")
+        );
+        // No sounds on the system: no name.
+        s.sound_enabled = true;
+        assert_eq!(s.with_sound_checked(MacOs, &[]).sound_name, None);
     }
 
     #[test]
@@ -313,11 +396,13 @@ mod tests {
             reveal_after_save: false,
             notify_saved: false,
             notify_copied: true,
+            sound_enabled: true,
+            sound_name: Some("Glass".into()),
         };
         let v: serde_json::Value = serde_json::to_value(&s).unwrap();
         assert_eq!(
             v,
-            serde_json::json!({"shortcut":"Ctrl+Alt+S","save_folder":"/tmp/shots","format":"jpg","appearance":"dark","open_at_login":true,"reveal_after_save":false,"notify_saved":false,"notify_copied":true})
+            serde_json::json!({"shortcut":"Ctrl+Alt+S","save_folder":"/tmp/shots","format":"jpg","appearance":"dark","open_at_login":true,"reveal_after_save":false,"notify_saved":false,"notify_copied":true,"sound_enabled":true,"sound_name":"Glass"})
         );
         assert_eq!(serde_json::from_value::<Settings>(v).unwrap(), s);
     }
@@ -384,6 +469,8 @@ mod tests {
             reveal_after_save: false,
             notify_saved: false,
             notify_copied: true,
+            sound_enabled: true,
+            sound_name: Some("Glass".into()),
         };
         save(&path, &s).unwrap();
         assert!(!dir.join("nested").join("settings.json.tmp").exists());

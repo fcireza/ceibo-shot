@@ -5,6 +5,8 @@
   const { listen } = window.__TAURI__.event;
   const L = window.CeiboShot;
   const A = window.CeiboAnnotate;
+  const C = window.CeiboColors;
+  const T = window.CeiboToolbar;
   const $ = (id) => document.getElementById(id);
 
   const img = $("frame");
@@ -25,7 +27,9 @@
     frame: null, // {id, width, height}: the captured bitmap, in frame pixels
     sel: null, // the selection {x, y, w, h}, in CSS pixels
     tool: null, // an annotation tool, or null to move/resize the selection
-    color: A.PALETTE[0].color,
+    color: C.DEFAULT_COLORS[0],
+    uses: [], // [hex, count] pairs: how many annotations each color has drawn, in first-use order
+    tbPos: null, // where the user dragged the toolbar ({x, y}), or null to follow the selection
     stack: A.createStack(),
     draft: null, // the shape being dragged
     drag: null, // {kind: "create" | "move" | "resize" | "draw", ...}
@@ -79,7 +83,8 @@
     const creating = state.drag && state.drag.kind === "create";
     tb.hidden = !!creating;
     if (!creating) {
-      const at = L.placeToolbar(state.sel, { width: tb.offsetWidth, height: tb.offsetHeight }, bounds());
+      const size = { width: tb.offsetWidth, height: tb.offsetHeight };
+      const at = state.tbPos ? T.clampPosition(state.tbPos, size, bounds()) : L.placeToolbar(state.sel, size, bounds());
       place(tb, at.x, at.y);
     }
     $("undo").disabled = !state.stack.canUndo();
@@ -110,9 +115,12 @@
     state.drag = null;
     state.editing = null;
     state.busy = false;
+    gripDrag = null;
+    tb.classList.remove("moving");
     state.stack.clear();
     textInput.hidden = true;
     textInput.value = "";
+    closePicker(false);
     showNotice("");
     syncTools();
     document.body.style.cursor = "";
@@ -142,16 +150,243 @@
     for (const b of tb.querySelectorAll(".sw")) b.setAttribute("aria-pressed", String(b.dataset.color === state.color));
   }
 
-  for (const entry of A.PALETTE) {
-    const b = document.createElement("button");
-    b.className = "sw";
-    b.dataset.color = entry.color;
-    b.title = entry.name;
-    b.setAttribute("aria-label", entry.name);
-    b.style.background = entry.color;
-    if (entry.color === "#ffffff") b.style.borderColor = "rgba(255,255,255,.35)";
-    $("palette").appendChild(b);
+  // ---- Colors: the current one, the most used ones and the picker ----
+
+  // The overlay webview's localStorage keeps them across captures and restarts. It may be
+  // unavailable or hold anything: invalid values are dropped, and a failed write is ignored.
+  function loadColors() {
+    let raw = null;
+    try {
+      raw = localStorage.getItem(C.STORAGE_KEY);
+    } catch (_) { /* storage unavailable: start with the defaults */ }
+    const stored = C.parseStored(raw);
+    if (stored.current) state.color = stored.current;
+    state.uses = stored.uses;
   }
+
+  function saveColors() {
+    try {
+      localStorage.setItem(C.STORAGE_KEY, C.serializeStored({ current: state.color, uses: state.uses }));
+    } catch (_) { /* the colors just won't be remembered */ }
+  }
+
+  function renderColors() {
+    const cur = $("cur");
+    cur.style.background = state.color;
+    cur.setAttribute("aria-label", "Color actual: " + state.color.toUpperCase());
+    const box = $("recent");
+    box.textContent = "";
+    const counts = new Map(state.uses);
+    for (const c of C.mostUsed(state.uses)) {
+      const n = counts.get(c) || 0;
+      const label = `Más usado: ${C.colorName(c)}${n ? ` (${n} ${n === 1 ? "uso" : "usos"})` : ""}`;
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "sw rc";
+      b.dataset.color = c;
+      b.style.background = c;
+      b.title = label;
+      b.setAttribute("aria-label", label);
+      box.appendChild(b);
+    }
+    syncTools();
+  }
+
+  function useColor(c) {
+    state.color = c;
+    saveColors();
+    renderColors();
+  }
+
+  /** An annotation was drawn with `color`: one more use. */
+  function noteUse(color) {
+    state.uses = C.recordUse(state.uses, color);
+    saveColors();
+    renderColors();
+  }
+
+  // The picker: a saturation/brightness square, a hue slider and a hex field.
+  const pop = $("pop");
+  const pkb = $("pkb");
+  const sv = $("sv");
+  const hue = $("hue");
+  const hex = $("hex");
+  let hsv = { h: 0, s: 1, v: 1 };
+
+  function drawPicker(fromHex) {
+    const rgb = C.hsvToRgb(hsv);
+    const x = C.toHex(rgb);
+    sv.style.setProperty("--h", String(Math.round(hsv.h)));
+    $("svt").style.left = hsv.s * 100 + "%";
+    $("svt").style.top = (1 - hsv.v) * 100 + "%";
+    hue.value = String(Math.round(hsv.h) % 360);
+    $("prev").style.background = x;
+    $("rgb").textContent = rgb.join(", ");
+    sv.setAttribute("aria-valuenow", String(Math.round(hsv.s * 100)));
+    sv.setAttribute("aria-valuetext", `Saturación ${Math.round(hsv.s * 100)} %, brillo ${Math.round(hsv.v * 100)} %`);
+    if (!fromHex) hex.value = x.toUpperCase();
+    hex.removeAttribute("aria-invalid");
+  }
+
+  const pickerOpen = () => !pop.hidden;
+
+  function closePicker(returnFocus) {
+    pop.hidden = true;
+    pkb.setAttribute("aria-expanded", "false");
+    if (returnFocus) pkb.focus();
+  }
+
+  function openPicker() {
+    hsv = C.hexToHsv(state.color) || hsv;
+    drawPicker(false);
+    pop.hidden = false;
+    // Open toward the side with room (the toolbar can be anywhere on the screen).
+    const way = T.popoverPlacement(
+      $("palette").getBoundingClientRect(),
+      { width: pop.offsetWidth, height: pop.offsetHeight },
+      bounds(),
+    );
+    pop.classList.toggle("below", way.vertical === "below");
+    pop.classList.toggle("left", way.horizontal === "left");
+    pkb.setAttribute("aria-expanded", "true");
+    sv.focus();
+  }
+
+  function svAt(e) {
+    const r = sv.getBoundingClientRect();
+    hsv = {
+      h: hsv.h,
+      s: Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)),
+      v: 1 - Math.max(0, Math.min(1, (e.clientY - r.top) / r.height)),
+    };
+    drawPicker(false);
+  }
+
+  let draggingSv = false;
+  sv.addEventListener("pointerdown", (e) => {
+    draggingSv = true;
+    sv.setPointerCapture(e.pointerId);
+    svAt(e);
+    e.preventDefault();
+    sv.focus();
+  });
+  sv.addEventListener("pointermove", (e) => { if (draggingSv) svAt(e); });
+  sv.addEventListener("pointerup", () => { draggingSv = false; });
+  sv.addEventListener("pointercancel", () => { draggingSv = false; });
+  sv.addEventListener("keydown", (e) => {
+    const next = C.stepSv(hsv, e.key, e.shiftKey);
+    if (!next) return;
+    e.preventDefault();
+    hsv = next;
+    drawPicker(false);
+  });
+  hue.addEventListener("input", () => {
+    hsv = { ...hsv, h: Number(hue.value) };
+    drawPicker(false);
+  });
+  hex.addEventListener("input", () => {
+    const x = C.parseHex(hex.value);
+    if (x) {
+      hsv = C.hexToHsv(x);
+      drawPicker(true);
+    } else {
+      hex.setAttribute("aria-invalid", "true");
+    }
+  });
+
+  function applyPicker() {
+    const x = C.parseHex(hex.value);
+    if (!x) {
+      hex.setAttribute("aria-invalid", "true");
+      hex.focus();
+      return;
+    }
+    useColor(x);
+    closePicker(true);
+  }
+
+  pkb.addEventListener("click", () => (pickerOpen() ? closePicker(true) : openPicker()));
+  $("puse").addEventListener("click", applyPicker);
+  $("pcancel").addEventListener("click", () => closePicker(true));
+  pop.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") {
+      e.stopPropagation(); // closes the picker only, never the capture
+      closePicker(true);
+    } else if (e.key === "Enter" && e.target === hex) {
+      e.stopPropagation();
+      e.preventDefault();
+      applyPicker();
+    }
+  });
+  // A click anywhere outside the picker closes it.
+  window.addEventListener("mousedown", (e) => {
+    if (pickerOpen() && !pop.contains(e.target) && e.target !== pkb) closePicker(false);
+  }, true);
+
+  loadColors();
+  renderColors();
+
+  // ---- Toolbar: draggable anywhere by its handle ----
+
+  const grip = $("grip");
+  const loadTbPos = () => {
+    try {
+      return T.parseStored(localStorage.getItem(T.STORAGE_KEY));
+    } catch (_) {
+      return null; // storage unavailable: the toolbar just follows the selection
+    }
+  };
+  function saveTbPos() {
+    try {
+      if (state.tbPos) localStorage.setItem(T.STORAGE_KEY, T.serialize(state.tbPos));
+      else localStorage.removeItem(T.STORAGE_KEY);
+    } catch (_) { /* the position just won't be remembered */ }
+  }
+  const tbSize = () => ({ width: tb.offsetWidth, height: tb.offsetHeight });
+  state.tbPos = loadTbPos();
+
+  let gripDrag = null;
+  grip.addEventListener("pointerdown", (ev) => {
+    if (ev.button !== 0) return;
+    commitText(); // preventDefault below suppresses mousedown, which would have committed it
+    gripDrag = { dx: ev.clientX - tb.offsetLeft, dy: ev.clientY - tb.offsetTop };
+    grip.setPointerCapture(ev.pointerId);
+    tb.classList.add("moving");
+    ev.preventDefault();
+    ev.stopPropagation();
+  });
+  grip.addEventListener("pointermove", (ev) => {
+    if (!gripDrag) return;
+    state.tbPos = T.clampPosition({ x: ev.clientX - gripDrag.dx, y: ev.clientY - gripDrag.dy }, tbSize(), bounds());
+    closePicker(false);
+    schedule();
+  });
+  const endGripDrag = () => {
+    if (!gripDrag) return;
+    gripDrag = null;
+    tb.classList.remove("moving");
+    saveTbPos();
+  };
+  grip.addEventListener("pointerup", endGripDrag);
+  grip.addEventListener("pointercancel", endGripDrag);
+  grip.addEventListener("keydown", (ev) => {
+    if (ev.key === "Home") {
+      ev.stopPropagation();
+      ev.preventDefault();
+      state.tbPos = null; // back to following the selection
+    } else {
+      const stored = state.tbPos || { x: tb.offsetLeft, y: tb.offsetTop };
+      const from = T.clampPosition(stored, tbSize(), bounds());
+      const next = T.stepPosition(from, ev.key, ev.shiftKey);
+      if (!next) return;
+      ev.preventDefault();
+      ev.stopPropagation();
+      state.tbPos = T.clampPosition(next, tbSize(), bounds());
+    }
+    closePicker(false);
+    saveTbPos();
+    schedule();
+  });
 
   tb.addEventListener("mousedown", () => commitText(), true);
   tb.addEventListener("click", (e) => {
@@ -160,7 +395,7 @@
     if (button.dataset.tool) {
       state.tool = state.tool === button.dataset.tool ? null : button.dataset.tool;
     } else if (button.dataset.color) {
-      state.color = button.dataset.color;
+      useColor(button.dataset.color);
     } else if (button.id === "undo") {
       undo();
     } else if (button.id === "copy") {
@@ -211,6 +446,7 @@
     textInput.value = "";
     if (text.trim() !== "") {
       state.stack.push(A.textShape(editing.fp, text, { color: editing.color, size: editing.size }));
+      noteUse(editing.color);
     }
     schedule();
   }
@@ -304,7 +540,10 @@
     if (d.kind === "create" && (state.sel.w < L.MIN_SIZE || state.sel.h < L.MIN_SIZE)) {
       state.sel = null;
     } else if (d.kind === "draw") {
-      if (!A.isDegenerate(state.draft)) state.stack.push(state.draft);
+      if (!A.isDegenerate(state.draft)) {
+        state.stack.push(state.draft);
+        if (state.draft.tool !== "blur") noteUse(state.draft.color); // pixelate draws no color
+      }
       state.draft = null;
     }
     updateCursor(point(e));
@@ -364,6 +603,12 @@
   // ---- Keyboard ----
 
   window.addEventListener("keydown", (e) => {
+    if (pop.contains(e.target)) return; // the picker handles its own keys
+    if (e.key === "Escape" && pickerOpen()) {
+      e.preventDefault();
+      closePicker(true);
+      return;
+    }
     const action = L.keyAction(e, { editing: !!state.editing, hasSelection: !!state.sel && !state.drag });
     if (!action) return;
     e.preventDefault();

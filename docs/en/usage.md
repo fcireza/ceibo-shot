@@ -56,10 +56,11 @@ If Ceibo Shot is running, it asks the running app for a capture. If it is not, i
 
 ## The tray menu
 
-Click (or right click, depending on the system) the icon in the menu bar or tray:
+**Left click** the icon in the menu bar or tray to **capture** (same as the shortcut); **right click** opens the menu. The icon is always the color one, on every system (on macOS it is not tinted by the bar). The menu is the same everywhere, except the first item (macOS only):
 
 | Item | What it does |
 | --- | --- |
+| **Dar permiso de pantalla…** (Grant screen permission…) | macOS only, at the top, and only while the Screen Recording permission is missing: it requests it and opens System Settings on that pane. It disappears once granted. |
 | **Capturar área** (Capture area) | Starts a capture. It shows the saved shortcut on the right while the shortcut is registered. |
 | **Atajo no disponible: …** (Shortcut not available: …) | Only shown when the shortcut cannot be registered (another app owns it, or Wayland); it says why. |
 | **Abrir carpeta** (Open folder) | Opens the save folder. |
@@ -67,8 +68,10 @@ Click (or right click, depending on the system) the icon in the menu bar or tray
 | Ceibo Shot *version* | A disabled line with the version. |
 | **Salir** (Quit) | Closes Ceibo Shot (⌘Q on macOS, Ctrl+Q elsewhere). |
 
+On Linux the icon is Ceibo Shot's own StatusNotifierItem: it needs a desktop that shows those (KDE Plasma, XFCE, Cinnamon, MATE, or GNOME with the extension; see [Troubleshooting](troubleshooting.md)).
+
 The tooltip of the icon reads `Ceibo Shot (⌥⌘S)` with the current shortcut.
 
 ## Notices
 
-Set in Settings > **Avisos**: **Captura guardada** (on by default) and **Captura copiada** (off by default). A failed capture, copy or save is always shown. When the Screen Recording permission is missing on macOS, the first capture asks for it and opens the right System Settings pane.
+Set in Settings > **Notificaciones** (Notifications), which can also play a system sound: **Captura guardada** (on by default) and **Captura copiada** (off by default). A failed capture, copy or save is always shown. When the Screen Recording permission is missing on macOS, the first capture asks for it and opens the right System Settings pane.

@@ -4,13 +4,9 @@ const A = require("./annotate.js");
 
 const red = { color: "#ec3a22", width: 3, size: 22 };
 
-test("the palette is the design's five colors, red first", () => {
-  assert.deepEqual(A.PALETTE.map((p) => p.color), ["#ec3a22", "#ffb04a", "#28c840", "#0a84ff", "#ffffff"]);
+test("the annotation tools, in toolbar order (the palette moved to colors.js)", () => {
   assert.deepEqual(A.TOOLS, ["pen", "line", "arrow", "rect", "text", "marker", "blur"]);
-});
-
-test("the palette names (tooltips and screen reader labels) are in Spanish", () => {
-  assert.deepEqual(A.PALETTE.map((p) => p.name), ["Rojo", "Ámbar", "Verde", "Azul", "Blanco"]);
+  assert.equal(A.PALETTE, undefined);
 });
 
 test("styleFor scales widths by frame pixels per CSS pixel", () => {

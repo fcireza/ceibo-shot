@@ -22,6 +22,17 @@ pub fn open_screen_recording_pane() -> Result<(), String> {
         .map_err(|e| format!("no se pudo abrir Ajustes del Sistema: {e}"))
 }
 
+/// The tray item "Dar permiso de pantalla…": asks for the permission (the system prompt) and
+/// opens the Screen Recording pane unless it was granted right away.
+#[cfg(target_os = "macos")]
+pub fn request_and_open_pane() {
+    if !objc2_core_graphics::CGRequestScreenCaptureAccess() {
+        if let Err(e) = open_screen_recording_pane() {
+            eprintln!("ceibo-shot: {e}");
+        }
+    }
+}
+
 #[cfg(not(target_os = "macos"))]
 pub fn open_screen_recording_pane() -> Result<(), String> {
     Err("este sistema no tiene un permiso de Grabación de pantalla".to_string())

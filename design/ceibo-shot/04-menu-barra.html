@@ -1,4 +1,4 @@
-<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Ceibo Shot — Menú de la barra</title>
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Ceibo Shot — Menú de la barra y de la bandeja</title>
 <style>:root{--ink:#1a1218;--text:#1d1d1f;--muted:#5c5c63;--line:#cfcfd4;--card:#fff;--bg:#f3f1f2;--accent:#c8261b;--brand:#ec3a22;--flame:#ff7a3a;--amber:#ffb04a;--tile:#2c2f3b;--night:#14161d;--ok:#1f7a45}
 *{box-sizing:border-box}
 body{margin:0;font:14px/1.45 -apple-system,"SF Pro Text","Segoe UI",system-ui,sans-serif;color:var(--text);background:var(--bg)}
@@ -6,48 +6,76 @@ h1,h2,h3{font-family:ui-rounded,"SF Pro Rounded",Nunito,"Segoe UI",system-ui,san
 :focus-visible{outline:3px solid var(--flame);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 body{background:linear-gradient(150deg,#5f86c0,#26385e);min-height:100vh;padding:24px 16px;display:flex;gap:24px;justify-content:center;flex-wrap:wrap;color:var(--text)}
-figure{margin:0;width:330px}figcaption{color:#fff;font-weight:600;margin:0 0 10px;text-shadow:0 1px 2px rgba(0,0,0,.4)}
+figure{margin:0;width:340px}figcaption{color:#fff;font-weight:600;margin:0 0 10px;text-shadow:0 1px 2px rgba(0,0,0,.4)}figcaption .cl{display:block;font-weight:500;font-size:13px}
+.tap{margin-right:auto;background:var(--ink);color:#fff;border:1px solid rgba(255,255,255,.3);border-radius:6px;padding:0 8px;font-size:12px;line-height:20px;white-space:nowrap}.tap b{font-weight:700}
+.gbar .tap{margin:0}
 .bar{height:26px;border-radius:6px;background:rgba(255,255,255,.55);display:flex;justify-content:flex-end;align-items:center;gap:12px;padding:0 10px;font-weight:500}.bar svg{width:18px;height:18px;display:block}
-.menu{margin:4px 0 0 auto;width:268px;background:rgba(246,246,248,.96);border:1px solid var(--line);border-radius:10px;box-shadow:0 14px 40px rgba(0,0,0,.4);padding:5px;list-style:none}
+.menu{margin:4px 0 0 auto;width:288px;background:rgba(246,246,248,.96);border:1px solid var(--line);border-radius:10px;box-shadow:0 14px 40px rgba(0,0,0,.4);padding:5px;list-style:none}
 .menu li{display:flex;align-items:center;gap:8px;padding:4px 10px 4px 22px;border-radius:5px;position:relative}
 .menu li:hover,.menu li:focus-visible{background:#0a60d0;color:#fff;outline:none}
-.menu li.head{font-weight:700}.menu li .k{margin-left:auto;color:var(--muted)}.menu li:hover .k{color:#fff}
+.menu li.dark{color:#fff}.menu li .k{margin-left:auto;color:var(--muted)}.menu li:hover .k{color:#fff}
 .menu li[aria-disabled=true]{color:var(--muted)}.menu li[aria-disabled=true]:hover{background:none;color:var(--muted)}
 .menu hr{border:0;border-top:1px solid var(--line);margin:5px 4px}
 .nw{display:inline-block;width:8px;height:8px;border-radius:50%;background:#f08a1c}
+.menu li.long{display:block;padding-left:22px;max-width:100%;white-space:normal}.gbar{height:30px;border-radius:0 0 8px 8px;background:var(--ink);display:flex;justify-content:space-between;align-items:center;padding:0 14px;color:#fff;font-size:13px;font-weight:600}.gbar .ic{width:18px;height:18px;color:#fff;display:block}.gm{margin:6px auto 0;width:230px;background:#1c1e27;border-radius:14px;padding:6px;list-style:none;color:#fff;box-shadow:0 14px 40px rgba(0,0,0,.5)}.gm li{padding:8px 12px;border-radius:8px}.gm li:hover,.gm li:focus-visible{background:rgba(255,255,255,.14);outline:none}.gm li:focus-visible{outline:3px solid var(--flame)}
 .note{color:#fff;margin:14px 0 0;text-shadow:0 1px 2px rgba(0,0,0,.4)}
 </style></head><body>
-<figure aria-label="Menú de Ceibo Shot"><figcaption>macOS</figcaption>
- <div class="bar" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="-25.25 -1.96 107.92 107.92"><defs><linearGradient id="g1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff7a3a"/><stop offset=".55" stop-color="#ec3a22"/><stop offset="1" stop-color="#b8161c"/></linearGradient><linearGradient id="g2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffb04a"/><stop offset=".6" stop-color="#ff6a2c"/><stop offset="1" stop-color="#e8351e"/></linearGradient></defs><g transform="translate(50 90)"><path d="M0 0C-30 -16 -36 -52 -9 -76C-24 -50 -17 -22 0 0Z" fill="#8e8e93" fill-opacity="0.55" transform="rotate(0)"/><path d="M0 0C-30 -16 -36 -52 -9 -76C-24 -50 -17 -22 0 0Z" fill="#8e8e93" fill-opacity="0.78" transform="rotate(-11)"/><path d="M0 0C-30 -16 -36 -52 -9 -76C-24 -50 -17 -22 0 0Z" fill="#8e8e93" fill-opacity="1" transform="rotate(-22)"/></g><path d="M-20.40 24.48V2.90H1.19 M56.23 2.90H77.81V24.48 M77.81 79.52V101.10H56.23 M1.19 101.10H-20.40V79.52" fill="none" stroke="#8e8e93" stroke-width="5.40" stroke-linecap="round" stroke-linejoin="round"/></svg><span>vie 15:32</span></div>
+<figure aria-label="Menú en macOS"><figcaption>macOS<span class="cl">Clic izquierdo en el ícono: captura · clic derecho: abre el menú</span></figcaption>
+ <div class="bar" aria-hidden="true"><span class="tap"><b>Izq.</b> captura · <b>Der.</b> menú</span><svg xmlns="http://www.w3.org/2000/svg" viewBox="-15.42 -2.35 108.38 108.38"><defs><linearGradient id="g1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff7a3a"/><stop offset=".55" stop-color="#ec3a22"/><stop offset="1" stop-color="#b8161c"/></linearGradient><linearGradient id="g2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffb04a"/><stop offset=".6" stop-color="#ff6a2c"/><stop offset="1" stop-color="#e8351e"/></linearGradient></defs><g transform="translate(50 90)"><path d="M0 0C-30 -16 -36 -52 -9 -76C-24 -50 -17 -22 0 0Z" fill="url(#g1)" fill-opacity="0.35" transform="rotate(22)"/><path d="M0 0C-30 -16 -36 -52 -9 -76C-24 -50 -17 -22 0 0Z" fill="url(#g1)" fill-opacity="0.5" transform="rotate(11)"/><path d="M0 0C-30 -16 -36 -52 -9 -76C-24 -50 -17 -22 0 0Z" fill="url(#g2)" fill-opacity="0.65" transform="rotate(0)"/><path d="M0 0C-30 -16 -36 -52 -9 -76C-24 -50 -17 -22 0 0Z" fill="url(#g1)" fill-opacity="0.8" transform="rotate(-11)"/><path d="M0 0C-30 -16 -36 -52 -9 -76C-24 -50 -17 -22 0 0Z" fill="url(#g2)" fill-opacity="1" transform="rotate(-22)"/></g><path d="M-10.54 24.20V2.53H11.13 M66.41 2.53H88.08V24.20 M88.08 79.48V101.15H66.41 M11.13 101.15H-10.54V79.48" fill="none" stroke="#ffb04a" stroke-width="5.42" stroke-linecap="round" stroke-linejoin="round"/></svg><span>vie 15:32</span></div>
  <ul class="menu" role="menu" aria-label="Ceibo Shot">
-  <li role="menuitem" tabindex="0" class="head">Capturar un área<span class="k">⌥⌘S</span></li>
+  <li role="menuitem" tabindex="0">Capturar área<span class="k">⌥⌘S</span></li>
   <hr>
-  <li role="menuitem" tabindex="0">Abrir carpeta de capturas</li>
+  <li role="menuitem" tabindex="0">Abrir carpeta</li>
   <li role="menuitem" tabindex="0">Ajustes…<span class="k">⌘,</span></li>
-  <li role="menuitem" tabindex="0">Actualizar a 0.2.0<i class="nw" role="img" aria-label="Versión nueva"></i></li>
   <hr>
+  <li role="menuitem" tabindex="0" aria-disabled="true">Ceibo Shot 0.1.0</li>
   <li role="menuitem" tabindex="0">Salir<span class="k">⌘Q</span></li>
  </ul>
- <p class="note"><b>Un menú mínimo, el mismo en todos los sistemas.</b> Capturar un área es el único gesto: abre la pantalla congelada del diseño 01. Cambian solo los atajos (⌘ en Mac, Ctrl en los otros).</p></figure>
-<figure aria-label="Menú sin permiso de pantalla"><figcaption>macOS · falta el permiso de pantalla</figcaption>
- <div class="bar" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="-25.25 -1.96 107.92 107.92"><defs><linearGradient id="g1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff7a3a"/><stop offset=".55" stop-color="#ec3a22"/><stop offset="1" stop-color="#b8161c"/></linearGradient><linearGradient id="g2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffb04a"/><stop offset=".6" stop-color="#ff6a2c"/><stop offset="1" stop-color="#e8351e"/></linearGradient></defs><g transform="translate(50 90)"><path d="M0 0C-30 -16 -36 -52 -9 -76C-24 -50 -17 -22 0 0Z" fill="#8e8e93" fill-opacity="0.55" transform="rotate(0)"/><path d="M0 0C-30 -16 -36 -52 -9 -76C-24 -50 -17 -22 0 0Z" fill="#8e8e93" fill-opacity="0.78" transform="rotate(-11)"/><path d="M0 0C-30 -16 -36 -52 -9 -76C-24 -50 -17 -22 0 0Z" fill="#8e8e93" fill-opacity="1" transform="rotate(-22)"/></g><path d="M-20.40 24.48V2.90H1.19 M56.23 2.90H77.81V24.48 M77.81 79.52V101.10H56.23 M1.19 101.10H-20.40V79.52" fill="none" stroke="#8e8e93" stroke-width="5.40" stroke-linecap="round" stroke-linejoin="round"/></svg><span>vie 15:32</span></div>
- <ul class="menu" role="menu" aria-label="Ceibo Shot sin permiso">
-  <li role="menuitem" tabindex="0" aria-disabled="true" class="head">Capturar un área<span class="k">⌥⌘S</span></li>
+ <p class="note"><b>Un solo gesto: Capturar área</b>: el ícono es siempre el de color; clic izquierdo en el ícono captura; clic derecho abre este menú. Capturar área muestra el atajo a la derecha mientras está registrado. Abrir carpeta abre la carpeta de destino; la versión es solo informativa (deshabilitada).</p></figure>
+<figure aria-label="Menú en macOS sin permiso de pantalla"><figcaption>macOS · falta el permiso<span class="cl">Clic izquierdo en el ícono: captura · clic derecho: abre el menú</span></figcaption>
+ <div class="bar" aria-hidden="true"><span class="tap"><b>Izq.</b> captura · <b>Der.</b> menú</span><svg xmlns="http://www.w3.org/2000/svg" viewBox="-15.42 -2.35 108.38 108.38"><defs><linearGradient id="g1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff7a3a"/><stop offset=".55" stop-color="#ec3a22"/><stop offset="1" stop-color="#b8161c"/></linearGradient><linearGradient id="g2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffb04a"/><stop offset=".6" stop-color="#ff6a2c"/><stop offset="1" stop-color="#e8351e"/></linearGradient></defs><g transform="translate(50 90)"><path d="M0 0C-30 -16 -36 -52 -9 -76C-24 -50 -17 -22 0 0Z" fill="url(#g1)" fill-opacity="0.35" transform="rotate(22)"/><path d="M0 0C-30 -16 -36 -52 -9 -76C-24 -50 -17 -22 0 0Z" fill="url(#g1)" fill-opacity="0.5" transform="rotate(11)"/><path d="M0 0C-30 -16 -36 -52 -9 -76C-24 -50 -17 -22 0 0Z" fill="url(#g2)" fill-opacity="0.65" transform="rotate(0)"/><path d="M0 0C-30 -16 -36 -52 -9 -76C-24 -50 -17 -22 0 0Z" fill="url(#g1)" fill-opacity="0.8" transform="rotate(-11)"/><path d="M0 0C-30 -16 -36 -52 -9 -76C-24 -50 -17 -22 0 0Z" fill="url(#g2)" fill-opacity="1" transform="rotate(-22)"/></g><path d="M-10.54 24.20V2.53H11.13 M66.41 2.53H88.08V24.20 M88.08 79.48V101.15H66.41 M11.13 101.15H-10.54V79.48" fill="none" stroke="#ffb04a" stroke-width="5.42" stroke-linecap="round" stroke-linejoin="round"/></svg><span>vie 15:32</span></div>
+ <ul class="menu" role="menu" aria-label="Ceibo Shot">
   <li role="menuitem" tabindex="0">Dar permiso de pantalla…</li>
   <hr>
+  <li role="menuitem" tabindex="0">Capturar área<span class="k">⌥⌘S</span></li>
+  <hr>
+  <li role="menuitem" tabindex="0">Abrir carpeta</li>
   <li role="menuitem" tabindex="0">Ajustes…<span class="k">⌘,</span></li>
   <hr>
+  <li role="menuitem" tabindex="0" aria-disabled="true">Ceibo Shot 0.1.0</li>
   <li role="menuitem" tabindex="0">Salir<span class="k">⌘Q</span></li>
  </ul>
- <p class="note">Mientras falta el permiso, <b>Capturar un área</b> queda deshabilitado y aparece una sola línea que lleva a Ajustes del Sistema. Igual que «Faltan permisos» en Ceibo Cap.</p></figure>
-<figure aria-label="Menú en Linux Wayland"><figcaption>Linux · Wayland (experimental)</figcaption>
- <div class="bar" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="-25.25 -1.96 107.92 107.92"><defs><linearGradient id="g1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff7a3a"/><stop offset=".55" stop-color="#ec3a22"/><stop offset="1" stop-color="#b8161c"/></linearGradient><linearGradient id="g2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffb04a"/><stop offset=".6" stop-color="#ff6a2c"/><stop offset="1" stop-color="#e8351e"/></linearGradient></defs><g transform="translate(50 90)"><path d="M0 0C-30 -16 -36 -52 -9 -76C-24 -50 -17 -22 0 0Z" fill="#8e8e93" fill-opacity="0.55" transform="rotate(0)"/><path d="M0 0C-30 -16 -36 -52 -9 -76C-24 -50 -17 -22 0 0Z" fill="#8e8e93" fill-opacity="0.78" transform="rotate(-11)"/><path d="M0 0C-30 -16 -36 -52 -9 -76C-24 -50 -17 -22 0 0Z" fill="#8e8e93" fill-opacity="1" transform="rotate(-22)"/></g><path d="M-20.40 24.48V2.90H1.19 M56.23 2.90H77.81V24.48 M77.81 79.52V101.10H56.23 M1.19 101.10H-20.40V79.52" fill="none" stroke="#8e8e93" stroke-width="5.40" stroke-linecap="round" stroke-linejoin="round"/></svg><span>vie 15:32</span></div>
- <ul class="menu" role="menu" aria-label="Ceibo Shot en Wayland">
-  <li role="menuitem" tabindex="0" class="head">Capturar un área<span class="k">Ctrl+Alt+S</span></li>
+ <p class="note"><b>Falta el permiso de Grabación de pantalla</b> (solo macOS): arriba del menú aparece <b>Dar permiso de pantalla…</b>, que lo pide y abre Ajustes del Sistema en esa sección. Desaparece apenas se concede.</p></figure>
+<figure aria-label="Menú en Windows y Linux X11"><figcaption>Windows y Linux X11<span class="cl">Clic izquierdo en el ícono: captura · clic derecho: abre el menú</span></figcaption>
+ <div class="bar" aria-hidden="true"><span class="tap"><b>Izq.</b> captura · <b>Der.</b> menú</span><svg xmlns="http://www.w3.org/2000/svg" viewBox="-15.42 -2.35 108.38 108.38"><defs><linearGradient id="g1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff7a3a"/><stop offset=".55" stop-color="#ec3a22"/><stop offset="1" stop-color="#b8161c"/></linearGradient><linearGradient id="g2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffb04a"/><stop offset=".6" stop-color="#ff6a2c"/><stop offset="1" stop-color="#e8351e"/></linearGradient></defs><g transform="translate(50 90)"><path d="M0 0C-30 -16 -36 -52 -9 -76C-24 -50 -17 -22 0 0Z" fill="url(#g1)" fill-opacity="0.35" transform="rotate(22)"/><path d="M0 0C-30 -16 -36 -52 -9 -76C-24 -50 -17 -22 0 0Z" fill="url(#g1)" fill-opacity="0.5" transform="rotate(11)"/><path d="M0 0C-30 -16 -36 -52 -9 -76C-24 -50 -17 -22 0 0Z" fill="url(#g2)" fill-opacity="0.65" transform="rotate(0)"/><path d="M0 0C-30 -16 -36 -52 -9 -76C-24 -50 -17 -22 0 0Z" fill="url(#g1)" fill-opacity="0.8" transform="rotate(-11)"/><path d="M0 0C-30 -16 -36 -52 -9 -76C-24 -50 -17 -22 0 0Z" fill="url(#g2)" fill-opacity="1" transform="rotate(-22)"/></g><path d="M-10.54 24.20V2.53H11.13 M66.41 2.53H88.08V24.20 M88.08 79.48V101.15H66.41 M11.13 101.15H-10.54V79.48" fill="none" stroke="#ffb04a" stroke-width="5.42" stroke-linecap="round" stroke-linejoin="round"/></svg><span>vie 15:32</span></div>
+ <ul class="menu" role="menu" aria-label="Ceibo Shot">
+  <li role="menuitem" tabindex="0">Capturar área<span class="k">Ctrl+Alt+S</span></li>
   <hr>
-  <li role="menuitem" tabindex="0">Abrir carpeta de capturas</li>
-  <li role="menuitem" tabindex="0">Ajustes…</li>
-  <li role="menuitem" tabindex="0">Salir</li>
+  <li role="menuitem" tabindex="0">Abrir carpeta</li>
+  <li role="menuitem" tabindex="0">Ajustes…<span class="k">Ctrl+,</span></li>
+  <hr>
+  <li role="menuitem" tabindex="0" aria-disabled="true">Ceibo Shot 0.1.0</li>
+  <li role="menuitem" tabindex="0">Salir<span class="k">Ctrl+Q</span></li>
  </ul>
- <p class="note">En Wayland el sistema entrega la pantalla por el portal (puede pedir confirmación la primera vez) y Ceibo Shot dibuja la selección encima. Marcado como experimental hasta probarlo en una máquina real.</p></figure>
+ <p class="note">Clic izquierdo captura y clic derecho abre el mismo menú en la bandeja; cambian solo los atajos (Ctrl en vez de ⌘). El ícono es el mismo de color que en macOS, sin versión gris ni de plantilla.</p></figure>
+<figure aria-label="Menú en Linux Wayland"><figcaption>Linux · Wayland (experimental)<span class="cl">Clic izquierdo en el ícono: captura · clic derecho: abre el menú</span></figcaption>
+ <div class="bar" aria-hidden="true"><span class="tap"><b>Izq.</b> captura · <b>Der.</b> menú</span><svg xmlns="http://www.w3.org/2000/svg" viewBox="-15.42 -2.35 108.38 108.38"><defs><linearGradient id="g1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff7a3a"/><stop offset=".55" stop-color="#ec3a22"/><stop offset="1" stop-color="#b8161c"/></linearGradient><linearGradient id="g2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffb04a"/><stop offset=".6" stop-color="#ff6a2c"/><stop offset="1" stop-color="#e8351e"/></linearGradient></defs><g transform="translate(50 90)"><path d="M0 0C-30 -16 -36 -52 -9 -76C-24 -50 -17 -22 0 0Z" fill="url(#g1)" fill-opacity="0.35" transform="rotate(22)"/><path d="M0 0C-30 -16 -36 -52 -9 -76C-24 -50 -17 -22 0 0Z" fill="url(#g1)" fill-opacity="0.5" transform="rotate(11)"/><path d="M0 0C-30 -16 -36 -52 -9 -76C-24 -50 -17 -22 0 0Z" fill="url(#g2)" fill-opacity="0.65" transform="rotate(0)"/><path d="M0 0C-30 -16 -36 -52 -9 -76C-24 -50 -17 -22 0 0Z" fill="url(#g1)" fill-opacity="0.8" transform="rotate(-11)"/><path d="M0 0C-30 -16 -36 -52 -9 -76C-24 -50 -17 -22 0 0Z" fill="url(#g2)" fill-opacity="1" transform="rotate(-22)"/></g><path d="M-10.54 24.20V2.53H11.13 M66.41 2.53H88.08V24.20 M88.08 79.48V101.15H66.41 M11.13 101.15H-10.54V79.48" fill="none" stroke="#ffb04a" stroke-width="5.42" stroke-linecap="round" stroke-linejoin="round"/></svg><span>vie 15:32</span></div>
+ <ul class="menu" role="menu" aria-label="Ceibo Shot">
+  <li role="menuitem" tabindex="0">Capturar área</li>
+  <li role="menuitem" tabindex="0" aria-disabled="true" class="long">Atajo no disponible: Wayland no deja que las apps registren atajos globales: usá Capturar área en el menú de la bandeja o la extensión de GNOME de Ceibo Shot</li>
+  <hr>
+  <li role="menuitem" tabindex="0">Abrir carpeta</li>
+  <li role="menuitem" tabindex="0">Ajustes…<span class="k">Ctrl+,</span></li>
+  <hr>
+  <li role="menuitem" tabindex="0" aria-disabled="true">Ceibo Shot 0.1.0</li>
+  <li role="menuitem" tabindex="0">Salir<span class="k">Ctrl+Q</span></li>
+ </ul>
+ <p class="note">En Wayland no se muestra el atajo: una línea deshabilitada explica por qué. Lo mismo ocurre en cualquier sistema donde el atajo no se pueda registrar (otra app lo tiene): «Atajo no disponible: motivo». <b>Capturar área</b> sigue funcionando desde el menú, y el clic izquierdo en el ícono también captura.</p></figure>
+<figure aria-label="Menú de la extensión de GNOME"><figcaption>GNOME Shell · extensión «Ceibo Shot»<span class="cl">Clic izquierdo en el ícono: captura · clic derecho: abre el menú</span></figcaption>
+ <div class="gbar" aria-hidden="true"><span>Actividades</span><span>vie 15:32</span><span class="tap"><b>Izq.</b> captura · <b>Der.</b> menú</span><svg class="ic" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="-15.42 -2.35 108.38 108.38"><defs><linearGradient id="g1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff7a3a"/><stop offset=".55" stop-color="#ec3a22"/><stop offset="1" stop-color="#b8161c"/></linearGradient><linearGradient id="g2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffb04a"/><stop offset=".6" stop-color="#ff6a2c"/><stop offset="1" stop-color="#e8351e"/></linearGradient></defs><g transform="translate(50 90)"><path d="M0 0C-30 -16 -36 -52 -9 -76C-24 -50 -17 -22 0 0Z" fill="url(#g1)" fill-opacity="0.35" transform="rotate(22)"/><path d="M0 0C-30 -16 -36 -52 -9 -76C-24 -50 -17 -22 0 0Z" fill="url(#g1)" fill-opacity="0.5" transform="rotate(11)"/><path d="M0 0C-30 -16 -36 -52 -9 -76C-24 -50 -17 -22 0 0Z" fill="url(#g2)" fill-opacity="0.65" transform="rotate(0)"/><path d="M0 0C-30 -16 -36 -52 -9 -76C-24 -50 -17 -22 0 0Z" fill="url(#g1)" fill-opacity="0.8" transform="rotate(-11)"/><path d="M0 0C-30 -16 -36 -52 -9 -76C-24 -50 -17 -22 0 0Z" fill="url(#g2)" fill-opacity="1" transform="rotate(-22)"/></g><path d="M-10.54 24.20V2.53H11.13 M66.41 2.53H88.08V24.20 M88.08 79.48V101.15H66.41 M11.13 101.15H-10.54V79.48" fill="none" stroke="#ffb04a" stroke-width="5.42" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+ <ul class="gm" role="menu" aria-label="Ceibo Shot en el panel de GNOME">
+  <li role="menuitem" tabindex="0">Capturar área</li>
+  <li role="menuitem" tabindex="0">Ajustes del atajo…</li>
+ </ul>
+ <p class="note">El panel de GNOME muestra el ícono de color de Ceibo Shot, igual que en los demás sistemas: clic izquierdo captura; clic derecho abre este menú. <b>Ajustes del atajo…</b> abre las preferencias de la extensión (la fila «Atajo»). Es lo que da a Wayland su atajo global.</p></figure>
 </body></html>

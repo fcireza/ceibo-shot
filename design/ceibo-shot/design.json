@@ -1,11 +1,35 @@
 {
-  "title": "Ceibo Shot: captura, logo y paleta, Ajustes y menú",
-  "brief": "Design of Ceibo Shot, a one-shortcut screenshot tool for macOS and Linux (Windows later) in the Ceibo Cap family: the capture overlay with annotation tools (01), the logo and palette (02), Settings (03) and the bar menu (04). Same palette, mark and type as Ceibo Cap; the record dot becomes viewfinder corners.",
-  "feature": "odd/tasks/ceibo-shot-mvp.md",
+  "title": "Ceibo Shot: captura, logo y paleta, menú y Ajustes",
+  "brief": "Design of Ceibo Shot, a one-shortcut screenshot tool for macOS and Linux (Windows later) in the Ceibo Cap family: the capture overlay with annotation tools (01), the logo and palette (02), the bar menu (04) and the Settings design (06). Same palette, mark and type as Ceibo Cap; the record dot becomes viewfinder corners. 01 and 04 mirror the app on main plus the changes picked in odd/tasks/colors-sounds-updates.md (most used colors, movable toolbar, left click captures and right click opens the menu); mockups, not screenshots. 06 is the chosen Settings direction (sidebar); the shipped app keeps the card layout until it is implemented. The former 03 card layout was removed by canvas comment.",
+  "feature": "odd/tasks/ci-settings-v2.md",
   "artboards": [
-    { "file": "01-captura.html", "title": "Captura: selección y anotación", "tradeoff": "Pantalla congelada con la selección, handles y una barra flotante; Copiar es la acción principal, sin subir nada; la demo arrastra un área nueva pero las anotaciones son fijas", "width": 1280, "height": 800 },
-    { "file": "02-logo-y-paleta.html", "title": "Logo y paleta", "tradeoff": "Mismos pétalos y degradé que Ceibo Cap; el punto de grabación pasa a esquinas de visor ámbar; a 18 px las esquinas grises se leen finas", "width": 1100, "height": 1700 },
-    { "file": "03-ajustes.html", "title": "Ajustes", "tradeoff": "Una página con Atajo, Al capturar y General, y bloque de permisos solo en macOS; Guardar explícito como en Ceibo Cap", "width": 760, "height": 940 },
-    { "file": "04-menu-barra.html", "title": "Menú de la barra", "tradeoff": "Un solo gesto (Capturar un área) y el mismo menú en todos los sistemas; variantes sin permiso de pantalla y Wayland", "width": 1200, "height": 480 }
+    {
+      "file": "01-captura.html",
+      "title": "Captura: selección y anotación",
+      "tradeoff": "Pantalla congelada con la selección, handles, insignia de medidas y barra flotante con los textos de la app (Lápiz…Pixelar: tapá datos sensibles, color actual, los tres colores más usados —por cantidad de usos; al empezar rojo, blanco y negro—, «Más colores» (cuadro RGB con matiz y hex), Deshacer, Guardar, Copiar, Cancelar); la barra se mueve a donde quieras con un asa (arrastre o flechas, no sale de la pantalla, recuerda la posición); Copiar es la acción principal, sin subir nada; el éxito llega como notificación del sistema y solo un fallo se ve en el overlay; las anotaciones de la demo son fijas",
+      "width": 1280,
+      "height": 800
+    },
+    {
+      "file": "02-logo-y-paleta.html",
+      "title": "Logo y paleta",
+      "tradeoff": "Mismos pétalos y degradé que Ceibo Cap; el punto de grabación pasa a esquinas de visor ámbar; a 18 px las esquinas ámbar se leen finas; el ícono de barra y bandeja es el de color en todos los sistemas",
+      "width": 1100,
+      "height": 1700
+    },
+    {
+      "file": "04-menu-barra.html",
+      "title": "Menú de la barra y de la bandeja",
+      "tradeoff": "El menú exacto de tray.rs (Capturar área con el atajo, Abrir carpeta, Ajustes…, versión, Salir) en macOS y en Windows/Linux, la variante Wayland con «Atajo no disponible: …» y el menú del panel de GNOME (extensión); el ícono es siempre el de color; la variante macOS sin permiso muestra «Dar permiso de pantalla…»; en todas, clic izquierdo en el ícono captura y clic derecho abre el menú",
+      "width": 1500,
+      "height": 520
+    },
+    {
+      "file": "06-ajustes-alternativa-barra-lateral.html",
+      "title": "Ajustes: barra lateral",
+      "tradeoff": "La dirección de Ajustes elegida (la app publicada sigue con las tarjetas hasta implementarla): General primero (con el atajo y Abrir al iniciar sesión), Al capturar, Notificaciones (con sonido del sistema elegible), Actualizaciones (insignia «Nueva», búsqueda manual y al iniciar) y Acerca de (versión, descripción, repositorio, licencia MIT, desarrollado por Federico Cireza, Ceibo Cap); apariencia Claro/Auto/Oscuro como íconos abajo al medio; Permisos/Requisitos aparece fijado arriba solo si falta algo; escala mejor que una página, pero el faltante exige tener su panel seleccionado",
+      "width": 900,
+      "height": 720
+    }
   ]
 }

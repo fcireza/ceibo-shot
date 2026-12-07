@@ -1,65 +1,61 @@
-//! The tray (menu-bar) icon and its menu, design 04: Capture area (with the shortcut),
-//! Open screenshots folder, Settings…, the version line and Quit. The menu is rebuilt by
-//! [`refresh`] when the settings or the shortcut status change.
+//! The tray (menu-bar) icon and its menu, design 04. Left click captures, right click opens
+//! the menu: Capture area (with the shortcut), Open screenshots folder, Settings…, the version
+//! line and Quit. The menu comes from the pure model in `ceibo_shot_core::tray`; macOS and
+//! Windows render it with Tauri's tray, Linux with our own StatusNotifierItem ([`crate::sni`],
+//! libayatana-appindicator never delivers left clicks). [`refresh`] rebuilds it when the
+//! settings or the shortcut status change. The icon is the color mark on every system.
 
 use ceibo_shot_core::shortcut::{self, Platform};
-use tauri::menu::{Menu, MenuItem, PredefinedMenuItem};
-use tauri::tray::TrayIconBuilder;
+use ceibo_shot_core::tray::{self as model, MenuInput};
+#[cfg(any(target_os = "macos", windows))]
+use tauri::menu::{IsMenuItem, Menu, MenuItem, PredefinedMenuItem};
+#[cfg(any(target_os = "macos", windows))]
+use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
 use tauri::AppHandle;
 
+#[cfg(any(target_os = "macos", windows))]
 const TRAY_ID: &str = "main";
 
-/// The menu-bar mark (a gray template image macOS tints) or the colored tray mark elsewhere.
+/// The color mark (@2x: macOS draws it at 18 pt, Windows scales it to the tray size).
 /// The bytes are embedded, so a bad file fails the start instead of leaving no icon.
+#[cfg(any(target_os = "macos", windows))]
 pub fn icon() -> tauri::Result<tauri::image::Image<'static>> {
-    #[cfg(target_os = "macos")]
-    let bytes: &[u8] = include_bytes!("../icons/menubar-idle@2x.png");
-    #[cfg(not(target_os = "macos"))]
-    let bytes: &[u8] = include_bytes!("../icons/tray-idle@2x.png");
-    tauri::image::Image::from_bytes(bytes)
+    tauri::image::Image::from_bytes(include_bytes!("../icons/tray-color@2x.png"))
 }
 
-/// Creates the tray icon with its menu. Needs the settings state ([`crate::settings::init`]).
-pub fn build(app: &AppHandle) -> tauri::Result<()> {
-    let builder = TrayIconBuilder::with_id(TRAY_ID);
-    // tauri 2.13 `icon_templated` replaces the deprecated `icon_as_template`.
+/// Whether the current menu shows "Dar permiso de pantalla…" (macOS only; elsewhere it never does).
+#[cfg(target_os = "macos")]
+static GRANT_SHOWN: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// The item must show now: Screen Recording is missing (macOS only).
+#[cfg(target_os = "macos")]
+fn grant_item_wanted() -> bool {
+    ceibo_shot_core::permission::show_grant_item(crate::permission::screen_recording_granted())
+}
+
+/// The menu rows for the current settings, shortcut status and permission.
+pub(crate) fn entries(app: &AppHandle) -> Vec<model::Entry> {
+    let settings = crate::settings::current(app);
+    let failure = crate::shortcut::error(app);
     #[cfg(target_os = "macos")]
-    let builder = builder.icon_templated(icon()?);
+    let grant_missing = {
+        let wanted = grant_item_wanted();
+        GRANT_SHOWN.store(wanted, std::sync::atomic::Ordering::Relaxed);
+        wanted
+    };
     #[cfg(not(target_os = "macos"))]
-    let builder = builder.icon(icon()?);
-    builder
-        .tooltip(tooltip(app))
-        .menu(&menu(app)?)
-        .on_menu_event(|app, event| match event.id().as_ref() {
-            "capture" => {
-                // Like the shortcut: a capture (a portal round trip on Wayland) must not
-                // block the event loop.
-                let app = app.clone();
-                std::thread::spawn(move || {
-                    if let Err(e) = crate::overlay::open(&app) {
-                        crate::notify::failure(&app, &e);
-                    }
-                });
-            }
-            "open_folder" => {
-                if let Err(e) = crate::settings::open_save_folder(app) {
-                    eprintln!("ceibo-shot: {e}");
-                }
-            }
-            "settings" => {
-                if let Err(e) = crate::settings::show(app) {
-                    eprintln!("ceibo-shot: no se pudo abrir Ajustes: {e}");
-                }
-            }
-            "quit" => app.exit(0),
-            _ => {}
-        })
-        .build(app)?;
-    Ok(())
+    let grant_missing = false;
+    model::model(&MenuInput {
+        platform: Platform::current(),
+        shortcut: &settings.shortcut,
+        shortcut_error: failure.as_deref(),
+        grant_missing,
+        version: env!("CARGO_PKG_VERSION"),
+    })
 }
 
 /// "Ceibo Shot (⌥⌘S)", or just the name while the shortcut is not active.
-fn tooltip(app: &AppHandle) -> String {
+pub(crate) fn tooltip(app: &AppHandle) -> String {
     if crate::shortcut::error(app).is_some() {
         return ceibo_shot_core::PRODUCT_NAME.to_string();
     }
@@ -68,7 +64,87 @@ fn tooltip(app: &AppHandle) -> String {
     format!("{} ({shown})", ceibo_shot_core::PRODUCT_NAME)
 }
 
+/// What a menu row does. Shared by both tray implementations.
+pub(crate) fn activate(app: &AppHandle, id: &str) {
+    match id {
+        #[cfg(target_os = "macos")]
+        model::GRANT_SCREEN => {
+            let app = app.clone();
+            std::thread::spawn(move || {
+                crate::permission::request_and_open_pane();
+                let _ = refresh(&app);
+            });
+        }
+        model::CAPTURE => {
+            // Like the shortcut: a capture (a portal round trip on Wayland) must not
+            // block the event loop.
+            let app = app.clone();
+            std::thread::spawn(move || {
+                if let Err(e) = crate::overlay::open(&app) {
+                    crate::notify::failure(&app, &e);
+                }
+                // The attempt may have changed the permission (macOS item).
+                #[cfg(target_os = "macos")]
+                let _ = refresh(&app);
+            });
+        }
+        model::OPEN_FOLDER => {
+            if let Err(e) = crate::settings::open_save_folder(app) {
+                eprintln!("ceibo-shot: {e}");
+            }
+        }
+        model::SETTINGS => {
+            if let Err(e) = crate::settings::show(app) {
+                eprintln!("ceibo-shot: no se pudo abrir Ajustes: {e}");
+            }
+        }
+        model::QUIT => app.exit(0),
+        _ => {}
+    }
+}
+
+/// Creates the tray icon with its menu. Needs the settings state ([`crate::settings::init`]).
+#[cfg(any(target_os = "macos", windows))]
+pub fn build(app: &AppHandle) -> tauri::Result<()> {
+    TrayIconBuilder::with_id(TRAY_ID)
+        // The color icon, never a template image (design 04: "color always").
+        .icon(icon()?)
+        .tooltip(tooltip(app))
+        .menu(&menu(app)?)
+        // Left click captures; only the right click opens the menu.
+        .show_menu_on_left_click(false)
+        .on_tray_icon_event(|tray, event| {
+            if let TrayIconEvent::Click {
+                button: MouseButton::Left,
+                button_state: MouseButtonState::Up,
+                ..
+            } = event
+            {
+                crate::open_capture(tray.app_handle().clone());
+            }
+            // Tauri has no "menu about to open" event; the pointer entering the icon is the
+            // closest one, so the permission item is up to date before the click (macOS only).
+            #[cfg(target_os = "macos")]
+            if matches!(event, TrayIconEvent::Enter { .. })
+                && grant_item_wanted() != GRANT_SHOWN.load(std::sync::atomic::Ordering::Relaxed)
+            {
+                let _ = refresh(tray.app_handle());
+            }
+        })
+        .on_menu_event(|app, event| activate(app, event.id().as_ref()))
+        .build(app)?;
+    Ok(())
+}
+
+/// Starts the StatusNotifierItem tray in the background (Linux).
+#[cfg(target_os = "linux")]
+pub fn build(app: &AppHandle) -> tauri::Result<()> {
+    crate::sni::start(app);
+    Ok(())
+}
+
 /// Rebuilds the menu from the current settings and shortcut status.
+#[cfg(any(target_os = "macos", windows))]
 pub fn refresh(app: &AppHandle) -> tauri::Result<()> {
     if let Some(tray) = app.tray_by_id(TRAY_ID) {
         tray.set_menu(Some(menu(app)?))?;
@@ -77,86 +153,46 @@ pub fn refresh(app: &AppHandle) -> tauri::Result<()> {
     Ok(())
 }
 
+/// Rebuilds the menu from the current settings and shortcut status.
+#[cfg(target_os = "linux")]
+pub fn refresh(app: &AppHandle) -> tauri::Result<()> {
+    crate::sni::refresh(app);
+    Ok(())
+}
+
+/// The Tauri menu for the shared model.
+#[cfg(any(target_os = "macos", windows))]
 fn menu(app: &AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
-    let settings = crate::settings::current(app);
-    let failure = crate::shortcut::error(app);
-
-    // The shortcut is shown next to the item only while it is registered. A menu accelerator
-    // that the toolkit cannot parse is dropped rather than failing the whole menu.
-    let accelerator = if failure.is_none() {
-        Some(settings.shortcut.as_str())
-    } else {
-        None
-    };
-    let capture = MenuItem::with_id(app, "capture", "Capturar área", true, accelerator)
-        .or_else(|_| MenuItem::with_id(app, "capture", "Capturar área", true, None::<&str>))?;
-    let open_folder = MenuItem::with_id(app, "open_folder", "Abrir carpeta", true, None::<&str>)?;
-    let settings_item = MenuItem::with_id(
-        app,
-        "settings",
-        "Ajustes…",
-        true,
-        Some(if cfg!(target_os = "macos") {
-            "Cmd+,"
-        } else {
-            "Ctrl+,"
-        }),
-    )
-    .or_else(|_| MenuItem::with_id(app, "settings", "Ajustes…", true, None::<&str>))?;
-    let about = MenuItem::with_id(
-        app,
-        "about",
-        format!(
-            "{} {}",
-            ceibo_shot_core::PRODUCT_NAME,
-            env!("CARGO_PKG_VERSION")
-        ),
-        false,
-        None::<&str>,
-    )?;
-    let quit = MenuItem::with_id(
-        app,
-        "quit",
-        "Salir",
-        true,
-        Some(if cfg!(target_os = "macos") {
-            "Cmd+Q"
-        } else {
-            "Ctrl+Q"
-        }),
-    )
-    .or_else(|_| MenuItem::with_id(app, "quit", "Salir", true, None::<&str>))?;
-
-    let separator = PredefinedMenuItem::separator(app)?;
-    let separator2 = PredefinedMenuItem::separator(app)?;
-    let mut items: Vec<&dyn tauri::menu::IsMenuItem<tauri::Wry>> = vec![&capture];
-    let unavailable;
-    if let Some(why) = &failure {
-        unavailable = MenuItem::with_id(
-            app,
-            "shortcut_unavailable",
-            format!("Atajo no disponible: {why}"),
-            false,
-            None::<&str>,
-        )?;
-        items.push(&unavailable);
+    let mut items: Vec<Box<dyn IsMenuItem<tauri::Wry>>> = Vec::new();
+    for entry in entries(app) {
+        match entry {
+            model::Entry::Separator => items.push(Box::new(PredefinedMenuItem::separator(app)?)),
+            model::Entry::Item(i) => {
+                // An accelerator the toolkit cannot parse is dropped rather than failing the menu.
+                let with = |accel: Option<&str>| {
+                    MenuItem::with_id(app, i.id, i.label.as_str(), i.enabled, accel)
+                };
+                let built = with(i.accelerator.as_deref()).or_else(|_| with(None))?;
+                items.push(Box::new(built));
+            }
+        }
     }
-    items.extend([
-        &separator as &dyn tauri::menu::IsMenuItem<tauri::Wry>,
-        &open_folder,
-        &settings_item,
-        &separator2,
-        &about,
-        &quit,
-    ]);
-    Menu::with_items(app, &items)
+    let refs: Vec<&dyn IsMenuItem<tauri::Wry>> = items.iter().map(|b| b.as_ref()).collect();
+    Menu::with_items(app, &refs)
 }
 
 #[cfg(test)]
 mod tests {
+    #[cfg(any(target_os = "macos", windows))]
     #[test]
-    fn the_embedded_tray_icon_decodes() {
+    fn the_embedded_tray_icon_decodes_in_color() {
         let icon = super::icon().expect("tray icon decodes");
         assert!(icon.width() > 0 && icon.height() > 0);
+        // The color mark has saturated pixels; the gray template would have none.
+        let saturated = icon.rgba().as_chunks::<4>().0.iter().any(|p| {
+            let (max, min) = (p[0].max(p[1]).max(p[2]), p[0].min(p[1]).min(p[2]));
+            p[3] > 200 && max - min > 80
+        });
+        assert!(saturated, "the tray icon must be the color mark");
     }
 }

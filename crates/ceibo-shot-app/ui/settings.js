@@ -19,17 +19,74 @@
   let draft = null; // the editable copy, see L.draftFrom
   let recording = false;
   let justSaved = false;
+  let missing = null; // last "faltan permisos / requisitos" block, or null
+  let pane = "general";
+  let userPicked = false;
+  const SOUND_HELP = {
+    macos: "Sonidos de macOS (/System/Library/Sounds).",
+    windows: "Sonidos de Windows (C:\\Windows\\Media).",
+    linux: "Sonidos del tema de sonidos del sistema (freedesktop).",
+  };
 
-  function showError(slot, message) {
-    const el = slot === "general" ? $("general-error") : $(slot.replace("_", "-") + "-error");
+  // The sidebar: a vertical tablist. Arrow keys move the focus and the selection, Home and End
+  // jump to the ends, and only the selected entry is in the Tab order.
+  function renderTabs() {
+    const list = L.panes(missing);
+    pane = L.currentPane(pane, list[0].id === "need", userPicked);
+    const tabs = $("tabs");
+    const hadFocus = tabs.contains(document.activeElement);
+    tabs.replaceChildren(...list.map((p) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.id = "tab-" + p.id;
+      b.setAttribute("role", "tab");
+      b.setAttribute("aria-controls", "pane-" + p.id);
+      b.setAttribute("aria-selected", String(p.id === pane));
+      b.tabIndex = p.id === pane ? 0 : -1;
+      if (p.id === "need") b.append(document.querySelector("#missing-title .wi").cloneNode(true));
+      b.append(document.createTextNode(p.label));
+      if (p.badge) {
+        const badge = document.createElement("span");
+        badge.className = "badge";
+        badge.append(document.createTextNode(p.badge));
+        const sr = document.createElement("span");
+        sr.className = "sr";
+        sr.textContent = p.badgeHelp;
+        badge.append(sr);
+        b.append(badge);
+      }
+      b.addEventListener("click", () => selectPane(p.id, true));
+      return b;
+    }));
+    if (hadFocus) $("tab-" + pane).focus();
+    document.querySelectorAll(".pane").forEach((el) => { el.hidden = el.id !== "pane-" + pane; });
+  }
+
+  function selectPane(id, picked) {
+    if (picked) userPicked = true;
+    pane = id;
+    renderTabs();
+  }
+
+  $("tabs").addEventListener("keydown", (e) => {
+    const ids = L.panes(missing).map((p) => p.id);
+    const next = L.paneAfterKey(ids, pane, e.key);
+    if (next === null) return;
+    e.preventDefault();
+    selectPane(next, true);
+    $("tab-" + next).focus();
+  });
+
+  // `reveal` opens the section that holds the field, so an error never hides; the standing
+  // "shortcut unavailable" line passes false to leave the section the person is in alone.
+  function showError(slot, message, reveal = true) {
+    const el = $(L.errorElementId(slot));
     el.textContent = message || "";
     el.hidden = !message;
-    if (slot === "save_folder") {
-      $("folder-path").setAttribute("aria-invalid", message ? "true" : "false");
-      // An error must not hide in a collapsed card.
-      if (message) $("folder-path").closest("details").open = true;
-    }
-    if (slot === "shortcut" && message) $("shortcut-key").closest("details").open = true;
+    if (slot === "save_folder") $("folder-path").setAttribute("aria-invalid", message ? "true" : "false");
+    // An error must not hide in another section.
+    const target = L.paneForSlot(slot);
+    if (message && target && reveal) selectPane(target, true);
   }
 
   function clearErrors() {
@@ -40,7 +97,7 @@
     const platform = view.platform;
     const dirty = L.isDirty(view.settings, draft);
     document.documentElement.dataset.theme = L.themeAttribute(draft.appearance);
-    $("version").textContent = "Ceibo Shot " + view.version;
+    renderAbout();
 
     if (!recording) $("shortcut-key").textContent = L.formatAccelerator(draft.shortcut, platform);
     $("shortcut-help").textContent = (SHORTCUT_HELP[platform] || SHORTCUT_HELP.linux) + " Predeterminado: " + view.default_shortcut_display + ".";
@@ -52,15 +109,15 @@
     $("folder-path").title = folder.path;
     $("folder-reset").hidden = !folder.custom;
     document.querySelectorAll("[data-format]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.format === draft.format)));
-    document.querySelectorAll("[data-appearance]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.appearance === draft.appearance)));
+    L.themeButtons(draft.appearance).forEach((t) => {
+      const button = document.querySelector('[data-appearance="' + t.value + '"]');
+      button.setAttribute("aria-pressed", String(t.pressed));
+      button.setAttribute("aria-label", t.label);
+    });
     document.querySelectorAll("[data-switch]").forEach((box) => { box.checked = draft[box.dataset.switch]; });
     $("reveal-help").textContent = REVEAL_HELP[platform] || REVEAL_HELP.linux;
 
-    const sums = L.summaries(draft, platform);
-    $("sum-shortcut").textContent = sums.shortcut;
-    $("sum-capture").textContent = sums.capture;
-    $("sum-notices").textContent = sums.notices;
-    $("sum-general").textContent = sums.general;
+    renderSound();
 
     const status = recording ? { kind: "clean", text: "Presioná las teclas nuevas… (Esc cancela)" } : L.statusLine(dirty, justSaved);
     $("st").className = "st " + status.kind;
@@ -69,8 +126,65 @@
     $("cancel").disabled = !dirty;
 
     if (view.shortcut_error && !dirty) {
-      showError("shortcut", "Atajo no disponible: " + view.shortcut_error);
+      showError("shortcut", "Atajo no disponible: " + view.shortcut_error, false);
     }
+  }
+
+  // "Sonido": the select and Probar only while the sound is on; with no sounds on the system the
+  // row says so.
+  function renderSound() {
+    $("sound-row").hidden = !draft.sound_enabled;
+    const row = L.soundRow(view);
+    const select = $("sound-select");
+    select.hidden = !row.hasSounds;
+    $("sound-play").hidden = !row.hasSounds;
+    $("sound-help").textContent = row.hasSounds ? (SOUND_HELP[view.platform] || SOUND_HELP.linux) : row.message;
+    if (!row.hasSounds) return;
+    if (select.options.length !== view.sounds.length || view.sounds.some((n, i) => select.options[i].value !== n)) {
+      select.replaceChildren(...view.sounds.map((n) => {
+        const o = document.createElement("option");
+        o.value = n;
+        o.textContent = n;
+        return o;
+      }));
+    }
+    select.value = L.soundChoice(draft, view.sounds, view.sound_default);
+  }
+
+  // "Acerca de": the rows come from L.aboutRows; the links open in the browser through the app,
+  // which only knows the three ids.
+  function renderAbout() {
+    $("about-rows").replaceChildren(...L.aboutRows(view.version).map((row) => {
+      const line = document.createElement("div");
+      line.className = "r";
+      const text = document.createElement("div");
+      const name = document.createElement("span");
+      name.className = "lb";
+      name.textContent = row.label;
+      text.append(name);
+      if (row.help) {
+        const help = document.createElement("small");
+        help.textContent = row.help;
+        text.append(help);
+      }
+      line.append(text);
+      if (row.link) {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "lnk";
+        button.textContent = row.text;
+        button.setAttribute("aria-label", (row.name || row.label + ": " + row.text) + " (se abre en el navegador)");
+        button.addEventListener("click", () => {
+          invoke("open_link", { id: row.link }).catch((error) => showError("general", L.errorSlot(error).message));
+        });
+        line.append(button);
+      } else {
+        const value = document.createElement("span");
+        value.textContent = row.text;
+        line.append(value);
+      }
+      return line;
+    }));
   }
 
   function load(next) {
@@ -145,13 +259,22 @@
 
   document.querySelectorAll("[data-format]").forEach((b) => b.addEventListener("click", () => edit((d) => ({ ...d, format: b.dataset.format }))));
   document.querySelectorAll("[data-appearance]").forEach((b) => b.addEventListener("click", () => edit((d) => ({ ...d, appearance: b.dataset.appearance }))));
+  $("sound-select").addEventListener("change", () => edit((d) => L.withSound(d, $("sound-select").value)));
+  $("sound-play").addEventListener("click", () => {
+    $("sound-error").hidden = true;
+    invoke("play_sound", { name: L.soundChoice(draft, view.sounds, view.sound_default) }).catch((error) => {
+      $("sound-error").textContent = L.errorSlot(error).message;
+      $("sound-error").hidden = false;
+    });
+  });
   document.querySelectorAll("[data-switch]").forEach((box) => box.addEventListener("change", () => edit((d) => ({ ...d, [box.dataset.switch]: box.checked }))));
 
   // "Faltan permisos / requisitos": asked when Settings opens and whenever the window regains
   // focus (grant the permission, come back, the row goes away).
   function renderMissing(block) {
     const model = L.blockView(block);
-    $("missing").hidden = !model;
+    missing = model ? block : null;
+    renderTabs();
     if (!model) return;
     $("missing-name").textContent = model.title;
     $("missing-rows").replaceChildren(...model.rows.map((row) => {
@@ -235,6 +358,7 @@
     load(view);
   });
 
+  renderTabs();
   refreshMissing();
   invoke("get_settings").then((v) => {
     load(v);

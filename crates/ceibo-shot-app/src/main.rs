@@ -11,6 +11,9 @@ mod ready;
 mod requirements;
 mod settings;
 mod shortcut;
+#[cfg(target_os = "linux")]
+mod sni;
+mod sound;
 mod spike;
 mod tray;
 
@@ -103,6 +106,8 @@ fn main() {
             settings::set_settings,
             settings::choose_folder,
             settings::copy_text,
+            settings::open_link,
+            sound::play_sound,
             requirements::get_requirements,
             requirements::open_screen_recording_settings
         ])

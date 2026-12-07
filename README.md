@@ -22,6 +22,8 @@ Español | [English](README.en.md)
   <img src="https://img.shields.io/badge/Tauri-2-1A1218?labelColor=1A1218&color=24C8DB&style=flat-square" alt="Tauri 2">
 </p>
 
+<p align="center"><img src="docs/images/capture.png" alt="Ceibo Shot en acción: el área elegida con una flecha, un rectángulo y un texto, y la barra de herramientas con Guardar y Copiar" width="760"></p>
+
 Hermana de [Ceibo Cap](https://github.com/fcireza/ceibo-cap), el grabador de pantalla de un clic. Un solo stack en todos los sistemas: Rust + Tauri 2.
 
 ## Instalación rápida
@@ -70,7 +72,7 @@ Una sola ventana, en español, con las mismas secciones en todos los sistemas, u
 | --- | --- |
 | **Atajo** | El atajo global de captura, con **Cambiar…** y **Restablecer**. |
 | **Al capturar** | La carpeta de destino (**Guardar en**, con el selector del sistema), el formato (PNG o JPG) y si se muestra la carpeta al guardar. |
-| **Avisos** | Captura guardada y captura copiada; los fallos se avisan siempre. |
+| **Notificaciones** | Captura guardada, captura copiada y un sonido del sistema opcional; los fallos se avisan siempre. |
 | **General** | Apariencia (Claro, Auto, Oscuro) y abrir al iniciar sesión. |
 
 Arriba de todo aparece **Faltan permisos** (macOS: Grabación de pantalla, con un botón **Abrir Ajustes**) o **Faltan requisitos** (Linux: `xdg-desktop-portal` en Wayland, la extensión de GNOME para el atajo) cuando algo falta. Cada ajuste, con sus valores y por defecto, en [Ajustes](docs/es/settings.md).
@@ -84,6 +86,12 @@ Arriba de todo aparece **Faltan permisos** (macOS: Grabación de pantalla, con u
 | **Linux Wayland** | Portal `xdg-desktop-portal` Screenshot | **Experimental**: sin probar en una sesión real. Sin atajo global propio (Wayland no lo permite) y siempre en el monitor principal. |
 | **Windows** | `xcap` | **Experimental**: compila y pasa los tests en CI, y los instaladores se publican; sin probar en una PC real. |
 | **GNOME** | Extensión de Shell que ejecuta `ceibo-shot --capture` | Experimental: sin cargar en un GNOME Shell real. |
+
+<p align="center"><img src="docs/images/design-macos.png" alt="Ceibo Shot en macOS: barra de menú con el ícono de color, menú con «Dar permiso de pantalla…» y Ajustes con «Faltan permisos»" width="860"><br><sub>macOS: el menú de la barra (con «Dar permiso de pantalla…» mientras falta el permiso de Grabación de pantalla) y Ajustes con el aviso «Faltan permisos».</sub></p>
+
+<p align="center"><img src="docs/images/design-windows.png" alt="Ceibo Shot en Windows: bandeja con el ícono de color, menú y Ajustes" width="860"><br><sub>Windows (experimental): el menú de la bandeja y Ajustes con los atajos con Ctrl.</sub></p>
+
+<p align="center"><img src="docs/images/design-linux.png" alt="Ceibo Shot en Linux: panel de GNOME con la extensión, su menú y Ajustes con «Faltan requisitos»" width="860"><br><sub>Linux (GNOME, Wayland): la extensión en el panel superior con su menú, y Ajustes con el aviso «Faltan requisitos» (xdg-desktop-portal y la extensión de GNOME).</sub></p>
 
 ### Funciones experimentales
 
@@ -130,7 +138,7 @@ Con el `.dmg` de Releases: abrilo y arrastrá **Ceibo Shot** a Aplicaciones. La 
 
 ### Linux
 
-- **Homebrew (x86_64):** `brew tap fcireza/ceibo-shot https://github.com/fcireza/ceibo-shot`, `brew trust fcireza/ceibo-shot` y `brew install ceibo-shot`. Necesita `webkit2gtk-4.1`, `gtk3`, `ayatana-appindicator` y `libpipewire` del sistema.
+- **Homebrew (x86_64):** `brew tap fcireza/ceibo-shot https://github.com/fcireza/ceibo-shot`, `brew trust fcireza/ceibo-shot` y `brew install ceibo-shot`. Necesita `webkit2gtk-4.1`, `gtk3` y `libpipewire` del sistema. La bandeja es un StatusNotifierItem propio: en GNOME necesitás la extensión de abajo.
 - **Debian/Ubuntu:** `sudo apt install ./ceibo-shot-<versión>-linux-amd64.deb`
 - **Fedora:** `sudo dnf install ./ceibo-shot-<versión>-linux-x86_64.rpm`
 - **Arch Linux:** desde un clon del repo, `cd packaging/aur && makepkg -si` (paquete `ceibo-shot-bin`, armado desde el `tar.gz` del release); cuando esté publicado en el AUR, `yay -S ceibo-shot-bin`.

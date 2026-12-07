@@ -37,15 +37,18 @@ En la carpeta de **Guardar en** de [Ajustes](settings.md), por defecto `Ceibo Sh
 
 ## El menú del ícono
 
-Clic en el ícono de la barra de menú (macOS) o de la bandeja (Windows y Linux). Es el mismo en todos los sistemas:
+**Clic izquierdo** en el ícono de la barra de menú (macOS) o de la bandeja (Windows y Linux) **captura** (igual que el atajo); **clic derecho** abre el menú. El ícono es siempre el de color, en todos los sistemas (en macOS no se tiñe con la barra). El menú es el mismo en todos los sistemas, salvo el primer ítem (solo macOS):
 
 | Ítem | Qué hace |
 | --- | --- |
+| **Dar permiso de pantalla…** | Solo en macOS y solo mientras falta el permiso de Grabación de pantalla: arriba del menú, lo pide y abre Ajustes del Sistema en esa sección. Desaparece cuando se concede. |
 | **Capturar área** | Abre el overlay. Muestra el atajo a la derecha mientras está registrado; si no pudo registrarse, aparece debajo una línea deshabilitada **Atajo no disponible: …** con el motivo. |
 | **Abrir carpeta** | Abre la carpeta de destino de las capturas. |
 | **Ajustes…** | Abre la ventana de [Ajustes](settings.md) (⌘, en macOS, Ctrl+, en el resto). |
 | *Ceibo Shot X.Y.Z* | La versión, solo informativa (deshabilitada). |
 | **Salir** | Cierra la app (⌘Q en macOS, Ctrl+Q en el resto). |
+
+En Linux el ícono es un StatusNotifierItem propio de Ceibo Shot: necesita un escritorio que lo muestre (KDE Plasma, XFCE, Cinnamon, MATE, o GNOME con la extensión; ver [Problemas](troubleshooting.md)).
 
 Cerrar la ventana de Ajustes no cierra la app: sigue en la barra o la bandeja. En macOS no hay ícono en el Dock.
 

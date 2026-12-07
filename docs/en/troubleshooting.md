@@ -12,14 +12,14 @@ The app's messages are in Spanish; they are quoted as shown, with their meaning.
 | macOS says the app "cannot be opened" or "cannot be verified" (from the `.dmg`) | The app is not notarized | System Settings > Privacy & Security > **Open Anyway** ([step by step](install.md#the-first-time-you-open-the-app-from-the-dmg)). With Homebrew it does not happen: the cask removes the quarantine flag. |
 | `brew install` or `brew tap` complains about an untrusted tap | Homebrew 7+ asks you to trust third-party taps | `brew trust fcireza/ceibo-shot`, then install again. Older Homebrew has no `brew trust`. |
 | The icon does not appear in the menu bar | The bar is full (especially with a notch) | Close another menu-bar app or reorder icons with ⌘ + drag. |
-| Notifications do not arrive | macOS has them off for Ceibo Shot, or the **Avisos** toggle is off | System Settings > Notifications > Ceibo Shot, and Settings > **Avisos**. |
+| Notifications do not arrive | macOS has them off for Ceibo Shot, or the toggle in **Notificaciones** (Notifications) is off | System Settings > Notifications > Ceibo Shot, and Settings > **Notificaciones**. |
 
 ## Linux
 
 | Symptom | Likely cause | Fix |
 | --- | --- | --- |
 | The package does not install, or `ceibo-shot` says `GLIBC_2.36 not found` | An older distribution (Ubuntu 22.04 and older are **not supported**: the build baseline is glibc 2.36) | Use Debian 12+, Ubuntu 24.04+, Fedora or Arch, or build from source. |
-| `ceibo-shot` does not start: `error while loading shared libraries: libwebkit2gtk-4.1.so.0` | A system library is missing (WebKitGTK, ayatana-appindicator, PipeWire) | Install it with your package manager (Debian/Ubuntu: `sudo apt install libwebkit2gtk-4.1-0 libayatana-appindicator3-1 libpipewire-0.3-0`). With the Homebrew formula these come from the system, not from Homebrew. |
+| `ceibo-shot` does not start: `error while loading shared libraries: libwebkit2gtk-4.1.so.0` | A system library is missing (WebKitGTK, PipeWire) | Install it with your package manager (Debian/Ubuntu: `sudo apt install libwebkit2gtk-4.1-0 libpipewire-0.3-0`). With the Homebrew formula these come from the system, not from Homebrew. |
 | «Las capturas en Wayland necesitan xdg-desktop-portal y el backend de tu escritorio…» (Wayland captures need xdg-desktop-portal and your desktop's backend) | No `xdg-desktop-portal`, or no backend that implements Screenshot | Install them, for example `sudo apt install xdg-desktop-portal xdg-desktop-portal-gnome` (KDE: `xdg-desktop-portal-kde`). Settings > **Faltan requisitos** > **xdg-desktop-portal** shows the command for your distribution with a **Copiar** button. |
 | «El escritorio no permitió la captura. Permití que Ceibo Shot capture la pantalla…» (the desktop did not allow the capture) | The portal's permission was denied | Allow it in your desktop's privacy settings and try again. |
 | «El escritorio no respondió a la captura. Si pidió permiso, aceptalo y probá de nuevo.» (the desktop did not answer) | A permission dialog nobody answered, or a hung portal (30 s limit) | Accept the dialog and capture again. |
@@ -27,7 +27,7 @@ The app's messages are in Spanish; they are quoted as shown, with their meaning.
 | The GNOME extension is installed but Settings still lists it as missing | It is disabled, in error, or it was installed after you logged in | `gnome-extensions enable ceibo-shot@fcireza.github.io`, then log out and back in (Wayland). |
 | Two captures fire on X11 | The app's own shortcut and the extension's both use Ctrl+Alt+S | Keep only one: set the extension's shortcut to `[]` or change the app's ([GNOME extension README](../../gnome-extension/README.md#x11-two-shortcuts)). The app ignores a second trigger while the overlay is open. |
 | On Wayland the capture opens on the wrong monitor | Wayland does not tell apps where the cursor is: it always uses the primary monitor | Make the monitor you want the primary one. |
-| No tray icon on GNOME | GNOME does not show tray icons without an extension | Install the [GNOME extension](install.md#gnome-extension) or an AppIndicator extension. |
+| No tray icon on Linux (the terminal prints «no tray icon») | The icon is a StatusNotifierItem: it needs a desktop that shows those, and plain GNOME does not | On GNOME use the panel button of the [GNOME extension](install.md#gnome-extension) (or an AppIndicator extension). On other desktops, enable the system tray / notification area. The icon appears by itself once a host exists. |
 
 ## Windows
 
