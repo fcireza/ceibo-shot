@@ -34,6 +34,16 @@ check "$(without_packages 'libgtk-3-0 (>= 3.24), libappindicator3-1' libayatana-
 check "$(without_packages 'pulseaudio-utils | pipewire-bin, libayatana-appindicator3-1' libayatana-appindicator3-1)" \
   'pulseaudio-utils | pipewire-bin' "keeps alternatives"
 
+check "$(without_packages 'libayatana-appindicator3-1 | libappindicator3-1, libgtk-3-0' libayatana-appindicator3-1)" \
+  'libappindicator3-1, libgtk-3-0' "drops the first alternative of a group and keeps the rest"
+check "$(without_packages 'foo | libayatana-appindicator3-1 (>= 1), libgtk-3-0' libayatana-appindicator3-1)" \
+  'foo, libgtk-3-0' "drops a later alternative of a group"
+check "$(without_packages 'libayatana-appindicator3-1 | libappindicator3-1' libayatana-appindicator3-1 libappindicator3-1)" \
+  '' "drops a group whose alternatives are all dropped"
+check "$(without_packages 'libayatana-appindicator3-1' libayatana-appindicator3-1)" \
+  '' "an all-dropped list is empty"
+check "$(without_packages '' libayatana-appindicator3-1)" '' "an empty list stays empty"
+
 if [ "$fail" -ne 0 ]; then
   echo "deb-drop-depends tests failed"
   exit 1

@@ -9,32 +9,38 @@
 # Usage: deb-drop-depends.sh <file.deb> <package>...
 # Sourcing it only defines without_packages (tested by test-deb-drop-depends.sh).
 
-# Prints a Depends value without the given packages (whole names; version constraints and the other
-# alternatives of a group are kept).
+# Prints a Depends value without the given packages: whole names, inside alternatives groups too
+# ("a | b" keeps b when a is dropped; a group whose alternatives are all dropped disappears).
+# Version constraints of the kept packages stay as they are.
+_trim() {
+  local v="$1"
+  v="${v#"${v%%[![:space:]]*}"}"
+  v="${v%"${v##*[![:space:]]}"}"
+  printf '%s' "$v"
+}
+
 without_packages() {
   local value="$1"
   shift
-  local out=() entry name drop
-  local IFS=','
-  read -r -a entries <<<"$value"
-  for entry in "${entries[@]}"; do
-    entry="${entry#"${entry%%[![:space:]]*}"}"
-    entry="${entry%"${entry##*[![:space:]]}"}"
-    [ -z "$entry" ] && continue
-    name="${entry%% *}"
-    drop=0
-    for p in "$@"; do
-      if [ "$name" = "$p" ]; then
-        drop=1
-      fi
+  local result="" entry alt name kept p drop
+  local -a entries alts
+  IFS=',' read -r -a entries <<<"$value"
+  for entry in ${entries[@]+"${entries[@]}"}; do
+    kept=""
+    IFS='|' read -r -a alts <<<"$entry"
+    for alt in ${alts[@]+"${alts[@]}"}; do
+      alt="$(_trim "$alt")"
+      [ -z "$alt" ] && continue
+      name="${alt%% *}"
+      drop=0
+      for p in "$@"; do
+        [ "$name" = "$p" ] && drop=1
+      done
+      [ "$drop" -eq 0 ] && kept="${kept:+$kept | }$alt"
     done
-    [ "$drop" -eq 0 ] && out+=("$entry")
+    [ -n "$kept" ] && result="${result:+$result, }$kept"
   done
-  local joined=""
-  for entry in "${out[@]}"; do
-    joined="${joined:+$joined, }$entry"
-  done
-  printf '%s' "$joined"
+  printf '%s' "$result"
 }
 
 if [ "${BASH_SOURCE[0]}" = "$0" ]; then
@@ -53,7 +59,8 @@ if [ "${BASH_SOURCE[0]}" = "$0" ]; then
   else
     sed -i '/^Depends: /d' "$control"
   fi
-  dpkg-deb --root-owner-group --build "$work/pkg" "$deb" >/dev/null
+  # gzip like the package tauri-cli builds: older dpkg cannot read zstd.
+  dpkg-deb -Zgzip --root-owner-group --build "$work/pkg" "$deb" >/dev/null
   after="$(dpkg-deb -f "$deb" Depends)"
   if [ "$(without_packages "$after" "$@")" != "$after" ]; then
     echo "error: a dropped package is still in Depends of $deb: $after" >&2
