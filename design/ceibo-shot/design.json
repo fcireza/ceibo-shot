@@ -13,14 +13,14 @@
     {
       "file": "02-logo-y-paleta.html",
       "title": "Logo y paleta",
-      "tradeoff": "Mismos pétalos y degradé que Ceibo Cap; el punto de grabación pasa a esquinas de visor ámbar; a 18 px las esquinas grises se leen finas",
+      "tradeoff": "Mismos pétalos y degradé que Ceibo Cap; el punto de grabación pasa a esquinas de visor ámbar; a 18 px las esquinas ámbar se leen finas; el ícono de barra y bandeja es el de color en todos los sistemas",
       "width": 1100,
       "height": 1700
     },
     {
       "file": "04-menu-barra.html",
       "title": "Menú de la barra y de la bandeja",
-      "tradeoff": "El menú exacto de tray.rs (Capturar área con el atajo, Abrir carpeta, Ajustes…, versión, Salir) en macOS y en Windows/Linux, la variante Wayland con «Atajo no disponible: …» y el menú del panel de GNOME (extensión, con su ícono simbólico propio); no hay variante sin permiso de pantalla: ese faltante vive en Ajustes; en todas, clic izquierdo en el ícono captura y clic derecho abre el menú",
+      "tradeoff": "El menú exacto de tray.rs (Capturar área con el atajo, Abrir carpeta, Ajustes…, versión, Salir) en macOS y en Windows/Linux, la variante Wayland con «Atajo no disponible: …» y el menú del panel de GNOME (extensión); el ícono es siempre el de color; la variante macOS sin permiso muestra «Dar permiso de pantalla…»; en todas, clic izquierdo en el ícono captura y clic derecho abre el menú",
       "width": 1500,
       "height": 520
     },
