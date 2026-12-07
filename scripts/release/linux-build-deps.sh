@@ -20,7 +20,10 @@ retry() {
 }
 as_root=()
 if [ "$(id -u)" -ne 0 ]; then as_root=(sudo); fi
-PKGS="libwebkit2gtk-4.1-dev librsvg2-dev libxdo-dev libssl-dev patchelf zip libglib2.0-bin libxcb1-dev libxrandr-dev libdbus-1-dev libpipewire-0.3-dev libwayland-dev libegl-dev libgbm-dev clang file"
+# libayatana-appindicator3-dev: build time only. The Linux binary does not link it (its tray is
+# our own StatusNotifierItem), but tauri-cli's AppImage step refuses to run without an
+# appindicator library because the tauri dependency declares tray-icon for macOS and Windows.
+PKGS="libayatana-appindicator3-dev libwebkit2gtk-4.1-dev librsvg2-dev libxdo-dev libssl-dev patchelf zip libglib2.0-bin libxcb1-dev libxrandr-dev libdbus-1-dev libpipewire-0.3-dev libwayland-dev libegl-dev libgbm-dev clang file"
 export DEBIAN_FRONTEND=noninteractive
 retry timeout -k 10 300 "${as_root[@]}" apt-get update
 retry timeout -k 10 300 "${as_root[@]}" apt-get install -y --no-install-recommends --download-only $PKGS
