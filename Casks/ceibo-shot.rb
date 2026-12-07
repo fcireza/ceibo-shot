@@ -1,8 +1,8 @@
 cask "ceibo-shot" do
-  version "0.1.0"
-  sha256 "967fcfa10b3e4b51d06b05c349c10252434826b07637ff261671e4f9af22b65e"
+  version "0.2.0"
+  sha256 "3952d57dde1a2f521f2d2534f6c32cc5a0eecb1d74e886e54d46197e728a6f86"
 
-  url "https://github.com/fcireza/ceibo-shot/releases/download/v#{version}/CeiboShot-#{version}-macos-universal.dmg"
+  url "https://github.com/fcireza/ceibo-shot/releases/download/v#{version}/ceibo-shot-#{version}-macos-universal.dmg"
   name "Ceibo Shot"
   desc "One-shortcut screenshots: select, annotate, copy or save"
   homepage "https://github.com/fcireza/ceibo-shot"
