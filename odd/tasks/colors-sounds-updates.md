@@ -31,4 +31,5 @@ Features the user picked from the design review of design/ceibo-shot (01 capture
 
 - L9: Sound follow-ups in 0026ed7: players fall through on a non-zero exit (run_players in core, tested), Probar reports the failure after up to 3 s, async play_sound/open_link reap their child, PowerShell script built from the constant, cached sound list, deb recommends (pulseaudio-utils | pipewire-bin, sound-theme-freedesktop), AUR libpulse; macOS and Linux (docker) clippy/tests green; assess: not due. Pushed to run CI on Windows.
 - L10: "En ajustes, el Desarrollado por: puede ir el perdil de github" (S7, T7).
+- L11: "quita el Desarrollado por", answered "Toda la fila": the author row is removed from Acerca de (app, design 06, docs) together with its link id; S7 is superseded.
 

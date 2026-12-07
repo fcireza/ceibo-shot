@@ -44,7 +44,7 @@ How it plays: Ceibo Shot plays the file itself, right after showing the notifica
 
 ## Acerca de (About)
 
-Ceibo Shot's mark, its version and one line about it, then: **Repositorio** (Repository), `github.com/fcireza/ceibo-shot`, opened in your default browser; **Licencia** (License), MIT; **Desarrollado por** (Developed by), Federico Cireza, a link to the author's GitHub profile (`github.com/fcireza`) that opens in the browser; and **Proyecto hermano** (Sister project), `github.com/fcireza/ceibo-cap`, Ceibo Cap, the one-click screen recorder, also opened in the browser. The app opens only these three addresses.
+Ceibo Shot's mark, its version and one line about it, then: **Repositorio** (Repository), `github.com/fcireza/ceibo-shot`, opened in your default browser; **Licencia** (License), MIT; and **Proyecto hermano** (Sister project), `github.com/fcireza/ceibo-cap`, Ceibo Cap, the one-click screen recorder, also opened in the browser. The app opens only these two addresses.
 
 The whole app is in Spanish: Ajustes, the tray menu (**Capturar área**, **Abrir carpeta**, **Ajustes…**, **Salir**), the notices and the capture toolbar. The command-line help (`ceibo-shot --help`) stays in English.
 

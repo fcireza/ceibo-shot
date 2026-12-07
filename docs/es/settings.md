@@ -42,7 +42,7 @@ Cómo suena: Ceibo Shot reproduce el archivo él mismo, justo después de mostra
 
 ## Acerca de
 
-La marca de Ceibo Shot, su versión y una línea que lo describe, y después: **Repositorio**, `github.com/fcireza/ceibo-shot`, que se abre en tu navegador; **Licencia**, MIT; **Desarrollado por**, Federico Cireza, un enlace a su perfil de GitHub (`github.com/fcireza`) que se abre en el navegador; y **Proyecto hermano**, `github.com/fcireza/ceibo-cap`, Ceibo Cap, el grabador de pantalla de un clic, que también se abre en el navegador. La app solo abre estas dos direcciones.
+La marca de Ceibo Shot, su versión y una línea que lo describe, y después: **Repositorio**, `github.com/fcireza/ceibo-shot`, que se abre en tu navegador; **Licencia**, MIT; y **Proyecto hermano**, `github.com/fcireza/ceibo-cap`, Ceibo Cap, el grabador de pantalla de un clic, que también se abre en el navegador. La app solo abre estas dos direcciones.
 
 La app entera está en español: Ajustes, el menú de la bandeja (**Capturar área**, **Abrir carpeta**, **Ajustes…**, **Salir**), los avisos y la barra de herramientas de la captura. La ayuda de la línea de comandos (`ceibo-shot --help`) sigue en inglés.
 

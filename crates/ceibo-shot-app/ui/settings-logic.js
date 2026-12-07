@@ -294,7 +294,6 @@
       { label: "Versión", text: String(version || "") },
       { label: "Repositorio", link: "repository", text: "github.com/fcireza/ceibo-shot" },
       { label: "Licencia", text: "MIT" },
-      { label: "Desarrollado por", link: "author", name: "Federico Cireza en GitHub", text: "Federico Cireza" },
       { label: "Proyecto hermano", help: "Ceibo Cap, el grabador de pantalla de un clic.", link: "ceibo-cap", text: "github.com/fcireza/ceibo-cap" },
     ];
   }
