@@ -7,7 +7,6 @@
 //! does not show: it is logged and retried for a while in case the panel starts later.
 
 use std::sync::Mutex;
-use std::time::Duration;
 
 use ceibo_shot_core::tray::{self as model, Entry};
 use ksni::blocking::{Handle, TrayMethods};
@@ -19,10 +18,6 @@ const ICONS: [&[u8]; 2] = [
     include_bytes!("../icons/tray-color.png"),
     include_bytes!("../icons/tray-color@2x.png"),
 ];
-
-/// How long a missing host is waited for, and how often it is looked for again.
-const RETRY_EVERY: Duration = Duration::from_secs(5);
-const RETRIES: u32 = 36;
 
 static HANDLE: Mutex<Option<Handle<Sni>>> = Mutex::new(None);
 
@@ -118,7 +113,8 @@ impl ksni::Tray for Sni {
 pub fn start(app: &AppHandle) {
     let app = app.clone();
     std::thread::spawn(move || {
-        for attempt in 0..=RETRIES {
+        let mut attempt: u32 = 0;
+        loop {
             match Sni::new(&app).spawn() {
                 Ok(handle) => {
                     if let Ok(mut slot) = HANDLE.lock() {
@@ -132,10 +128,12 @@ pub fn start(app: &AppHandle) {
                     if attempt == 0 {
                         eprintln!(
                             "ceibo-shot: no tray icon: {e}. It needs a StatusNotifierItem host \
-                             (on GNOME, the AppIndicator extension or the Ceibo Shot extension)"
+                             (on GNOME, the AppIndicator extension or the Ceibo Shot extension); \
+                             it keeps waiting for one"
                         );
                     }
-                    std::thread::sleep(RETRY_EVERY);
+                    std::thread::sleep(model::host_retry_delay(attempt));
+                    attempt = attempt.saturating_add(1);
                 }
             }
         }

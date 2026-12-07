@@ -62,4 +62,4 @@ cp gnome-extension/package.json gnome-extension/package-lock.json "$CEIBO_LINT_D
 (cd gnome-extension && "$CEIBO_LINT_DEPS/node_modules/.bin/eslint" --config eslint.config.mjs .)   # add --fix for the style findings
 ```
 
-The pure logic (argv, error notices) is in `capture.js` and tested without GNOME; `extension.js` and `prefs.js` need a real GNOME Shell. The panel icon `icons/ceibo-shot-symbolic.svg` is the menu-bar mark from `brand/svg/menubar-idle.svg` recolored for symbolic use.
+The pure logic (argv, error notices) is in `capture.js` and tested without GNOME; `extension.js` and `prefs.js` need a real GNOME Shell. The panel icon `icons/ceibo-shot.svg` is the color mark from `brand/svg/mark-color.svg` (the same color icon the app uses on every system).

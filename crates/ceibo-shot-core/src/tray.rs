@@ -101,13 +101,25 @@ pub fn dbusmenu_shortcut(accelerator: &str) -> Vec<String> {
     accelerator
         .split('+')
         .filter(|k| !k.is_empty())
-        .map(|k| match k {
-            "Ctrl" | "Control" | "CmdOrCtrl" | "CommandOrControl" => "Control",
-            "Cmd" | "Command" | "Super" | "Meta" => "Super",
-            other => other,
+        .map(|k| match k.to_ascii_lowercase().as_str() {
+            "ctrl" | "control" | "cmdorctrl" | "commandorcontrol" => "Control".to_string(),
+            "cmd" | "command" | "super" | "meta" => "Super".to_string(),
+            "alt" | "option" => "Alt".to_string(),
+            "shift" => "Shift".to_string(),
+            _ => k.to_string(),
         })
-        .map(str::to_string)
         .collect()
+}
+
+/// How long the Linux tray waits before asking for a StatusNotifierItem host again: every
+/// 5 s for the first three minutes, then every minute, for as long as the app runs (a host
+/// can appear late, e.g. when the AppIndicator extension is turned on later).
+pub fn host_retry_delay(attempt: u32) -> std::time::Duration {
+    if attempt < 36 {
+        std::time::Duration::from_secs(5)
+    } else {
+        std::time::Duration::from_secs(60)
+    }
 }
 
 /// RGBA pixels as the ARGB32 (network byte order) a StatusNotifierItem pixmap wants.
@@ -249,5 +261,18 @@ mod tests {
         assert_eq!(dbusmenu_shortcut("Ctrl+Alt+S"), ["Control", "Alt", "S"]);
         assert_eq!(dbusmenu_shortcut("Ctrl+,"), ["Control", ","]);
         assert_eq!(dbusmenu_shortcut("Alt+Super+S"), ["Alt", "Super", "S"]);
+        // Case and the macOS names do not matter.
+        assert_eq!(dbusmenu_shortcut("ctrl+option+s"), ["Control", "Alt", "s"]);
+        assert_eq!(dbusmenu_shortcut("CMD+Shift+K"), ["Super", "Shift", "K"]);
+    }
+
+    #[test]
+    fn the_tray_keeps_waiting_for_a_host() {
+        use std::time::Duration;
+        assert_eq!(host_retry_delay(0), Duration::from_secs(5));
+        assert_eq!(host_retry_delay(35), Duration::from_secs(5));
+        // After three minutes it slows down but never gives up.
+        assert_eq!(host_retry_delay(36), Duration::from_secs(60));
+        assert_eq!(host_retry_delay(10_000), Duration::from_secs(60));
     }
 }
