@@ -11,7 +11,7 @@ starved='{"name":"rust (macos-15)","conclusion":"cancelled","runner_name":"","ru
 failed='{"name":"rust (windows-2025)","conclusion":"failure","runner_name":"GitHub Actions 12","runner_id":12}'
 ok='{"name":"rust (ubuntu-latest)","conclusion":"success","runner_name":"GitHub Actions 3","runner_id":3}'
 
-# expect_decision <name> <wanted prefix> <attempt> <stdin>
+# expect_decision <name> <wanted prefix> <attempt> <stdin>   (context: env RUN_WORKFLOW/RUN_EVENT/RUN_BRANCH, if set)
 expect_decision() {
   local got
   got="$(printf '%s' "$4" | RUN_ATTEMPT="$3" "$here/should-rerun-failed.sh")" || { echo "FAIL $1: exited non-zero" >&2; exit 1; }
@@ -33,6 +33,29 @@ expect_decision "all success" "skip: no failed" 1 "{\"jobs\":[$ok]}"
 expect_decision "empty input" "skip: no jobs" 1 ""
 expect_decision "bad attempt" "skip: RUN_ATTEMPT" x "{\"jobs\":[$starved]}"
 expect_decision "missing attempt" "skip: RUN_ATTEMPT" "" "{\"jobs\":[$starved]}"
+
+# Cancelled WITH a runner recorded but no step ever started (a runner that never picked the job up; seen as
+# started -> completed about 15 min later). Only trusted in the release/brew bot PR runs and in Release runs.
+nostep='{"name":"package (macos-15)","conclusion":"cancelled","runner_name":"GitHub Actions 9","runner_id":9,"started_at":"2026-12-07T10:00:00Z","completed_at":"2026-12-07T10:15:02Z","steps":[{"name":"Set up job","status":"completed","conclusion":"cancelled","started_at":null,"completed_at":null}]}'
+nosteps='{"name":"package (macos-15)","conclusion":"cancelled","runner_name":null,"runner_id":null,"steps":[]}'
+ran='{"name":"package (macos-15)","conclusion":"cancelled","runner_name":"GitHub Actions 9","runner_id":9,"steps":[{"name":"Set up job","status":"completed","conclusion":"success","started_at":"2026-12-07T10:00:01Z"},{"name":"Build","status":"completed","conclusion":"cancelled","started_at":"2026-12-07T10:01:00Z"}]}'
+# with_ctx <workflow> <event> <branch> then the usual call
+ctx() { RUN_WORKFLOW="$1" RUN_EVENT="$2" RUN_BRANCH="$3" expect_decision "${@:4}"; }
+ctx CI pull_request release/next "no-step cancel, CI PR from release/next" rerun 1 "{\"jobs\":[$ok,$nostep]}"
+ctx CI pull_request brew/ceibo-shot-0.2.0 "no-step cancel, CI PR from a brew branch" rerun 2 "{\"jobs\":[$nostep]}"
+ctx CI workflow_dispatch release/next "no-step cancel, CI dispatched on release/next" rerun 1 "{\"jobs\":[$nostep]}"
+ctx Release push main "no-step cancel, Release run" rerun 1 "{\"jobs\":[$ok,$nostep,$starved]}"
+ctx Release push v0.2.0 "no-step cancel, Release run of a tag" rerun 1 "{\"jobs\":[$nostep]}"
+ctx Release workflow_dispatch main "no-step cancel, Release dry run" rerun 1 "{\"jobs\":[$nosteps]}"
+ctx CI pull_request release/next "cancelled that ran steps stays real" "skip: real failure in package (macos-15)" 1 "{\"jobs\":[$ran]}"
+ctx CI pull_request release/next "no-step cancel + real failure" "skip: real failure in rust (windows-2025)" 1 "{\"jobs\":[$nostep,$failed]}"
+ctx CI pull_request release/next "attempt cap still applies" "skip: attempt 3" 3 "{\"jobs\":[$nostep]}"
+ctx CI pull_request feat/something "no-step cancel, CI PR of an ordinary branch" "skip: real failure" 1 "{\"jobs\":[$nostep]}"
+ctx CI pull_request release/next-evil/x "lookalike branch" "skip: real failure" 1 "{\"jobs\":[$nostep]}"
+ctx CI push main "no-step cancel, CI push to main" "skip: real failure" 1 "{\"jobs\":[$nostep]}"
+ctx CI workflow_dispatch feat/x "no-step cancel, CI dispatched on another branch" "skip: real failure" 1 "{\"jobs\":[$nostep]}"
+expect_decision "no context: no-step cancel is real" "skip: real failure" 1 "{\"jobs\":[$nostep]}"
+ctx CI pull_request release/next "starved still reruns in context" rerun 1 "{\"jobs\":[$starved]}"
 
 # Large job lists (> pipe buffer): the decision must not depend on a pipe that can die of SIGPIPE.
 big_jobs() {

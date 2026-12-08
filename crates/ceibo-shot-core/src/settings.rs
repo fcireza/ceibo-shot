@@ -197,7 +197,7 @@ pub fn load(path: &Path, platform: Platform) -> Loaded {
         }
         Err(e) => return recover(path, defaults, format!("no se pudo leer: {e}")),
     };
-    let parsed = serde_json::from_str::<Settings>(&text)
+    let parsed = parse(&text, &defaults)
         .map_err(|e| e.to_string())
         .and_then(|s| s.validated(platform).map_err(|e| e.to_string()));
     match parsed {
@@ -207,6 +207,36 @@ pub fn load(path: &Path, platform: Platform) -> Loaded {
         },
         Err(reason) => recover(path, defaults, reason),
     }
+}
+
+/// The keys added after the first release: a file that has any of them was written by a version
+/// that knows them all.
+const NEWER_KEYS: [&str; 6] = [
+    "open_at_login",
+    "reveal_after_save",
+    "notify_saved",
+    "notify_copied",
+    "sound_enabled",
+    "sound_name",
+];
+
+/// Reads `text`. A file with at least one of [`NEWER_KEYS`] reads each missing one as its
+/// new-install value from `defaults` (a hand edit that dropped a key); a file with none is from
+/// an older version and keeps the old behavior (the serde defaults: off / none).
+fn parse(text: &str, defaults: &Settings) -> Result<Settings, serde_json::Error> {
+    let mut value: serde_json::Value = serde_json::from_str(text)?;
+    if let serde_json::Value::Object(map) = &mut value {
+        if NEWER_KEYS.iter().any(|k| map.contains_key(*k)) {
+            if let serde_json::Value::Object(wanted) = serde_json::to_value(defaults)? {
+                for key in NEWER_KEYS {
+                    if let Some(v) = wanted.get(key) {
+                        map.entry(key).or_insert_with(|| v.clone());
+                    }
+                }
+            }
+        }
+    }
+    serde_json::from_value(value)
 }
 
 fn recover(path: &Path, defaults: Settings, reason: String) -> Loaded {
@@ -506,6 +536,98 @@ mod tests {
         assert_eq!(loaded.settings, Settings::defaults_for(Linux));
         assert!(loaded.recovered.is_some());
         assert!(dir.join("settings.json.bak").exists());
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    fn load_text(name: &str, text: &str) -> Loaded {
+        let dir = scratch(name);
+        let path = dir.join(FILE_NAME);
+        std::fs::write(&path, text).unwrap();
+        let loaded = load(&path, Linux);
+        let _ = std::fs::remove_dir_all(dir);
+        loaded
+    }
+
+    #[test]
+    fn a_file_with_some_newer_keys_reads_the_missing_ones_as_new_install_defaults() {
+        // Only `notify_copied`: the rest of the newer keys take the new-install defaults.
+        let loaded = load_text("only-copied", r#"{"format":"jpg","notify_copied":true}"#);
+        assert_eq!(loaded.recovered, None);
+        let s = loaded.settings;
+        assert_eq!(s.format, Format::Jpg);
+        assert!(s.notify_copied);
+        assert!(s.reveal_after_save);
+        assert!(s.notify_saved);
+        assert!(!s.open_at_login);
+        assert!(!s.sound_enabled);
+        assert_eq!(s.sound_name, None);
+        // An explicit off is kept.
+        let s = load_text("explicit-off", r#"{"reveal_after_save":false}"#).settings;
+        assert!(!s.reveal_after_save);
+        assert!(s.notify_saved);
+        // Each of the six keys counts, `sound_name` and `open_at_login` included.
+        for key in ["open_at_login", "sound_enabled"] {
+            let s = load_text("each-key", &format!(r#"{{"{key}":false}}"#)).settings;
+            assert!(s.reveal_after_save && s.notify_saved, "{key}");
+        }
+        let s = load_text("sound-name", r#"{"sound_name":null}"#).settings;
+        assert!(s.reveal_after_save && s.notify_saved);
+    }
+
+    #[test]
+    fn a_file_with_none_of_the_newer_keys_keeps_the_old_behavior() {
+        let s = load_text("none", r#"{"format":"jpg"}"#).settings;
+        assert!(!s.reveal_after_save && !s.notify_saved && !s.notify_copied);
+        assert!(!s.open_at_login && !s.sound_enabled);
+        assert_eq!(s.sound_name, None);
+        assert_eq!(s.format, Format::Jpg);
+    }
+
+    #[test]
+    fn a_file_with_all_the_newer_keys_is_read_as_written() {
+        let text = r#"{"open_at_login":true,"reveal_after_save":false,"notify_saved":false,"notify_copied":true,"sound_enabled":true,"sound_name":"Glass"}"#;
+        let s = load_text("all", text).settings;
+        assert!(s.open_at_login && s.notify_copied && s.sound_enabled);
+        assert!(!s.reveal_after_save && !s.notify_saved);
+        assert_eq!(s.sound_name.as_deref(), Some("Glass"));
+    }
+
+    #[test]
+    fn bad_values_next_to_newer_keys_are_still_recovered() {
+        for text in [
+            r#"{"notify_copied":"yes"}"#,
+            r#"{"notify_copied":true,"shortcut":"Ctrl"}"#,
+            r#"{"notify_copied":true"#,
+            r#"[true]"#,
+        ] {
+            let loaded = load_text("bad-partial", text);
+            assert_eq!(loaded.settings, Settings::defaults_for(Linux), "{text}");
+            assert!(loaded.recovered.is_some(), "{text}");
+        }
+    }
+
+    #[test]
+    fn what_is_saved_loads_back_whatever_the_values() {
+        // load(save(x)) == x for the defaults and for every switch flipped.
+        let dir = scratch("roundtrip-all");
+        let path = dir.join(FILE_NAME);
+        let base = Settings::defaults_for(Linux);
+        let mut cases = vec![base.clone()];
+        for i in 0..5 {
+            let mut s = base.clone();
+            match i {
+                0 => s.open_at_login = !s.open_at_login,
+                1 => s.reveal_after_save = !s.reveal_after_save,
+                2 => s.notify_saved = !s.notify_saved,
+                3 => s.notify_copied = !s.notify_copied,
+                _ => s.sound_enabled = !s.sound_enabled,
+            }
+            cases.push(s);
+        }
+        for s in cases {
+            save(&path, &s).unwrap();
+            assert_eq!(load(&path, Linux).settings, s);
+        }
         let _ = std::fs::remove_dir_all(dir);
     }
 }
