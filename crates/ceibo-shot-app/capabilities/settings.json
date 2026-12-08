@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "settings",
-  "description": "Settings window: core defaults and the app's own commands (get_settings, set_settings, get_requirements, open_screen_recording_settings, choose_folder, copy_text, open_link, play_sound). The folder picker, the clipboard, the browser link and the sound player run in Rust, so no dialog, clipboard, shell or opener permission is granted to the page.",
+  "description": "Settings window: core defaults and the app's own commands (get_settings, set_settings, get_requirements, open_screen_recording_settings, choose_folder, copy_text, open_link, play_sound, take_pending_pane, get_update_info, check_for_update, install_update, restart_app). The updater plugin's own commands are not granted to the page: updates run in Rust. The folder picker, the clipboard, the browser link and the sound player run in Rust, so no dialog, clipboard, shell or opener permission is granted to the page.",
   "windows": [
     "settings"
   ],

@@ -16,6 +16,7 @@ mod sni;
 mod sound;
 mod spike;
 mod tray;
+mod updates;
 
 use ceibo_shot_core::cli::{self, Action};
 use tauri::{AppHandle, Manager};
@@ -69,7 +70,11 @@ fn main() {
         Action::Run | Action::Capture => {}
     }
     let capture_on_start = action == Action::Capture;
-    let result = tauri::Builder::default()
+    let context = tauri::generate_context!();
+    // The updater plugin needs a real public key in tauri.conf.json: without one it is not
+    // registered (its setup fails on a bad section) and the app still starts, updates disabled.
+    let updater_on = updates::configured(updates::config_section(context.config()));
+    let builder = tauri::Builder::default()
         // Must be the first plugin: a second launch hands its arguments to the running
         // instance and exits 0 before anything else starts.
         .plugin(tauri_plugin_single_instance::init(|app, argv, _cwd| {
@@ -109,13 +114,19 @@ fn main() {
             settings::open_link,
             sound::play_sound,
             requirements::get_requirements,
-            requirements::open_screen_recording_settings
+            requirements::open_screen_recording_settings,
+            settings::take_pending_pane,
+            updates::get_update_info,
+            updates::check_for_update,
+            updates::install_update,
+            updates::restart_app
         ])
         .setup(move |app| {
             let loaded = settings::init(app.handle());
             if let Err(e) = shortcut::register(app.handle(), &loaded) {
                 eprintln!("ceibo-shot: shortcut unavailable: {e}");
             }
+            updates::init(app.handle(), updater_on);
             tray::build(app.handle())?;
             #[cfg(target_os = "macos")]
             app.set_activation_policy(tauri::ActivationPolicy::Accessory);
@@ -126,9 +137,16 @@ fn main() {
             if capture_on_start {
                 open_capture(app.handle().clone());
             }
+            // One background check per launch, when the setting is on.
+            updates::startup_check(app.handle(), loaded.check_updates_on_start);
             Ok(())
-        })
-        .build(tauri::generate_context!());
+        });
+    let builder = if updater_on {
+        builder.plugin(tauri_plugin_updater::Builder::new().build())
+    } else {
+        builder
+    };
+    let result = builder.build(context);
     match result {
         Ok(app) => app.run(|_, event| {
             // A tray app keeps running with no windows open.

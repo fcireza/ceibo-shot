@@ -7,7 +7,7 @@ use std::sync::Mutex;
 use ceibo_shot_core::settings::{self, Appearance, Settings, ValidationError};
 use ceibo_shot_core::shortcut::{self, Platform};
 use serde::Serialize;
-use tauri::{AppHandle, Manager, WebviewUrl, WebviewWindowBuilder};
+use tauri::{AppHandle, Emitter, Manager, WebviewUrl, WebviewWindowBuilder};
 use tauri_plugin_autostart::ManagerExt;
 
 pub const WINDOW_LABEL: &str = "settings";
@@ -16,6 +16,9 @@ pub const WINDOW_LABEL: &str = "settings";
 pub struct State {
     settings: Mutex<Settings>,
     notice: Mutex<Option<String>>,
+    /// The section the window should open on, asked for before it could listen (see
+    /// [`show_pane`]).
+    pane: Mutex<Option<String>>,
 }
 
 /// What the Settings window needs to draw itself.
@@ -85,6 +88,7 @@ pub fn init(app: &AppHandle) -> Settings {
     app.manage(State {
         settings: Mutex::new(settings.clone()),
         notice: Mutex::new(notice),
+        pane: Mutex::new(None),
     });
     apply_appearance(app, &settings);
     sync_output(app, &settings);
@@ -191,11 +195,25 @@ fn view(app: &AppHandle, mut settings: Settings, take_notice: bool) -> View {
 
 /// Shows the Settings window: the open one is focused, otherwise it is created.
 pub fn show(app: &AppHandle) -> tauri::Result<()> {
+    show_pane(app, None)
+}
+
+/// Like [`show`], on the section `pane` (an id of `settings-logic.js`, e.g. `upd`). The page
+/// picks it up with `take_pending_pane`, at load and when told with the `select-pane` event.
+pub fn show_pane(app: &AppHandle, pane: Option<&str>) -> tauri::Result<()> {
+    if let (Some(pane), Some(state)) = (pane, app.try_state::<State>()) {
+        if let Ok(mut slot) = state.pane.lock() {
+            *slot = Some(pane.to_string());
+        }
+    }
     // The sound folders are read again each time Settings opens.
     crate::sound::refresh();
     if let Some(window) = app.get_webview_window(WINDOW_LABEL) {
         window.unminimize()?;
         window.show()?;
+        if pane.is_some() {
+            let _ = app.emit_to(WINDOW_LABEL, "select-pane", ());
+        }
         return window.set_focus();
     }
     let window =
@@ -206,6 +224,13 @@ pub fn show(app: &AppHandle) -> tauri::Result<()> {
             .center()
             .build()?;
     window.set_focus()
+}
+
+/// The section a tray row asked the window to open on, once.
+#[tauri::command]
+pub fn take_pending_pane(app: AppHandle) -> Option<String> {
+    app.try_state::<State>()
+        .and_then(|s| s.pane.lock().ok().and_then(|mut p| p.take()))
 }
 
 #[tauri::command]

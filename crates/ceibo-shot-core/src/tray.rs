@@ -10,6 +10,7 @@ pub const CAPTURE: &str = "capture";
 pub const SHORTCUT_UNAVAILABLE: &str = "shortcut_unavailable";
 pub const OPEN_FOLDER: &str = "open_folder";
 pub const SETTINGS: &str = "settings";
+pub const UPDATE_AVAILABLE: &str = "update_available";
 pub const ABOUT: &str = "about";
 pub const QUIT: &str = "quit";
 
@@ -24,6 +25,8 @@ pub struct MenuInput<'a> {
     /// Screen Recording is missing (only meaningful on macOS).
     pub grant_missing: bool,
     pub version: &'a str,
+    /// The version of a newer release, when the app found one (`0.3.0`, no `v`).
+    pub update: Option<&'a str>,
 }
 
 /// One row of the menu.
@@ -79,6 +82,15 @@ pub fn model(input: &MenuInput) -> Vec<Entry> {
         true,
         Some(if mac { "Cmd+," } else { "Ctrl+," }),
     ));
+    // Under "Ajustes…": it opens them on the Actualizaciones section.
+    if let Some(version) = input.update {
+        entries.push(item(
+            UPDATE_AVAILABLE,
+            &format!("Actualización disponible: v{version}"),
+            true,
+            None,
+        ));
+    }
     entries.push(Entry::Separator);
     entries.push(item(
         ABOUT,
@@ -144,6 +156,7 @@ mod tests {
             shortcut_error: None,
             grant_missing: false,
             version: "1.2.3",
+            update: None,
         }
     }
 
@@ -245,6 +258,35 @@ mod tests {
             assert!(find(&model(&i), "grant_screen").is_none());
         }
         assert!(find(&model(&input(MacOs)), "grant_screen").is_none());
+    }
+
+    #[test]
+    fn an_available_update_adds_a_row_under_settings_that_opens_them() {
+        for p in [MacOs, Windows, Linux] {
+            let mut i = input(p);
+            i.update = Some("0.3.0");
+            let m = model(&i);
+            assert_eq!(
+                ids(&m),
+                [
+                    "capture",
+                    "-",
+                    "open_folder",
+                    "settings",
+                    "update_available",
+                    "-",
+                    "about",
+                    "quit"
+                ]
+            );
+            let row = find(&m, "update_available").unwrap();
+            assert_eq!(row.label, "Actualización disponible: v0.3.0");
+            // Clicking it opens Settings, so it is not greyed out.
+            assert!(row.enabled);
+            assert_eq!(row.accelerator, None);
+        }
+        // No update: the menu is the same as before.
+        assert!(find(&model(&input(Linux)), "update_available").is_none());
     }
 
     #[test]

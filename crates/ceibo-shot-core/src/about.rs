@@ -1,4 +1,4 @@
-//! What "Acerca de" says and the only two links the app opens in the browser.
+//! What "Acerca de" says and the only links the app opens in the browser.
 
 /// The license of Ceibo Shot.
 pub const LICENSE: &str = "MIT";
@@ -9,6 +9,8 @@ pub const LICENSE: &str = "MIT";
 pub enum Link {
     Repository,
     CeiboCap,
+    /// The Releases page, for installs that update by hand.
+    Releases,
 }
 
 impl Link {
@@ -16,6 +18,7 @@ impl Link {
         match id {
             "repository" => Some(Link::Repository),
             "ceibo-cap" => Some(Link::CeiboCap),
+            "releases" => Some(Link::Releases),
             _ => None,
         }
     }
@@ -24,6 +27,7 @@ impl Link {
         match self {
             Link::Repository => "https://github.com/fcireza/ceibo-shot",
             Link::CeiboCap => "https://github.com/fcireza/ceibo-cap",
+            Link::Releases => "https://github.com/fcireza/ceibo-shot/releases",
         }
     }
 
@@ -79,6 +83,11 @@ mod tests {
     fn a_link_id_opens_only_its_own_https_url() {
         assert_eq!(Link::from_id("repository"), Some(Link::Repository));
         assert_eq!(Link::from_id("ceibo-cap"), Some(Link::CeiboCap));
+        assert_eq!(Link::from_id("releases"), Some(Link::Releases));
+        assert_eq!(
+            Link::Releases.url(),
+            "https://github.com/fcireza/ceibo-shot/releases"
+        );
         assert_eq!(
             Link::Repository.url(),
             "https://github.com/fcireza/ceibo-shot"
