@@ -1,0 +1,129 @@
+name: Release failure
+
+# A failed Release run is silent (and a later push does not retry it: the manifests stay newer than the tag).
+# When a Release run of a push (a merge of the release PR or a pushed tag) fails, this opens ONE issue titled
+# "Release vX.Y.Z failed" (or adds a comment to the open one), links the run and lists the retry steps. When a
+# later Release run of that version succeeds AND the GitHub Release vX.Y.Z exists, it closes the issue.
+# Manual dry runs (workflow_dispatch) are not reported. Label "release-failed" is added only if it exists.
+# Like update-brew.yml it runs the copy of this file on the default branch, checks out nothing and never
+# executes anything from the triggering run: the version is read from the manifests of the run's head SHA
+# through the API, and every event value goes through env (never interpolated into a script).
+on:
+  # zizmor: ignore[dangerous-triggers] -- the jobs only call the GitHub API with trusted code from main; they
+  # never check out or execute anything from the triggering run, and event values are only passed through env
+  # and validated (numeric run id, hex SHA, X.Y.Z version) before use.
+  workflow_run:
+    workflows: [Release]
+    types: [completed]
+
+permissions: {}
+
+concurrency:
+  group: release-failure
+  cancel-in-progress: false
+
+jobs:
+  report:
+    name: open or update the issue
+    if: >-
+      github.event.workflow_run.conclusion == 'failure' &&
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.head_repository.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read # the manifests at the run's commit and the release lookup
+      issues: write
+    steps:
+      - name: Open the issue, or comment on the open one
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+          RUN_ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+          LABEL: release-failed
+        run: |
+          set -euo pipefail
+          printf '%s' "$RUN_ID" | grep -Eq '^[0-9]+$' || { echo "::error::bad run id"; exit 1; }
+          printf '%s' "$RUN_ATTEMPT" | grep -Eq '^[0-9]+$' || { echo "::error::bad run attempt"; exit 1; }
+          printf '%s' "$HEAD_SHA" | grep -Eq '^[0-9a-f]{40}$' || { echo "::error::bad head sha"; exit 1; }
+          version="$(gh api -H 'Accept: application/vnd.github.raw+json' "repos/$GH_REPO/contents/Cargo.toml?ref=$HEAD_SHA" \
+            | sed -n -E 's/^version = "([^"]+)"$/\1/p' | head -n 1)"
+          printf '%s' "$version" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$' || { echo "::error::no X.Y.Z version in Cargo.toml at $HEAD_SHA"; exit 1; }
+          tag="v$version"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            echo "Release $tag is already published: nothing to report."
+            exit 0
+          fi
+          title="Release $tag failed"
+          run_url="https://github.com/$GH_REPO/actions/runs/$RUN_ID"
+          short="${HEAD_SHA:0:7}"
+          body="$RUNNER_TEMP/body.md"
+          cat > "$body" <<MD
+          The Release run for **$tag** failed (attempt $RUN_ATTEMPT, commit \`$short\`): $run_url
+
+          The release is not published and a new push to main does not retry it. Look at the failed job's log first.
+
+          **Retry** (pick one):
+
+          1. Re-run only the failed jobs (use this when a job never got a runner or failed for a transient reason):
+             \`gh run rerun $RUN_ID --failed\`, or Actions → the run → *Re-run failed jobs*.
+          2. By hand, with the tag (when the run cannot be re-run, or the fix is already on main; the tag commit must be on main and the manifests must say $version):
+             \`\`\`sh
+             git fetch origin && git tag -a $tag -m "Ceibo Shot $version" $HEAD_SHA
+             git push origin $tag
+             \`\`\`
+             If a half-created GitHub Release $tag exists, delete it first (\`gh release delete $tag\`).
+
+          This issue is updated by every failed run of $tag and closes itself when the release is published.
+          Steps: docs/RELEASING.md.
+          MD
+          existing="$(gh issue list --state open --limit 200 --json number,title \
+            --jq "[.[] | select(.title == \"$title\")] | .[0].number // empty")"
+          if [ -n "$existing" ]; then
+            gh issue comment "$existing" --body "Run failed again (attempt $RUN_ATTEMPT, commit \`$short\`): $run_url"
+            echo "Commented on issue #$existing."
+          else
+            label_args=()
+            if gh label list --limit 200 --json name --jq '.[].name' | grep -Fxq "$LABEL"; then label_args=(--label "$LABEL"); fi
+            gh issue create --title "$title" --body-file "$body" "${label_args[@]}"
+          fi
+
+  close:
+    name: close the issue when the release is published
+    if: >-
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.head_repository.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - name: Close the issue of a version whose release exists
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          set -euo pipefail
+          printf '%s' "$RUN_ID" | grep -Eq '^[0-9]+$' || { echo "::error::bad run id"; exit 1; }
+          printf '%s' "$HEAD_SHA" | grep -Eq '^[0-9a-f]{40}$' || { echo "::error::bad head sha"; exit 1; }
+          version="$(gh api -H 'Accept: application/vnd.github.raw+json' "repos/$GH_REPO/contents/Cargo.toml?ref=$HEAD_SHA" \
+            | sed -n -E 's/^version = "([^"]+)"$/\1/p' | head -n 1)"
+          printf '%s' "$version" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$' || { echo "::error::no X.Y.Z version in Cargo.toml at $HEAD_SHA"; exit 1; }
+          tag="v$version"
+          # A green run that did not release (any other push to main) must not close the issue: the release has to exist.
+          if ! gh release view "$tag" >/dev/null 2>&1; then
+            echo "No published release $tag: leaving any issue open."
+            exit 0
+          fi
+          title="Release $tag failed"
+          for n in $(gh issue list --state open --limit 200 --json number,title \
+              --jq "[.[] | select(.title == \"$title\")] | .[].number"); do
+            gh issue close "$n" --comment "Release $tag is published (run https://github.com/$GH_REPO/actions/runs/$RUN_ID). Closing."
+            echo "Closed issue #$n."
+          done

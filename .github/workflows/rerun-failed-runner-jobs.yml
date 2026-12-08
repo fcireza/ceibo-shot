@@ -4,6 +4,9 @@ name: Rerun runner-starved jobs
 # conclusion "cancelled", no runner. Rerunning the failed jobs fixes it. This workflow does that
 # automatically, at most 3 attempts per run (it reruns after attempts 1 and 2), and ONLY when every failed or cancelled
 # job never got a runner. Real failures (tests, build, lint) are never rerun.
+# In Release runs and in the CI runs of the release/brew bot branches (release/next, brew/*; their CI is a
+# pull_request run or the workflow_dispatch that release-pr.yml and update-brew.sh start), a job cancelled
+# without a single started step also counts (the runner was assigned but never picked the job up).
 # Decision rules and tests: scripts/release/should-rerun-failed.sh, scripts/release/test-should-rerun-failed.sh.
 # It runs on the default branch's copy of this file and never executes code from the failed run.
 
@@ -27,7 +30,11 @@ jobs:
       github.event.workflow_run.conclusion == 'failure' &&
       github.event.workflow_run.run_attempt < 3 &&
       github.event.workflow_run.head_repository.full_name == github.repository &&
-      (github.event.workflow_run.event == 'push' || github.event.workflow_run.event == 'pull_request')
+      (github.event.workflow_run.event == 'push' || github.event.workflow_run.event == 'pull_request' ||
+       (github.event.workflow_run.event == 'workflow_dispatch' &&
+        (github.event.workflow_run.name == 'Release' ||
+         github.event.workflow_run.head_branch == 'release/next' ||
+         startsWith(github.event.workflow_run.head_branch, 'brew/'))))
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -45,6 +52,9 @@ jobs:
           REPO: ${{ github.repository }}
           RUN_ID: ${{ github.event.workflow_run.id }}
           RUN_ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
+          RUN_WORKFLOW: ${{ github.event.workflow_run.name }}
+          RUN_EVENT: ${{ github.event.workflow_run.event }}
+          RUN_BRANCH: ${{ github.event.workflow_run.head_branch }}
         run: |
           set -euo pipefail
           jobs_json="$RUNNER_TEMP/jobs.json"

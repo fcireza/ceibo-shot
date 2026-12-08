@@ -3,7 +3,11 @@
 # (the greatest tag below <version>; none = whole history) grouped by Conventional Commit type, each line
 # with the subject and the 7-character SHA, plus a link to the compare view. Release commits
 # ("chore(release): ...") and merge commits are left out. The output depends only on the history.
-#   Novedades: feat   Arreglos: fix, perf, revert   Otros cambios: everything else (docs, ci, ...)
+#   Novedades: feat   Arreglos: fix, perf, revert   Otros cambios: refactor and non-conventional subjects
+# Left out (they do not matter to a user): types docs, ci, test, style, chore, build and any scope odd,
+# design or release, unless the release has nothing else (then they are listed under Otros cambios, so the
+# note is never empty). A breaking change ("!" or BREAKING CHANGE footer) is always kept.
+# "@name", "#N", "GH-N" in subjects are backslash-escaped so GitHub pings and links nothing.
 # Usage: release-notes.sh <version X.Y.Z> [repo-dir] [rev]     (defaults: current directory, HEAD)
 # Env: REPO (owner/name for the link, default fcireza/ceibo-shot)
 set -euo pipefail
@@ -21,7 +25,7 @@ done < <(g tag --list 'v*' | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V)
 range="$rev"
 [ -z "$prev" ] || range="$prev..$rev"
 
-news=""; fixes=""; others=""
+news=""; fixes=""; others=""; hidden=""
 re='^([A-Za-z]+)(\([^)]*\))?(!)?: '
 while IFS= read -r sha; do
   [ -n "$sha" ] || continue
@@ -35,8 +39,16 @@ while IFS= read -r sha; do
     type=revert
   fi
   g log -1 --format=%b "$sha" | grep -Eq '^BREAKING[ -]CHANGE: ' && breaking=1
-  line="- $subject (\`${sha:0:7}\`)"
+  scope=""
+  [[ "$subject" =~ $re ]] && scope="${BASH_REMATCH[2]}"
+  scope="$(printf '%s' "$scope" | tr 'A-Z' 'a-z')"
+  safe="${subject//\\/\\\\}"; safe="${safe//@/\\@}"; safe="${safe//#/\\#}"; safe="${safe//GH-/GH\\-}"
+  line="- $safe (\`${sha:0:7}\`)"
   [ "$breaking" = 0 ] || line="$line — **cambio incompatible**"
+  quiet=0
+  case "$type" in docs|ci|test|style|chore|build) quiet=1 ;; esac
+  case "$scope" in "(odd)"|"(design)"|"(release)") quiet=1 ;; esac
+  if [ "$quiet" = 1 ] && [ "$breaking" = 0 ]; then hidden="$hidden$line"$'\n'; continue; fi
   case "$type" in
     feat) news="$news$line"$'\n' ;;
     fix|perf|revert) fixes="$fixes$line"$'\n' ;;
@@ -44,6 +56,7 @@ while IFS= read -r sha; do
   esac
 done < <(g log --no-merges --format=%H "$range")
 
+[ -n "$news$fixes$others" ] || others="$hidden"
 if [ -z "$news$fixes$others" ]; then
   echo "Sin cambios nuevos."
 else
