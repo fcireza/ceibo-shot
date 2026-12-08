@@ -71,3 +71,11 @@ Se acepta una sola opción a la vez. Es lo que usa la extensión de GNOME y lo q
 | Permiso | Grabación de pantalla | ninguno | ninguno | el portal puede pedir permiso una vez |
 
 Windows y Wayland son experimentales (ver [Estado por sistema](../PLATFORMS.md)).
+
+## La app en cada sistema
+
+<p align="center"><img src="../images/design-macos.png" alt="Ceibo Shot en macOS: barra de menú con el ícono de color, menú con «Dar permiso de pantalla…» y Ajustes con «Faltan permisos»" width="860"><br><sub>macOS: el menú de la barra (con «Dar permiso de pantalla…» mientras falta el permiso de Grabación de pantalla) y Ajustes con el aviso «Faltan permisos».</sub></p>
+
+<p align="center"><img src="../images/design-windows.png" alt="Ceibo Shot en Windows: bandeja con el ícono de color, menú y Ajustes" width="860"><br><sub>Windows (experimental): el menú de la bandeja y Ajustes con los atajos con Ctrl.</sub></p>
+
+<p align="center"><img src="../images/design-linux.png" alt="Ceibo Shot en Linux: panel de GNOME con la extensión, su menú y Ajustes con «Faltan requisitos»" width="860"><br><sub>Linux (GNOME, Wayland): la extensión en el panel superior con su menú, y Ajustes con el aviso «Faltan requisitos» (xdg-desktop-portal y la extensión de GNOME).</sub></p>

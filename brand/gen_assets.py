@@ -90,6 +90,17 @@ def banner_svg():
             + f'<text x="334" y="268" fill="#cdb5ac" font-family="{FONT_B}" font-size="22">macOS · Linux · Windows · sin cuentas, sin nube</text></svg>')
 
 
+def social_svg():
+    """1280x640 social preview, laid out like Ceibo Cap's: the banner on the ink background, two lines below."""
+    inner = banner_svg().replace('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 320" width="1280" height="320"',
+                                 '<svg x="120" y="132" width="1040" height="260" viewBox="0 0 1280 320"', 1)
+    return ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 640" width="1280" height="640" role="img" aria-label="Ceibo Shot, one-shortcut screenshot tool for macOS, Windows and Linux">'
+            + '<defs><clipPath id="bn"><rect x="120" y="132" width="1040" height="260" rx="23"/></clipPath></defs>'
+            + '<rect width="1280" height="640" fill="#1a1218"/>' + f'<g clip-path="url(#bn)">{inner}</g>'
+            + f'<text x="640" y="460" text-anchor="middle" fill="#f3eeee" font-family="{FONT_B}" font-size="36" font-weight="700">One-shortcut screenshots for macOS, Windows &amp; Linux</text>'
+            + f'<text x="640" y="505" text-anchor="middle" fill="#bdb3b3" font-family="{FONT_B}" font-size="26">Menu bar app · select, annotate, copy or save · no accounts, no cloud</text></svg>')
+
+
 def raster(svg_text, w, h, out):
     with tempfile.TemporaryDirectory() as d:
         page = pathlib.Path(d) / "p.html"
@@ -126,6 +137,7 @@ def main():
         raster(app, n, n, PNG / f"app-icon-{n}.png")
     raster((SVG / "banner.svg").read_text(), 1280, 320, PNG / "banner.png")
     raster((SVG / "banner.svg").read_text(), 2560, 640, PNG / "banner@2x.png")
+    raster(social_svg(), 1280, 640, PNG / "social-preview.png")
     ico([PNG / f"app-icon-{n}.png" for n in (16, 32, 48, 64, 128, 256)], PNG / "app-icon.ico")
     print("done:", ", ".join(sorted(p.name for p in PNG.iterdir())))
 

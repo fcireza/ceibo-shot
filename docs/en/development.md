@@ -94,6 +94,8 @@ The logo and icons are generated from one script (rasterizing the PNGs needs Goo
 python3 brand/gen_assets.py     # brand/svg and brand/png
 ```
 
+The same script writes `brand/png/social-preview.png` (1280×640), the image for the repository's **Settings → General → Social preview** on GitHub. GitHub has no API for it, so it is uploaded by hand once. It is deterministic: regenerating it without changes leaves the file identical.
+
 ## README images
 
 The images in `docs/images/` (`capture.png`, `design-macos.png`, `design-windows.png`, `design-linux.png`, 1920×1230) are rendered from the mockups in `design/ceibo-shot/` (tray menu, Settings and capture overlay). Regenerating them needs Google Chrome (set `CHROME=/path/to/binary` to use another one); the PNGs are committed:

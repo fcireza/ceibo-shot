@@ -91,6 +91,8 @@ El logo sale de un solo script. Para regenerar `brand/svg` y `brand/png`:
 python3 brand/gen_assets.py
 ```
 
+El mismo script genera `brand/png/social-preview.png` (1280×640): la imagen para **Settings → General → Social preview** del repositorio en GitHub, que no se puede subir por API y se carga a mano una vez. Es determinista: regenerarla sin cambios no modifica el archivo.
+
 ## Imágenes del README
 
 Las imágenes de `docs/images/` (`capture.png`, `design-macos.png`, `design-windows.png`, `design-linux.png`, de 1920×1230) salen de las maquetas de `design/ceibo-shot/` (menú de la barra, Ajustes y captura). Para regenerarlas hace falta Google Chrome (con `CHROME=/ruta/al/binario` se usa otro) y se versionan los PNG:

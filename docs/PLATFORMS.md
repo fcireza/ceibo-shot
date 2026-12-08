@@ -22,7 +22,7 @@ Linux baseline: glibc 2.36 or newer (Debian 12+, Ubuntu 24.04+, current Fedora a
 
 - **Verified:** macOS (a real Mac, v0.1.0, installed with `brew install --cask ceibo-shot`; later changes such as Settings v2 were built and tested in CI, and checked in a running app only where noted in `odd/tasks/`).
 - **Partly verified:** Linux X11, end to end in Xvfb only. Xvfb cannot emulate two RandR monitors, so multi-monitor X11 is covered by unit tests only.
-- **Experimental, not verified on real machines** (built and tested in CI, in containers and with fakes; they may fail): **Wayland capture** (the portal), **Windows** (capture, shortcut, tray and the installers) and the **GNOME extension**. There is no switch to turn them on or off: they are part of the normal build and labelled experimental in the README, the install page and the release notes. If one fails, see [Troubleshooting](es/troubleshooting.md).
+- **Experimental, not verified on real machines** (built and tested in CI, in containers and with fakes; they may fail): **Wayland capture** (the portal), **Windows** (capture, shortcut, tray and the installers) and the **GNOME extension**. There is no switch to turn them on or off: they are part of the normal build and labelled experimental in the README, the install page and the release notes. If one fails, see [Troubleshooting](es/troubleshooting.md), or open an issue with your system, desktop, session and the version (`ceibo-shot --version`).
 
 ## Known gaps and technical debt
 
