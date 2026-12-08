@@ -307,6 +307,14 @@ mod tests {
     }
 
     #[test]
+    fn the_repository_config_turns_the_updater_on() {
+        // The committed public key and https endpoint: the updater is registered in release builds.
+        let conf: serde_json::Value =
+            serde_json::from_str(include_str!("../tauri.conf.json")).expect("tauri.conf.json");
+        assert!(configured(conf.pointer("/plugins/updater")));
+    }
+
+    #[test]
     fn the_real_tauri_conf_gives_an_answer_and_a_placeholder_key_is_off() {
         // Whatever tauri.conf.json holds today (no section, an empty key, or the real key
         // later) reading it must not fail, and an empty key in that same section is off.
