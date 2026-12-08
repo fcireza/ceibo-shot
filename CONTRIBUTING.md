@@ -49,7 +49,7 @@ Linux code only compiles on Linux; from another system see [Linux checks on anot
 
 ## Pull requests
 - Branch from `main`. `main` is protected: work lands through a pull request with the required CI checks passing.
-- Use [Conventional Commits](https://www.conventionalcommits.org/) for commits and the PR title. Releases and release notes are computed from them (see [Releasing](docs/RELEASING.md) and `scripts/release/next-version.sh`): `feat:` bumps the minor version; `fix:`, `perf:` and `revert:` the patch; `!` after the type or a `BREAKING CHANGE:` footer is breaking (minor below 1.0); `docs:`, `ci:`, `chore:`, `test:`, `style:`, `refactor:` and `build:` do not release.
+- Use [Conventional Commits](https://www.conventionalcommits.org/) for commits and the PR title. Releases and release notes are computed from them (see [Releasing](docs/RELEASING.md) and `scripts/release/next-version.sh`): `feat:` bumps the minor version; `fix:`, `perf:` and `revert:` the patch; `!` after the type or a `BREAKING CHANGE:` footer is breaking (minor below 1.0); `docs:`, `ci:`, `chore:`, `test:`, `style:`, `refactor:` and `build:` do not release. Every merge to `main` with a releasable commit publishes a release by itself (no version bump in the PR: the workflow injects it).
 - Keep a change focused and small enough to review in one sitting, with tests and docs next to the behavior.
 
 ## Reporting bugs

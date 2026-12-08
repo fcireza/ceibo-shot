@@ -84,7 +84,7 @@ It runs on every pull request, on pushes to `main` and `feat/**`, and on demand 
 
 ## Releasing
 
-See [Releasing](../RELEASING.md): bump the version in `Cargo.toml` and `tauri.conf.json`, merge through a pull request, and push a `vX.Y.Z` tag; the Release workflow builds every installer, writes `SHA256SUMS` and publishes. **Update brew** then opens the pull request for the cask, the formula and the AUR package.
+See [Releasing](../RELEASING.md): every push to `main` with releasable commits (Conventional Commits) is released automatically: the Release workflow computes the version, injects it at build time (the manifests in the repository keep the old number on purpose), builds every installer, creates the tag, writes `SHA256SUMS` and publishes. There is no release pull request. **Update brew** then opens the pull request for the cask, the formula and the AUR package.
 
 ## Brand
 

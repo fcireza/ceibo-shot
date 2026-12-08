@@ -6,7 +6,7 @@
 # Prints "rerun" or "skip: <reason>" and always exits 0 (exit 1 only if jq is missing or the JSON is invalid).
 # Rerun ONLY when every failed or cancelled job is runner-starved: cancelled without ever getting a runner
 # (empty runner_name and a null or 0 runner_id; the API reports 0 for a job that never got a runner). In the
-# runs of the release/brew bot branches (CI on a pull_request or workflow_dispatch of release/next or brew/*)
+# runs of the brew bot branches (CI on a pull_request or workflow_dispatch of brew/*)
 # and in Release runs, a job cancelled without a single started step also counts, even when a runner name was
 # recorded (the runner never picked it up). Any real failure means skip. Attempt 3 or later means skip (at most 3 attempts in total).
 set -euo pipefail
@@ -24,7 +24,7 @@ case "${RUN_WORKFLOW:-}" in
   CI)
     case "${RUN_EVENT:-}" in
       pull_request|workflow_dispatch)
-        case "${RUN_BRANCH:-}" in release/next|brew/*) lenient=true ;; esac ;;
+        case "${RUN_BRANCH:-}" in brew/*) lenient=true ;; esac ;;
     esac ;;
 esac
 # One line per job that failed or was cancelled: "<starved|real> <name>".

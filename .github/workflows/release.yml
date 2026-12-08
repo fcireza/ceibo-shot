@@ -1,14 +1,18 @@
 name: Release
 
-# Three ways to run it:
-#   1. Merge the release PR (chore(release): vX.Y.Z, opened by release-pr.yml): the push to main changes the
-#      Cargo version to one newer than the latest vX.Y.Z tag, so this builds every platform, creates the tag
-#      vX.Y.Z at the pushed commit and PUBLISHES the GitHub Release (notes since the previous tag + assets).
-#      Any other push to main skips everything (the run ends green without building).
-#   2. Push an annotated tag vX.Y.Z by hand (the tag commit must be on main and X.Y.Z must match the Cargo and
-#      tauri.conf.json versions): same build, publishes with the notes since the previous tag.
-#   3. Run it manually (Actions -> Release -> Run workflow): a DRY RUN. It builds and checks everything and
-#      keeps the files as workflow artifacts; it creates no tag and no release.
+# Every push to main whose commits since the latest vX.Y.Z tag are releasable (scripts/release/next-version.sh:
+# feat -> minor, fix/perf/other code -> patch, breaking -> major; docs/ci/chore/test/style/refactor/build only ->
+# nothing) publishes its own release, with no human step (like Ceibo Cap). Three ways to run it:
+#   1. Push to main (merge a PR): `prepare` computes the next version from the commits, every build job
+#      writes it into its checkout (scripts/release/bump-version.sh: Cargo.toml, tauri.conf.json, Cargo.lock) and
+#      builds, and `publish` creates the tag vX.Y.Z at the pushed commit and PUBLISHES the GitHub Release (notes
+#      since the previous tag + assets). The version is never committed: the repository manifests keep the old
+#      number on purpose. A push with nothing releasable ends green without building.
+#   2. Push an annotated tag vX.Y.Z by hand (the tag commit must be on main): same build with that version
+#      injected the same way, publishes with the notes since the previous tag.
+#   3. Run it manually (Actions -> Release -> Run workflow): a DRY RUN. It builds and checks everything with the
+#      next version (or the latest tag's patch + 1, or 0.1.0) and keeps the files as workflow artifacts; it
+#      creates no tag and no release.
 # Assets: ceibo-shot-<v>-linux-x86_64.{tar.gz,deb,rpm}, ceibo-shot-<v>-macos-universal.{zip,dmg},
 # ceibo-shot-<v>-windows-x86_64.zip, ceibo-shot-<v>-windows-x86_64-setup.exe, ceibo-shot-gnome-extension-<v>.zip
 # and SHA256SUMS. Windows is experimental (the capture is not tried on a real machine yet).
@@ -21,11 +25,12 @@ on:
 
 permissions: {}
 
-# One group per commit: a queue keeps only the newest pending run, which would drop the run of a release
-# commit when another push to main follows it. Runs of different commits are independent (only the one
-# that bumps the version builds).
+# One group for the whole workflow, never cancelled: runs are serialized (GitHub keeps one pending run per group;
+# a newer pending run replaces an older pending one). That is safe because every run recomputes the next version
+# from the latest tag when it starts, so a push that arrives during a release (or a replaced pending run) is
+# covered by the next run, and two runs never release the same version.
 concurrency:
-  group: release-${{ github.sha }}
+  group: release-main
   cancel-in-progress: false
 
 jobs:
@@ -45,30 +50,23 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
       - id: v
-        name: Decide whether to build/publish; check the version against Cargo.toml and tauri.conf.json
+        name: Decide whether to build/publish and which version
         env:
           EVENT: ${{ github.event_name }}
           REF_TYPE: ${{ github.ref_type }}
           REF_NAME: ${{ github.ref_name }}
-          BEFORE: ${{ github.event.before }}
         run: |
           set -euo pipefail
-          manifest() { sed -n -E 's/^version = "([^"]+)"$/\1/p' | head -n 1; }
           if [ "$EVENT" = "push" ] && [ "$REF_TYPE" = "tag" ]; then
             git fetch --no-tags origin main
             git merge-base --is-ancestor HEAD origin/main || { echo "::error::tag $REF_NAME is not on main"; exit 1; }
           fi
-          version="$(manifest < Cargo.toml)"
-          # The previous tip may be missing (force-push) or all zeros (new ref): then it is empty.
-          before=""
-          if [ -n "$BEFORE" ]; then before="$(git show "$BEFORE:Cargo.toml" 2>/dev/null | manifest || true)"; fi
+          # Nothing is read from the manifests: the version comes from the commits since the latest tag.
+          next="$(./scripts/release/next-version.sh)"
           latest="$(git tag --list 'v*' | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -n 1 || true)"
           # The decision (release? publish? which version?) is scripts/release/release-decision.sh, tested offline.
-          decision="$(./scripts/release/release-decision.sh "$EVENT" "$REF_TYPE" "$REF_NAME" "$version" "$before" "$latest")"
+          decision="$(./scripts/release/release-decision.sh "$EVENT" "$REF_TYPE" "$REF_NAME" "$next" "$latest")"
           printf '%s\n' "$decision"
-          release="$(printf '%s\n' "$decision" | sed -n 's/^release=//p')"
-          version="$(printf '%s\n' "$decision" | sed -n 's/^version=//p')"
-          if [ "$release" = true ]; then ./scripts/release/check-version.sh "$version"; fi
           printf '%s\n' "$decision" >> "$GITHUB_OUTPUT"
 
   build-macos:
@@ -82,6 +80,12 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Set the release version (bump-version.sh) and check it
+        env:
+          VERSION: ${{ needs.prepare.outputs.version }}
+        run: |
+          ./scripts/release/bump-version.sh "$VERSION"
+          ./scripts/release/check-version.sh "$VERSION"
       - name: Toolchain (both macOS targets)
         run: rustup toolchain install stable --profile minimal --target aarch64-apple-darwin --target x86_64-apple-darwin
       - name: Tauri CLI
@@ -117,6 +121,12 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Set the release version (bump-version.sh) and check it
+        env:
+          VERSION: ${{ needs.prepare.outputs.version }}
+        run: |
+          ./scripts/release/bump-version.sh "$VERSION"
+          ./scripts/release/check-version.sh "$VERSION"
       - name: Linux system libraries (Tauri, capture)
         run: ./scripts/release/linux-build-deps.sh
       - name: Toolchain
@@ -147,6 +157,12 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Set the release version (bump-version.sh) and check it
+        env:
+          VERSION: ${{ needs.prepare.outputs.version }}
+        run: |
+          ./scripts/release/bump-version.sh "$VERSION"
+          ./scripts/release/check-version.sh "$VERSION"
       - name: Toolchain
         run: rustup toolchain install stable --profile minimal
       - name: Tauri CLI
