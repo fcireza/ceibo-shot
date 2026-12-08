@@ -140,7 +140,9 @@ def settings_page():
     The inline script drives mockup 06 through its own hooks: the button [data-set-state="ok"], the sidebar
     button [data-pane="gen"] and the element #key (the shortcut). If 06 renames one, the image comes out wrong
     without an error: look at settings.png after regenerating."""
-    css = ('[data-pane="upd"]{display:none!important}.demo{display:none!important}html,body{margin:0;padding:0;width:%dpx;height:%dpx;overflow:hidden}' % SETTINGS_SIZE + ''
+    w, h = SETTINGS_SIZE
+    css = ('[data-pane="upd"]{display:none!important}.demo{display:none!important}'
+           f'html,body{{margin:0;padding:0;width:{w}px;height:{h}px;overflow:hidden}}'
            'body{font-family:' + FONT["macos"] + ';background:linear-gradient(150deg,#5f86c0,#26385e 70%);position:relative}'
            '.x-win{position:absolute;left:48px;top:44px;transform:scale(1.4);transform-origin:top left;width:780px}.win{box-shadow:0 24px 70px rgba(0,0,0,.5)}.x-win .win{margin:0}')
     return ('<!doctype html><html lang="es" data-theme="light"><head><meta charset="utf-8"><title>Ceibo Shot ajustes</title><style>' + S_CSS + css +
