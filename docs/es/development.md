@@ -81,7 +81,7 @@ Corre en cada pull request y a mano (`.github/workflows/ci.yml`). Los chequeos:
 
 ## Lanzar una versión
 
-Ver [Lanzar una versión](../RELEASING.md) (en inglés): se sube la versión en `Cargo.toml` y en `tauri.conf.json` (`scripts/release/check-version.sh` comprueba que coincidan), se integra por pull request y se empuja un tag `vX.Y.Z`, que dispara el workflow de release.
+Ver [Lanzar una versión](../RELEASING.md) (en inglés): cada push a `main` con commits que justifican un release (Conventional Commits) publica solo: el workflow de release calcula la versión, la inyecta al compilar (los manifiestos del repositorio conservan el número anterior a propósito), crea el tag y publica. No hay pull request de release; `docs`, `ci`, `chore`, `test`, `style`, `refactor` y `build` no publican.
 
 ## Marca
 

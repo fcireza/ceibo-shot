@@ -4,8 +4,8 @@ name: Rerun runner-starved jobs
 # conclusion "cancelled", no runner. Rerunning the failed jobs fixes it. This workflow does that
 # automatically, at most 3 attempts per run (it reruns after attempts 1 and 2), and ONLY when every failed or cancelled
 # job never got a runner. Real failures (tests, build, lint) are never rerun.
-# In Release runs and in the CI runs of the release/brew bot branches (release/next, brew/*; their CI is a
-# pull_request run or the workflow_dispatch that release-pr.yml and update-brew.sh start), a job cancelled
+# In Release runs and in the CI runs of the brew bot branches (brew/*; their CI is a pull_request run or the
+# workflow_dispatch that update-brew.sh starts), a job cancelled
 # without a single started step also counts (the runner was assigned but never picked the job up).
 # Decision rules and tests: scripts/release/should-rerun-failed.sh, scripts/release/test-should-rerun-failed.sh.
 # It runs on the default branch's copy of this file and never executes code from the failed run.
@@ -33,7 +33,6 @@ jobs:
       (github.event.workflow_run.event == 'push' || github.event.workflow_run.event == 'pull_request' ||
        (github.event.workflow_run.event == 'workflow_dispatch' &&
         (github.event.workflow_run.name == 'Release' ||
-         github.event.workflow_run.head_branch == 'release/next' ||
          startsWith(github.event.workflow_run.head_branch, 'brew/'))))
     runs-on: ubuntu-latest
     timeout-minutes: 5
