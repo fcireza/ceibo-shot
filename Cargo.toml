@@ -4,7 +4,7 @@ members = ["crates/ceibo-shot-core", "crates/ceibo-shot-app"]
 
 [workspace.package]
 edition = "2021"
-version = "0.2.0"
+version = "0.3.0"
 publish = false
 license = "MIT"
 
