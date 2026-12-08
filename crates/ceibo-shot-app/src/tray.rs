@@ -1,6 +1,6 @@
 //! The tray (menu-bar) icon and its menu, design 04. Left click captures, right click opens
 //! the menu: Capture area (with the shortcut), Open screenshots folder, Settings…, the version
-//! line and Quit. The menu comes from the pure model in `ceibo_shot_core::tray`; macOS and
+//! line (with "Actualización disponible: vX.Y.Z" above it while a newer release is known) and Quit. The menu comes from the pure model in `ceibo_shot_core::tray`; macOS and
 //! Windows render it with Tauri's tray, Linux with our own StatusNotifierItem ([`crate::sni`],
 //! libayatana-appindicator never delivers left clicks). [`refresh`] rebuilds it when the
 //! settings or the shortcut status change. The icon is the color mark on every system.
@@ -45,12 +45,14 @@ pub(crate) fn entries(app: &AppHandle) -> Vec<model::Entry> {
     };
     #[cfg(not(target_os = "macos"))]
     let grant_missing = false;
+    let update = crate::updates::available_version(app);
     model::model(&MenuInput {
         platform: Platform::current(),
         shortcut: &settings.shortcut,
         shortcut_error: failure.as_deref(),
         grant_missing,
         version: env!("CARGO_PKG_VERSION"),
+        update: update.as_deref(),
     })
 }
 
@@ -95,6 +97,11 @@ pub(crate) fn activate(app: &AppHandle, id: &str) {
         }
         model::SETTINGS => {
             if let Err(e) = crate::settings::show(app) {
+                eprintln!("ceibo-shot: no se pudo abrir Ajustes: {e}");
+            }
+        }
+        model::UPDATE_AVAILABLE => {
+            if let Err(e) = crate::settings::show_pane(app, Some("upd")) {
                 eprintln!("ceibo-shot: no se pudo abrir Ajustes: {e}");
             }
         }

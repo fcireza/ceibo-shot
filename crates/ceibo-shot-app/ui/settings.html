@@ -58,6 +58,16 @@
       <div class="c"><select id="sound-select"></select><button type="button" id="sound-play" class="pv" aria-label="Probar el sonido elegido"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M7 4.5v15L19.5 12z"/></svg>Probar</button></div></div>
      <p id="sound-error" class="error" role="alert" hidden></p>
     </section>
+    <section class="pane" id="pane-upd" data-pane="upd" role="tabpanel" aria-labelledby="tab-upd" hidden>
+     <h2 class="ph">Actualizaciones</h2>
+     <div class="r"><div><span class="lb">Versión instalada</span><small id="upd-version"></small></div>
+      <button id="upd-check" type="button" hidden>Buscar actualizaciones</button></div>
+     <div id="upd-card" class="upd" hidden><div><b id="upd-title"></b><small id="upd-detail"></small></div><button id="upd-action" type="button" hidden></button></div>
+     <pre id="upd-notes" class="notes" tabindex="0" aria-label="Novedades de la versión" hidden></pre>
+     <div id="upd-hint" class="hint" hidden><p id="upd-hint-text"></p><div id="upd-hint-commands"></div><button id="upd-hint-link" type="button" class="lnk" hidden></button></div>
+     <div class="r"><div><label for="check-updates-on-start" class="lb">Buscar al iniciar la app</label><small>Busca una versión nueva cada vez que se abre Ceibo Shot; si hay una, lo indica acá y en la barra lateral.</small></div>
+      <input id="check-updates-on-start" class="sw" type="checkbox" role="switch" data-switch="check_updates_on_start"></div>
+    </section>
     <section class="pane" id="pane-about" role="tabpanel" aria-labelledby="tab-about" hidden>
      <h2 class="ph">Acerca de</h2>
      <div class="about"><svg class="" aria-hidden="true" focusable="false"><use href="#mark"/></svg><div><h3>Ceibo Shot</h3><p>Capturá un área, anotala y copiala o guardala, sin subir nada.</p></div></div>

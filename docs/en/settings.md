@@ -2,7 +2,7 @@
 
 [Español](../es/settings.md) | English
 
-One window, with the same sections on every system, in Spanish (the app's interface language; the Spanish label is given first, then its English meaning). Open it from the tray (or menu-bar) icon, **Ajustes…** (Settings…; ⌘, on macOS, Ctrl+, elsewhere). A sidebar on the left lists the sections and the selected one shows on the right: **Permisos** (Permissions, macOS) or **Requisitos** (Requirements, Linux), only while something is missing and then selected when the window opens; **General**, **Al capturar** (When capturing), **Notificaciones** (Notifications) and **Acerca de** (About). At the bottom of the sidebar, three icon buttons choose the theme: sun (**Claro**, Light), half circle (**Auto**, follows the system) and moon (**Oscuro**, Dark). A faint Ceibo Shot mark sits behind the section.
+One window, with the same sections on every system, in Spanish (the app's interface language; the Spanish label is given first, then its English meaning). Open it from the tray (or menu-bar) icon, **Ajustes…** (Settings…; ⌘, on macOS, Ctrl+, elsewhere). A sidebar on the left lists the sections and the selected one shows on the right: **Permisos** (Permissions, macOS) or **Requisitos** (Requirements, Linux), only while something is missing and then selected when the window opens; **General**, **Al capturar** (When capturing), **Notificaciones** (Notifications), **Actualizaciones** (Updates) and **Acerca de** (About). At the bottom of the sidebar, three icon buttons choose the theme: sun (**Claro**, Light), half circle (**Auto**, follows the system) and moon (**Oscuro**, Dark). A faint Ceibo Shot mark sits behind the section.
 
 The sidebar works from the keyboard: Tab reaches the selected entry, ↑ and ↓ (or ← and →) move to the previous or next one and select it, Home and End jump to the first and the last. Every control has an accessible name; the theme icons are named *Claro*, *Auto: sigue al sistema* and *Oscuro*.
 
@@ -22,6 +22,7 @@ Changes do not apply until you press **Guardar** (Save). **Cancelar** (Cancel) g
 | Notificaciones | Fallos (Failures) | always. A capture, copy or save that fails (a missing permission included) is always shown and cannot be turned off | always |
 | Notificaciones | Sonido (Sound) | on / off. When on, every notification shown (saved, copied, failure) also plays the chosen sound | off |
 | Notificaciones | Sonido del sistema (System sound) | only while **Sonido** is on: a list of the sounds the system has, with **Probar** (Test), which plays the one chosen in the list without saving. If the saved one no longer exists the system default is used | macOS `Glass`, Windows `Windows Notify System Generic`, Linux `message` (or the first one found) |
+| Actualizaciones | Buscar al iniciar la app (Check at startup) | on / off. Looks for a new version every time Ceibo Shot starts (once per launch, in the background, never delaying the start); if there is one it says so in the section and with a **Nueva** (New) badge in the sidebar. With the switch off the app asks nothing on its own: it only checks when you press **Buscar actualizaciones**. Saved with **Guardar** like the others | on |
 | Sidebar | Apariencia (Appearance) | the three icon buttons at the bottom of the sidebar: Claro (Light), Auto (the system's), Oscuro (Dark) | Auto |
 
 **Abrir al iniciar sesión** shows what the system really has: if you remove the login item in System Settings (or delete the autostart entry), the switch reads off the next time Ajustes opens. If the system refuses the change, nothing is saved and the window says why.
@@ -41,6 +42,29 @@ The list comes from the real system, read each time Ajustes opens:
 If the folder has no sounds (on Linux, when no sound theme is installed, for example `sound-theme-freedesktop`) the row says that none were found and offers no list or **Probar**. The name is validated when you save: one the system does not have becomes the default of that system.
 
 How it plays: Ceibo Shot plays the file itself, right after showing the notification, with the system player: `afplay` on macOS; on Linux the first that exists of `paplay`, `pw-play` and `canberra-gtk-play -f`; on Windows PowerShell's `System.Media.SoundPlayer` (the path is passed through an environment variable, never in the command text). The notification itself is sent without a sound: on Windows a notification only accepts a few built-in sounds, never a file, so playing the file ourselves keeps the same sound on every system and avoids it playing twice. If no player exists the sound is skipped (the notification still shows) and **Probar** says why.
+
+## Actualizaciones (Updates)
+
+Shows the installed version and a **Buscar actualizaciones** (Check for updates) button for a manual check. Below it, a card with the state:
+
+| State | What you see |
+| --- | --- |
+| Not available | *Las actualizaciones no están disponibles en esta compilación* (updates are not available in this build): the build has no update signing key. There is no check button and the app contacts nobody |
+| Checking | *Buscando actualizaciones…*; the button is disabled |
+| Up to date | *Ceibo Shot está al día* |
+| New version | the version number and its notes. On a copy that updates itself, **Instalar y reiniciar** (Install and restart); on the others, only the steps to update (below) |
+| Installing | *Instalando la actualización…* |
+| Installed | *Versión X instalada* and **Reiniciar ahora** (Restart now): the app never restarts on its own |
+| Error | the reason and **Reintentar** (Retry). A failure only shows here: no notifications and no dialogs |
+
+What each kind of install shows (see also [Install](install.md#update)):
+
+- **macOS outside Homebrew, and Windows** (installer or portable): update themselves with **Instalar y reiniciar**.
+- **Homebrew:** only the version and the command, `brew upgrade --cask ceibo-shot` (cask) or `brew upgrade ceibo-shot`, with **Copiar** (Copy).
+- **`.deb` / `.rpm`:** not in a repository. It says to download the new package from Releases, with the commands `sudo apt install ./ceibo-shot-<version>-linux-x86_64.deb` and `sudo dnf install ./ceibo-shot-<version>-linux-x86_64.rpm` (each with **Copiar**) and a link to Releases.
+- **Linux `.tar.gz`** (or a bare binary): the version and the Releases link. Linux never checks on its own.
+
+The Releases link opens in your browser (the app only opens fixed addresses). When a new version is available, the **Actualizaciones** sidebar entry carries the **Nueva** badge and the tray menu shows a row that opens this section.
 
 ## Acerca de (About)
 
@@ -75,4 +99,4 @@ In `settings.json` inside the app's config folder:
 | Linux | `~/.config/dev.fcireza.ceiboshot/settings.json` (or `$XDG_CONFIG_HOME/…`) |
 | Windows | `%APPDATA%\dev.fcireza.ceiboshot\settings.json` |
 
-Keys: `shortcut` (`Ctrl+Alt+S` form), `save_folder` (`null` = default), `format` (`png`/`jpg`), `appearance` (`system`/`light`/`dark`), `open_at_login`, `reveal_after_save`, `notify_saved`, `notify_copied`, `sound_enabled` (booleans), `sound_name` (a system sound name, `null` until one is chosen). A file from an older version, with none of the newer keys, keeps the old behavior: `reveal_after_save`, `notify_saved`, `notify_copied` and `sound_enabled` load as off. A file that has some of them (for example a hand edit) reads each missing one as the default in the table above. Only a new install (no settings file) starts with the defaults in the table above. A file that cannot be read (bad JSON, an invalid value) is kept next to it as `settings.json.bak`, the defaults load, and Ajustes tells you where the old one went. Open at login is also stored by the system (see above). Where each system keeps the rest of the data: [How it works](how-it-works.md#where-data-is-stored).
+Keys: `shortcut` (`Ctrl+Alt+S` form), `save_folder` (`null` = default), `format` (`png`/`jpg`), `appearance` (`system`/`light`/`dark`), `open_at_login`, `reveal_after_save`, `notify_saved`, `notify_copied`, `sound_enabled`, `check_updates_on_start` (booleans), `sound_name` (a system sound name, `null` until one is chosen). A file from an older version, with none of the newer keys, keeps the old behavior: `reveal_after_save`, `notify_saved`, `notify_copied` and `sound_enabled` load as off and `check_updates_on_start` loads as on. A file that has some of them (for example a hand edit) reads each missing one as the default in the table above. Only a new install (no settings file) starts with the defaults in the table above. A file that cannot be read (bad JSON, an invalid value) is kept next to it as `settings.json.bak`, the defaults load, and Ajustes tells you where the old one went. Open at login is also stored by the system (see above). Where each system keeps the rest of the data: [How it works](how-it-works.md#where-data-is-stored).

@@ -12,7 +12,7 @@ The other CI jobs (below) are not required checks, but a red one is a reason not
 - `package (macos-15)`, `package (linux, rust:1-bookworm)`, `package (windows-2025)`: build the installers exactly like the Release workflow, with the same scripts (`scripts/release/build-macos.sh`, `build-linux.sh`, `build-windows.sh`, `install-tauri-cli.sh`, `linux-build-deps.sh`), so a bundling failure shows up before a tag. Linux runs in the same digest-pinned `rust:1-bookworm` container as `build-linux` (the two digests must match; `workflows-lint` checks it). The files are kept 7 days as the `ci-dist-*` artifacts. `package (asset gate)` then runs the release gate (`check-release-assets.sh`) on them, so the file names stay in step with the release.
 - `gnome-extension (lint)`: ESLint with the GNOME Shell rules (`gnome-extension/eslint.config.mjs`, pinned `eslint` and `@eslint/js` in `gnome-extension/package.json` + `package-lock.json`, installed outside the checkout with `npm ci`).
 - `brew-formula (ubuntu-latest)`: copies `Formula/ceibo-shot.rb` into a local tap on the runner's Homebrew and runs `brew style`, `brew audit --strict`, `brew install` (downloads the released tarball named in the formula, 3 attempts) and `brew test`.
-- `workflows-lint`: `zizmor` 1.33.1 (security audit of the workflows; the wheel is installed with `--require-hashes`), that every workflow uses the same `rust:1-bookworm` digest, `bash -n` of the release scripts and their tests (`scripts/release/test-should-rerun-failed.sh`, `test-next-version.sh`, `test-release-notes.sh`, `test-release-decision.sh`, `update-brew.sh self-test`).
+- `workflows-lint`: `zizmor` 1.33.1 (security audit of the workflows; the wheel is installed with `--require-hashes`), that every workflow uses the same `rust:1-bookworm` digest, `bash -n` of the release scripts and their tests (`scripts/release/test-should-rerun-failed.sh`, `test-next-version.sh`, `test-release-notes.sh`, `test-release-decision.sh`, `test-make-latest-json.sh`, `test-check-release-assets.sh`, `update-brew.sh self-test`).
 - `secrets-scan`: `gitleaks` 8.30.1 over the full history (the binary is checked against a pinned SHA-256).
 - `.github/workflows/rerun-failed-runner-jobs.yml`: after a failed **CI** or **Release** run, reruns the failed jobs only when every failed or cancelled job never got a runner (GitHub cancels a job that waits about 15 minutes for one), at most 3 attempts in total. Real failures are never rerun. In **Release** runs and in the CI runs of the brew bot branches (`brew/*`: the `pull_request` run or the `workflow_dispatch` the automation starts) a job cancelled without a single started step also counts, even if a runner name was recorded. The decision is `scripts/release/should-rerun-failed.sh`, tested by `scripts/release/test-should-rerun-failed.sh`; the workflow runs the copy on `main`.
 - Bumping a pin: the container digest lives in `ci.yml` and `release.yml` (change both); the Tauri CLI version in `scripts/release/install-tauri-cli.sh`; zizmor and gitleaks versions and hashes in `ci.yml`. After the Formula changes (a release), `brew-formula` re-checks it.
@@ -79,9 +79,44 @@ Exactly these files, no AppImage, no `.msi` and no per-file `.sha256`:
 | Windows x64 | `ceibo-shot-<v>-windows-x86_64.zip` (portable `.exe`), `ceibo-shot-<v>-windows-x86_64-setup.exe` (NSIS) |
 | GNOME Shell (Linux) | `ceibo-shot-gnome-extension-<v>.zip` |
 | All | `SHA256SUMS` |
+| Updater (**only when the release is signed**, see below) | `ceibo-shot-<v>-macos-universal.app.tar.gz` and `.app.tar.gz.sig`, `ceibo-shot-<v>-windows-x86_64-setup.exe.sig`, `latest.json` |
 
 The Release job attaches exactly this list (an explicit list in `release.yml`, so a stray file in `dist/` is never
-published) after the asset gate (`scripts/release/check-release-assets.sh`) passes.
+published) after the asset gate (`scripts/release/check-release-assets.sh`) passes. The four updater assets are
+optional but all-or-none: the gate fails on a half-signed set (and on any other stray file), and `SHA256SUMS` covers them when present.
+
+### The updater signing key and `latest.json`
+
+The in-app updater (Settings → Actualizaciones, macOS app and Windows installer only; Linux has no self-update) only installs
+archives signed with the **updater key**, a minisign-style key pair made with `cargo tauri signer generate` (this is not the Apple
+or Windows code signing: the app stays ad-hoc signed and the installer unsigned).
+
+- **Public key**: committed in `crates/ceibo-shot-app/tauri.conf.json` → `plugins.updater.pubkey` (the only place). While it is
+  empty, the app reports updates as unavailable in that build instead of failing. The endpoint is
+  `https://github.com/fcireza/ceibo-shot/releases/latest/download/latest.json`.
+- **Private key**: never in the repository. Two repository secrets (Settings → Secrets and variables → Actions):
+  `TAURI_SIGNING_PRIVATE_KEY` (the content of the generated key file, not its path) and `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`.
+  `release.yml` passes them through `env:` to the `build-macos` and `build-windows` build steps only (no other job or step sees them).
+  Keep an offline backup of the key and its password: if they are lost, installed apps can never be updated again, because their
+  embedded public key will not match anything you sign.
+- **What the build does when the key exists**: `build-macos.sh` packs the final app (after the `Info.plist` edit and the ad-hoc
+  signature) as `ceibo-shot-<v>-macos-universal.app.tar.gz` and signs it with `cargo tauri signer sign --app-version <v>`;
+  `build-windows.sh` signs the NSIS installer the same way. Each signature is a `.sig` file next to its asset. The bundler's own
+  updater output (`bundle.createUpdaterArtifacts`) is not used: it archives the app before the `Info.plist` edit and the ad-hoc signature.
+- **Both halves are needed**: `scripts/release/updater-signing.sh` (tested by `test-updater-signing.sh`) says to sign only when the secret is set
+  AND `plugins.updater.pubkey` in `crates/ceibo-shot-app/tauri.conf.json` is not empty. With only the secret set, the build warns and signs nothing: a release
+  signed without the public key in the app would publish files that no installed app can verify. So the order is: public key committed first (or
+  together), secrets set, then the next release signs.
+- **What happens when it is absent** (secret not set, empty, the public key empty, a fork, local builds, CI `package` jobs, dry runs without the secret):
+  nothing is signed, no `.sig` and no `latest.json` exist, and the release has exactly the assets of the table above.
+- **`latest.json`**: in `publish`, `scripts/release/make-latest-json.sh <version> <notes> dist <repo-url>` (tested offline by
+  `test-make-latest-json.sh`) builds it from the `.sig` files: `version`, `notes` (the release notes), `pub_date` (UTC, `$PUB_DATE` or now) and
+  `platforms` `darwin-aarch64` and `darwin-x86_64` (both the universal `.app.tar.gz`) and `windows-x86_64` (the setup `.exe`), each with
+  `url` and `signature`. With no `.sig` it prints nothing and writes nothing; with a half-signed or malformed set it exits 1 and the release stops.
+- **Rotate the key**: `cargo tauri signer generate -w <file>` (choose a password), replace both secrets, and put the new public key in
+  `plugins.updater.pubkey`. Apps already installed trust only the old key, so they cannot update to a build signed with the new one:
+  ship the first release with the new key as a manual download (users reinstall once); from then on updates work again.
+- Never paste the private key or its password in an issue, a PR or a log.
 
 ### Cut a release by hand
 
@@ -113,10 +148,10 @@ Preview the next version and note locally (read-only):
 
 - `prepare`: full checkout, computes the next version (`next-version.sh`) and the latest tag and calls `scripts/release/release-decision.sh` (tested offline by `test-release-decision.sh`): on a push to `main` it releases only when there is a next version newer than the latest `vX.Y.Z` tag; on a tag push the version is the tag's (the workflow also requires the tag commit to be on `main`); a manual run is a dry run that always builds.
 - Each build job: `bump-version.sh "$VERSION"` + `check-version.sh "$VERSION"` right after the checkout, then the build below.
-- `build-macos` (macos-15): installs the Tauri CLI in CI (`scripts/release/install-tauri-cli.sh`: `cargo install tauri-cli --version "=2.13.0" --locked`), builds a universal (arm64 + x86_64) app, adds `NSScreenCaptureUsageDescription` to its `Info.plist`, signs it ad hoc and packs the `.zip` and `.dmg` (`scripts/release/build-macos.sh`, which runs `macos-dmg.sh`). Not notarized.
+- `build-macos` (macos-15): installs the Tauri CLI in CI (`scripts/release/install-tauri-cli.sh`: `cargo install tauri-cli --version "=2.13.0" --locked`), builds a universal (arm64 + x86_64) app, adds `NSScreenCaptureUsageDescription` to its `Info.plist`, signs it ad hoc and packs the `.zip` and `.dmg` (`scripts/release/build-macos.sh`, which runs `macos-dmg.sh`). Not notarized. With the updater key it also produces the signed `.app.tar.gz` (above).
 - `build-linux` (container `rust:1-bookworm`, glibc 2.36; Ubuntu 22.04 cannot build it: libspa needs a newer PipeWire than its 0.3.48): `.deb`, `.rpm` (Fedora; runtime deps `webkit2gtk4.1`, `gtk3`, `xdg-desktop-portal` recommended, from `bundle.linux.rpm` in `tauri.conf.json`) and a `.tar.gz` with the binary, icons and `.desktop` (`scripts/release/build-linux.sh`, which runs `linux-tarball.sh`; libraries from `linux-build-deps.sh`). It also packs the GNOME Shell extension with `gnome-extension/pack.sh` (needs `zip` and `libglib2.0-bin`, installed in that job; `pack-gnome-extension.sh`) as `ceibo-shot-gnome-extension-<v>.zip`.
-- `build-windows` (windows-2025, experimental): the portable `.zip` and the NSIS `-setup.exe` (retried up to 3 times because the bundler downloads NSIS, `scripts/release/build-windows.sh`; per-user NSIS install, WebView2 bootstrapper from `tauri.conf.json`). Not code-signed: SmartScreen warns.
-- `publish`: writes `SHA256SUMS`, checks that every expected asset exists and the sums verify (`scripts/release/check-release-assets.sh`), and, on a push, writes the notes (`release-notes.sh`) and creates the tag and the published GitHub Release with `gh release create` (`--target <pushed sha>`; `--verify-tag` when the tag was pushed by hand); the tag is created only here, after every build is green.
+- `build-windows` (windows-2025, experimental): the portable `.zip` and the NSIS `-setup.exe` (retried up to 3 times because the bundler downloads NSIS, `scripts/release/build-windows.sh`; per-user NSIS install, WebView2 bootstrapper from `tauri.conf.json`). Not code-signed: SmartScreen warns. With the updater key the installer also gets its `.sig` (above).
+- `publish`: writes the release notes, builds `latest.json` when the build jobs signed (`make-latest-json.sh`), writes `SHA256SUMS`, checks that every expected asset exists and the sums verify (`scripts/release/check-release-assets.sh`), and, on a push, writes the notes (`release-notes.sh`) and creates the tag and the published GitHub Release with `gh release create` (`--target <pushed sha>`; `--verify-tag` when the tag was pushed by hand); the tag is created only here, after every build is green.
 - Concurrency: one group `release-main`, runs serialized and never cancelled (see *Serialization*).
 
 ## When a Release run fails (`.github/workflows/release-failure.yml`)

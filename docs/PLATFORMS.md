@@ -11,6 +11,7 @@ Ceibo Shot is one Rust + Tauri 2 app on every system, with a GNOME Shell extensi
 | Selection, annotations, copy, save | yes | yes | yes | yes | n/a (opens the same overlay) |
 | Settings window, tray menu | yes | yes | yes | yes | n/a |
 | Missing permissions / requirements block | Screen Recording (`Faltan permisos`) | none | none | `xdg-desktop-portal`, GNOME extension on GNOME (`Faltan requisitos`) | n/a |
+| In-app updates (Settings → Actualizaciones) | self-update outside Homebrew; Homebrew cask: shows `brew upgrade --cask ceibo-shot` | self-update (installer and portable) | no check; shows the command (`.deb`/`.rpm`, Homebrew) or the Releases link (tarball) | same as X11 | n/a |
 | Open at login | LaunchAgent | `Run` registry key | `~/.config/autostart/` entry | `~/.config/autostart/` entry | n/a |
 | Show the folder after saving | Finder, file selected | Explorer, file selected | file manager, folder | file manager, folder | n/a |
 | Installers | `.dmg` and `.zip` (universal), Homebrew cask | NSIS `-setup.exe`, portable `.zip` | `.deb`, `.rpm`, `.tar.gz`, AUR, Homebrew formula | same as X11 | `.zip` |

@@ -16,6 +16,8 @@ name: Release
 # Assets: ceibo-shot-<v>-linux-x86_64.{tar.gz,deb,rpm}, ceibo-shot-<v>-macos-universal.{zip,dmg},
 # ceibo-shot-<v>-windows-x86_64.zip, ceibo-shot-<v>-windows-x86_64-setup.exe, ceibo-shot-gnome-extension-<v>.zip
 # and SHA256SUMS. Windows is experimental (the capture is not tried on a real machine yet).
+# Updater assets, only when the repository secrets TAURI_SIGNING_PRIVATE_KEY (+ _PASSWORD) exist: the macOS
+# .app.tar.gz and its .sig, the installer's .sig and latest.json. Without them the release is exactly the list above.
 
 on:
   push:
@@ -90,9 +92,11 @@ jobs:
         run: rustup toolchain install stable --profile minimal --target aarch64-apple-darwin --target x86_64-apple-darwin
       - name: Tauri CLI
         run: ./scripts/release/install-tauri-cli.sh
-      - name: Build the universal app, Info.plist, ad-hoc signature and dmg
+      - name: Build the universal app, Info.plist, ad-hoc signature and dmg (and the signed updater archive when the key exists)
         env:
           VERSION: ${{ needs.prepare.outputs.version }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         run: ./scripts/release/build-macos.sh "$VERSION" dist
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -167,9 +171,11 @@ jobs:
         run: rustup toolchain install stable --profile minimal
       - name: Tauri CLI
         run: ./scripts/release/install-tauri-cli.sh
-      - name: Build the portable zip and the NSIS installer
+      - name: Build the portable zip and the NSIS installer (and sign the installer when the key exists)
         env:
           VERSION: ${{ needs.prepare.outputs.version }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         run: ./scripts/release/build-windows.sh "$VERSION" dist
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -197,6 +203,25 @@ jobs:
           pattern: dist-*
           merge-multiple: true
           path: dist
+      - name: Release notes
+        env:
+          REPO: ${{ github.repository }}
+          VERSION: ${{ needs.prepare.outputs.version }}
+          SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          notes="$RUNNER_TEMP/notes.md"
+          ./scripts/release/release-notes.sh "$VERSION" . "$SHA" > "$notes"
+          {
+            echo
+            echo "macOS: la app va firmada ad hoc, sin notarizar. Linux Wayland y Windows son experimentales."
+            echo "Guía de instalación: https://github.com/${REPO}#readme"
+          } >> "$notes"
+      - name: latest.json for the updater (only when the build jobs signed; nothing otherwise)
+        env:
+          REPO_URL: ${{ github.server_url }}/${{ github.repository }}
+          VERSION: ${{ needs.prepare.outputs.version }}
+        run: ./scripts/release/make-latest-json.sh "$VERSION" "$RUNNER_TEMP/notes.md" dist "$REPO_URL"
       - name: Checksums (SHA256SUMS)
         run: ./scripts/release/release-checksums.sh dist
       - name: Release gate (expected assets present, checksums verify)
@@ -215,20 +240,13 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-          REPO: ${{ github.repository }}
           TAG: ${{ needs.prepare.outputs.tag }}
           VERSION: ${{ needs.prepare.outputs.version }}
           REF_TYPE: ${{ github.ref_type }}
           SHA: ${{ github.sha }}
         run: |
           set -euo pipefail
-          notes="$RUNNER_TEMP/notes.md"
-          ./scripts/release/release-notes.sh "$VERSION" . "$SHA" > "$notes"
-          {
-            echo
-            echo "macOS: la app va firmada ad hoc, sin notarizar. Linux Wayland y Windows son experimentales."
-            echo "Guía de instalación: https://github.com/${GH_REPO}#readme"
-          } >> "$notes"
+          notes="$RUNNER_TEMP/notes.md"   # written by the "Release notes" step
           # Exactly the release assets (a stray file in dist is never attached).
           assets=(
             "dist/ceibo-shot-$VERSION-linux-x86_64.tar.gz"
@@ -241,6 +259,11 @@ jobs:
             "dist/ceibo-shot-gnome-extension-$VERSION.zip"
             dist/SHA256SUMS
           )
+          # Updater assets: present only when the build jobs signed (the gate made them all-or-none).
+          for f in "ceibo-shot-$VERSION-macos-universal.app.tar.gz" "ceibo-shot-$VERSION-macos-universal.app.tar.gz.sig" \
+                   "ceibo-shot-$VERSION-windows-x86_64-setup.exe.sig" latest.json; do
+            if [ -e "dist/$f" ]; then assets+=("dist/$f"); fi
+          done
           if [ "$REF_TYPE" = tag ]; then
             tag_flag=(--verify-tag)          # the tag exists (pushed by hand)
           else

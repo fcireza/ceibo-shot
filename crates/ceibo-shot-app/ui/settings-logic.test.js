@@ -75,6 +75,7 @@ const SAVED = {
   notify_copied: false,
   sound_enabled: false,
   sound_name: null,
+  check_updates_on_start: true,
 };
 
 test("the draft starts from the saved settings, with a blank folder text for the default", () => {
@@ -89,6 +90,7 @@ test("the draft starts from the saved settings, with a blank folder text for the
     notify_copied: false,
     sound_enabled: false,
     sound_name: null,
+    check_updates_on_start: true,
   });
   assert.equal(S.draftFrom({ ...SAVED, save_folder: "/tmp" }).folderText, "/tmp");
 });
@@ -100,7 +102,7 @@ test("dirty tracking compares the draft with the saved settings", () => {
   assert.equal(S.isDirty(saved, { ...draft, format: "jpg" }), true);
   assert.equal(S.isDirty(saved, { ...draft, folderText: "/tmp" }), true);
   assert.equal(S.isDirty({ ...saved, save_folder: "/tmp" }, { ...draft, folderText: " /tmp " }), false);
-  for (const key of ["open_at_login", "reveal_after_save", "notify_saved", "notify_copied", "sound_enabled"]) {
+  for (const key of ["open_at_login", "reveal_after_save", "notify_saved", "notify_copied", "sound_enabled", "check_updates_on_start"]) {
     assert.equal(S.isDirty(saved, { ...draft, [key]: !saved[key] }), true, key);
   }
   assert.deepEqual(S.buildSettings(saved, { ...draft, folderText: "/tmp", appearance: "dark", open_at_login: true, notify_copied: true }), {
@@ -114,6 +116,7 @@ test("dirty tracking compares the draft with the saved settings", () => {
     notify_copied: true,
     sound_enabled: false,
     sound_name: null,
+    check_updates_on_start: true,
   });
 });
 
@@ -123,11 +126,12 @@ test("an old settings object without the new options reads as off (the old behav
   for (const key of ["open_at_login", "reveal_after_save", "notify_saved", "notify_copied", "sound_enabled"]) {
     assert.equal(draft[key], false, key);
   }
+  assert.equal(draft.check_updates_on_start, true); // a file without it reads as on, like the app
   assert.equal(draft.sound_name, null);
   assert.equal(S.isDirty(old, draft), false);
   // Turning one on is a change; the built settings carry all four.
   assert.equal(S.isDirty(old, { ...draft, reveal_after_save: true }), true);
-  assert.deepEqual(S.buildSettings(old, draft), { ...old, open_at_login: false, reveal_after_save: false, notify_saved: false, notify_copied: false, sound_enabled: false, sound_name: null });
+  assert.deepEqual(S.buildSettings(old, draft), { ...old, open_at_login: false, reveal_after_save: false, notify_saved: false, notify_copied: false, sound_enabled: false, sound_name: null, check_updates_on_start: true });
 });
 
 test("Reset puts the platform default shortcut in the draft and touches nothing else", () => {
@@ -283,7 +287,7 @@ test("choosing a sound or switching it on changes only the sound", () => {
   assert.deepEqual(S.buildSettings(SAVED, S.withSound({ ...draft, sound_enabled: true }, "Ping")), {
     shortcut: "Ctrl+Alt+S", save_folder: null, format: "png", appearance: "system",
     open_at_login: false, reveal_after_save: true, notify_saved: true, notify_copied: false,
-    sound_enabled: true, sound_name: "Ping",
+    sound_enabled: true, sound_name: "Ping", check_updates_on_start: true,
   });
 });
 
@@ -294,15 +298,15 @@ test("with no system sounds the row explains it and Probar is off", () => {
 });
 
 test("the sidebar lists the sections in the design order, the permissions entry first only when needed", () => {
-  assert.deepEqual(S.panes(null).map((p) => p.id), ["general", "capture", "notices", "about"]);
-  assert.deepEqual(S.panes(null).map((p) => p.label), ["General", "Al capturar", "Notificaciones", "Acerca de"]);
+  assert.deepEqual(S.panes(null).map((p) => p.id), ["general", "capture", "notices", "upd", "about"]);
+  assert.deepEqual(S.panes(null).map((p) => p.label), ["General", "Al capturar", "Notificaciones", "Actualizaciones", "Acerca de"]);
   const perms = { kind: "permissions", title: "Faltan permisos", rows: [{ id: "a" }] };
   const reqs = { kind: "requirements", title: "Faltan requisitos", rows: [{ id: "a" }, { id: "b" }] };
   assert.deepEqual(S.panes(perms)[0], { id: "need", label: "Permisos", badge: "1", badgeHelp: " permiso falta" });
   assert.deepEqual(S.panes(reqs)[0], { id: "need", label: "Requisitos", badge: "2", badgeHelp: " requisitos faltan" });
   assert.equal(S.panes({ kind: "requirements", title: "x", rows: [{ id: "a" }] })[0].badgeHelp, " requisito falta");
-  assert.equal(S.panes(perms).length, 5);
-  assert.equal(S.panes({ kind: "permissions", title: "x", rows: [] }).length, 4);
+  assert.equal(S.panes(perms).length, 6);
+  assert.equal(S.panes({ kind: "permissions", title: "x", rows: [] }).length, 5);
 });
 
 test("the pane shown: missing things win until the person picks another, and it never stays on a gone entry", () => {
@@ -358,4 +362,131 @@ test("every error slot has its element in settings.html (Guardar, Cancelar and C
     assert.ok(html.includes(`id="${id}"`), `${slot} -> #${id} missing`);
   }
   assert.equal(S.errorElementId("save_folder"), "folder-error");
+});
+
+// ---- Actualizaciones -------------------------------------------------------------------------
+
+const info = (over = {}) => ({
+  version: "0.1.0",
+  source: "self",
+  hint: null,
+  enabled: true,
+  can_check: true,
+  can_install: true,
+  disabled_message: "Las actualizaciones no están disponibles en esta compilación",
+  state: { state: "up_to_date" },
+  ...over,
+});
+const BREW = { text: "Esta copia se instaló con Homebrew. Para actualizar, ejecutá:", commands: ["brew upgrade --cask ceibo-shot"], link: null };
+
+test("check_updates_on_start is a switch: dirty when flipped, and built into the settings sent", () => {
+  const draft = S.draftFrom(SAVED);
+  assert.equal(draft.check_updates_on_start, true);
+  assert.equal(S.isDirty(SAVED, { ...draft, check_updates_on_start: false }), true);
+  assert.equal(S.buildSettings(SAVED, { ...draft, check_updates_on_start: false }).check_updates_on_start, false);
+  const off = { ...SAVED, check_updates_on_start: false };
+  assert.equal(S.draftFrom(off).check_updates_on_start, false);
+  assert.equal(S.isDirty(off, S.draftFrom(off)), false);
+});
+
+test("the Actualizaciones entry sits before Acerca de and gets a Nueva badge only while an update is available", () => {
+  const plain = S.panes(null, info()).find((p) => p.id === "upd");
+  assert.deepEqual(plain, { id: "upd", label: "Actualizaciones" });
+  const avail = S.panes(null, info({ state: { state: "available", version: "0.2.0", notes: null } })).find((p) => p.id === "upd");
+  assert.deepEqual(avail, { id: "upd", label: "Actualizaciones", badge: "Nueva", badgeClass: "new", badgeHelp: " versión disponible" });
+  assert.equal(S.panes(null, null).find((p) => p.id === "upd").badge, undefined);
+  assert.equal(S.panes(null, info({ state: { state: "checking" } })).find((p) => p.id === "upd").badge, undefined);
+  assert.equal(S.availableVersion(info({ state: { state: "available", version: "0.2.0", notes: null } })), "0.2.0");
+  assert.equal(S.availableVersion(info()), null);
+});
+
+test("Disabled shows the build message, no controls", () => {
+  const m = S.updatePane(info({ enabled: false, can_check: false, can_install: false, state: { state: "disabled" } }));
+  assert.equal(m.card.title, "Las actualizaciones no están disponibles en esta compilación");
+  assert.equal(m.check.show, false);
+  assert.equal(m.action, null);
+  assert.equal(m.version, "Ceibo Shot 0.1.0");
+});
+
+test("Checking disables the check button and says Buscando", () => {
+  const m = S.updatePane(info({ state: { state: "checking" } }));
+  assert.equal(m.card.title, "Buscando actualizaciones…");
+  assert.equal(m.card.role, "status");
+  assert.deepEqual(m.check, { show: true, label: "Buscando…", enabled: false });
+  assert.equal(m.action, null);
+});
+
+test("UpToDate: card, enabled manual check, no action", () => {
+  const m = S.updatePane(info());
+  assert.equal(m.card.title, "Ceibo Shot está al día");
+  assert.deepEqual(m.check, { show: true, label: "Buscar actualizaciones", enabled: true });
+  assert.equal(m.action, null);
+  assert.equal(m.hint, null);
+});
+
+test("Available on a self-updating install: version, notes and an enabled Instalar y reiniciar", () => {
+  const m = S.updatePane(info({ state: { state: "available", version: "0.2.0", notes: "Novedades" } }));
+  assert.equal(m.card.title, "Hay una versión nueva: 0.2.0");
+  assert.equal(m.notes, "Novedades");
+  assert.deepEqual(m.action, { id: "install", label: "Instalar y reiniciar", enabled: true, primary: true });
+});
+
+test("Available on an install that cannot self-update: no Instalar, only the hint", () => {
+  const m = S.updatePane(info({ source: "homebrew-cask", hint: BREW, can_install: false, state: { state: "available", version: "0.2.0", notes: null } }));
+  assert.equal(m.action, null);
+  assert.equal(m.card.title, "Hay una versión nueva: 0.2.0");
+  assert.equal(m.notes, "");
+  assert.equal(m.hint.text, BREW.text);
+});
+
+test("a build with no key never offers Instalar even if an update is somehow reported", () => {
+  const m = S.updatePane(info({ enabled: false, can_install: false, can_check: false, state: { state: "available", version: "0.2.0", notes: null } }));
+  assert.equal(m.action, null);
+});
+
+test("Installing: Instalar is shown disabled, checking is disabled", () => {
+  const m = S.updatePane(info({ state: { state: "installing" } }));
+  assert.deepEqual(m.action, { id: "install", label: "Instalando…", enabled: false, primary: true });
+  assert.equal(m.check.enabled, false);
+  assert.equal(m.card.role, "status");
+});
+
+test("Installed offers the restart and hides the manual check", () => {
+  const m = S.updatePane(info({ state: { state: "installed", version: "0.2.0" } }));
+  assert.equal(m.card.title, "Versión 0.2.0 instalada");
+  assert.deepEqual(m.action, { id: "restart", label: "Reiniciar ahora", enabled: true, primary: true });
+  assert.equal(m.check.show, false);
+});
+
+test("Error shows the message and a retry", () => {
+  const m = S.updatePane(info({ state: { state: "error", message: "No se pudo buscar actualizaciones (sin conexión). Probá de nuevo más tarde." } }));
+  assert.equal(m.card.role, "alert");
+  assert.equal(m.card.detail, "No se pudo buscar actualizaciones (sin conexión). Probá de nuevo más tarde.");
+  assert.deepEqual(m.action, { id: "retry", label: "Reintentar", enabled: true, primary: false });
+});
+
+test("the hint lists each command with its own Copiar and the Releases link", () => {
+  const hint = { text: "Bajá el paquete.", commands: ["sudo apt install ./a.deb", "sudo dnf install ./a.rpm"], link: "releases" };
+  const m = S.updatePane(info({ source: "distro", hint, enabled: true, can_check: false, can_install: false, state: { state: "disabled" } }));
+  assert.equal(m.card, null); // hint-only install: no "not available" card
+  assert.deepEqual(m.hint.commands.map((c) => c.text), ["sudo apt install ./a.deb", "sudo dnf install ./a.rpm"]);
+  assert.equal(m.hint.commands[0].copy.label, "Copiar");
+  assert.equal(m.hint.link.id, "releases");
+  assert.equal(m.check.show, false);
+  const tar = S.updatePane(info({ source: "tarball", hint: { text: "Bajá la versión nueva de Releases.", commands: [], link: "releases" }, can_check: false, can_install: false, state: { state: "disabled" } }));
+  assert.deepEqual(tar.hint.commands, []);
+  assert.equal(tar.hint.link.id, "releases");
+});
+
+test("a build without a key still shows the hint under the disabled message", () => {
+  const m = S.updatePane(info({ enabled: false, can_check: false, can_install: false, hint: BREW, state: { state: "disabled" } }));
+  assert.equal(m.card.title, "Las actualizaciones no están disponibles en esta compilación");
+  assert.equal(m.hint.commands.length, 1);
+});
+
+test("before the app answers the pane draws nothing", () => {
+  const m = S.updatePane(null);
+  assert.equal(m.card, null);
+  assert.equal(m.check.show, false);
+  assert.equal(m.action, null);
 });

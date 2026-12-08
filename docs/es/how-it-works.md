@@ -59,7 +59,7 @@ Las claves de `settings.json` están en [Ajustes](settings.md#dónde-se-guardan)
 
 ## Privacidad
 
-Todo ocurre en tu equipo. Ceibo Shot no sube nada, no pide cuentas, no genera links y no tiene telemetría. La imagen vive en memoria hasta que la copiás o la guardás. Solo pide el permiso de Grabación de pantalla en macOS y, si activás los avisos, enviar notificaciones.
+Todo ocurre en tu equipo. Ceibo Shot no sube nada, no pide cuentas, no genera links y no tiene telemetría. La única conexión de red que hace es buscar una versión nueva en GitHub (macOS y Windows; solo si **Buscar al iniciar la app** está activado o si apretás **Buscar actualizaciones**; no envía nada tuyo), ver [Instalación](install.md#actualizar). La imagen vive en memoria hasta que la copiás o la guardás. Solo pide el permiso de Grabación de pantalla en macOS y, si activás los avisos, enviar notificaciones.
 
 ## Identificadores que conviene conocer
 

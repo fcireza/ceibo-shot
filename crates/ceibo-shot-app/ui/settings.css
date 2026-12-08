@@ -38,6 +38,7 @@ nav .logo{display:flex;align-items:center;gap:10px;padding:2px 8px 12px}nav .log
 nav .tabs button{display:flex;align-items:center;gap:8px;width:100%;text-align:left;border:0;background:none;padding:8px 10px;min-height:36px;border-radius:8px}
 nav .tabs button:hover{background:var(--hover)}nav .tabs button[aria-selected=true]{background:var(--seg-on);color:var(--seg-on-text);font-weight:600}
 nav .badge{margin-left:auto;min-width:20px;text-align:center;font-size:12px;font-weight:700;border-radius:10px;padding:0 6px;background:var(--need-line);color:var(--ink)}
+nav .badge.new{background:var(--accent);color:#fff}
 nav .tabs .wi{width:16px;height:16px;color:var(--need-line)}
 nav .sp{flex:1}
 .theme{display:flex;justify-content:center;padding:10px 0 2px}
@@ -59,6 +60,10 @@ h2.ph{font-size:18px;margin:8px 0 6px}
 button.lnk{border:0;background:none;padding:0;min-height:0;color:var(--text);text-decoration:underline;text-underline-offset:3px;font-weight:600}button.lnk:hover{background:none;text-decoration-color:var(--accent)}
 select{font:inherit;min-height:32px;max-width:200px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--text);padding:4px 8px}
 .pv{display:inline-flex;align-items:center;gap:6px}.pv svg{width:14px;height:14px}
+.upd{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:6px 0 4px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px 16px}.upd b{display:block}.upd small{display:block}
+.upd.avail{border:2px solid var(--accent)}.upd.error b{color:var(--err)}
+.notes{margin:6px 0 4px;padding:10px 12px;max-height:140px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;font:12.5px/1.45 ui-monospace,Menlo,monospace;background:var(--key);border:1px solid var(--line);border-radius:8px}
+.hint{margin:6px 0 4px}.hint p{margin:0 0 6px}.hint .cmd{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:6px 0}.hint .cmd code{flex:1 1 auto;padding:6px 10px;font-size:12.5px}
 .foot{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:14px 22px;border-top:1px solid var(--line);background:var(--foot);position:relative;z-index:1}
 .st{margin-right:auto;color:var(--muted);display:flex;align-items:center;gap:8px}
 .st i{width:8px;height:8px;border-radius:50%;border:1px solid var(--muted);display:inline-block}.st.dirty i{background:var(--need-line);border-color:var(--need-line)}.st.saved i{background:var(--muted)}

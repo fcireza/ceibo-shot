@@ -70,6 +70,15 @@ pub struct Settings {
     /// The chosen system sound; `None` until one is chosen (the OS default is used then).
     #[serde(default)]
     pub sound_name: Option<String>,
+    /// Look for a new version once each time the app starts (default on, also in a file that
+    /// does not have the key). The only network use of the app; off means it never connects
+    /// unless the person presses "Buscar actualizaciones".
+    #[serde(default = "default_true")]
+    pub check_updates_on_start: bool,
+}
+
+fn default_true() -> bool {
+    true
 }
 
 /// What Ceibo Shot can tell the person with a system notification.
@@ -104,6 +113,7 @@ impl Settings {
             notify_copied: false,
             sound_enabled: false,
             sound_name: None,
+            check_updates_on_start: true,
         }
     }
 
@@ -211,18 +221,19 @@ pub fn load(path: &Path, platform: Platform) -> Loaded {
 
 /// The keys added after the first release: a file that has any of them was written by a version
 /// that knows them all.
-const NEWER_KEYS: [&str; 6] = [
+const NEWER_KEYS: [&str; 7] = [
     "open_at_login",
     "reveal_after_save",
     "notify_saved",
     "notify_copied",
     "sound_enabled",
     "sound_name",
+    "check_updates_on_start",
 ];
 
 /// Reads `text`. A file with at least one of [`NEWER_KEYS`] reads each missing one as its
 /// new-install value from `defaults` (a hand edit that dropped a key); a file with none is from
-/// an older version and keeps the old behavior (the serde defaults: off / none).
+/// an older version and keeps the old behavior (the serde defaults: off / none; updates on).
 fn parse(text: &str, defaults: &Settings) -> Result<Settings, serde_json::Error> {
     let mut value: serde_json::Value = serde_json::from_str(text)?;
     if let serde_json::Value::Object(map) = &mut value {
@@ -291,6 +302,8 @@ mod tests {
         assert!(mac.reveal_after_save);
         assert!(mac.notify_saved);
         assert!(!mac.notify_copied);
+        // Updates: look for one at startup.
+        assert!(mac.check_updates_on_start);
         // Sound: off, no name chosen.
         assert!(!mac.sound_enabled);
         assert_eq!(mac.sound_name, None);
@@ -428,11 +441,12 @@ mod tests {
             notify_copied: true,
             sound_enabled: true,
             sound_name: Some("Glass".into()),
+            check_updates_on_start: false,
         };
         let v: serde_json::Value = serde_json::to_value(&s).unwrap();
         assert_eq!(
             v,
-            serde_json::json!({"shortcut":"Ctrl+Alt+S","save_folder":"/tmp/shots","format":"jpg","appearance":"dark","open_at_login":true,"reveal_after_save":false,"notify_saved":false,"notify_copied":true,"sound_enabled":true,"sound_name":"Glass"})
+            serde_json::json!({"shortcut":"Ctrl+Alt+S","save_folder":"/tmp/shots","format":"jpg","appearance":"dark","open_at_login":true,"reveal_after_save":false,"notify_saved":false,"notify_copied":true,"sound_enabled":true,"sound_name":"Glass","check_updates_on_start":false})
         );
         assert_eq!(serde_json::from_value::<Settings>(v).unwrap(), s);
     }
@@ -501,6 +515,7 @@ mod tests {
             notify_copied: true,
             sound_enabled: true,
             sound_name: Some("Glass".into()),
+            check_updates_on_start: false,
         };
         save(&path, &s).unwrap();
         assert!(!dir.join("nested").join("settings.json.tmp").exists());
@@ -565,13 +580,48 @@ mod tests {
         let s = load_text("explicit-off", r#"{"reveal_after_save":false}"#).settings;
         assert!(!s.reveal_after_save);
         assert!(s.notify_saved);
-        // Each of the six keys counts, `sound_name` and `open_at_login` included.
+        // Each of the keys counts, `sound_name` and `open_at_login` included.
         for key in ["open_at_login", "sound_enabled"] {
             let s = load_text("each-key", &format!(r#"{{"{key}":false}}"#)).settings;
             assert!(s.reveal_after_save && s.notify_saved, "{key}");
         }
         let s = load_text("sound-name", r#"{"sound_name":null}"#).settings;
         assert!(s.reveal_after_save && s.notify_saved);
+    }
+
+    #[test]
+    fn a_file_without_check_updates_on_start_reads_it_as_on() {
+        // An old file, a file from the version before the option and a hand-edited one.
+        for (name, text) in [
+            ("upd-old", r#"{"format":"jpg"}"#),
+            ("upd-empty", "{}"),
+            (
+                "upd-prev",
+                r#"{"open_at_login":false,"reveal_after_save":false,"notify_saved":false,"notify_copied":false,"sound_enabled":false,"sound_name":null}"#,
+            ),
+        ] {
+            let loaded = load_text(name, text);
+            assert_eq!(loaded.recovered, None, "{text}");
+            assert!(loaded.settings.check_updates_on_start, "{text}");
+        }
+        // An explicit off is kept, alone in the file or next to the other keys; this key alone
+        // also marks a file written by a version that knows the newer keys.
+        let s = load_text("upd-off", r#"{"check_updates_on_start":false}"#).settings;
+        assert!(!s.check_updates_on_start);
+        assert!(s.reveal_after_save && s.notify_saved);
+        let s = load_text(
+            "upd-on",
+            r#"{"check_updates_on_start":true,"notify_saved":false}"#,
+        )
+        .settings;
+        assert!(s.check_updates_on_start && !s.notify_saved);
+    }
+
+    #[test]
+    fn a_non_boolean_check_updates_on_start_is_recovered() {
+        let loaded = load_text("upd-bad", r#"{"check_updates_on_start":"yes"}"#);
+        assert_eq!(loaded.settings, Settings::defaults_for(Linux));
+        assert!(loaded.recovered.is_some());
     }
 
     #[test]

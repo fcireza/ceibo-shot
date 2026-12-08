@@ -1,5 +1,7 @@
 #!/bin/bash
 # Release gate: every expected asset is present and non-empty, and SHA256SUMS verifies.
+# The updater assets (signed releases only) are optional but all-or-none: the macOS .app.tar.gz and its .sig, the installer
+# .sig and latest.json. A half-signed set fails the gate.
 # Usage: check-release-assets.sh <dist-dir> <version>
 set -euo pipefail
 dir="${1:?usage: check-release-assets.sh <dist-dir> <version>}"
@@ -15,7 +17,21 @@ expected=(
   "ceibo-shot-gnome-extension-$v.zip"
   SHA256SUMS
 )
+signed=(
+  "ceibo-shot-$v-macos-universal.app.tar.gz"
+  "ceibo-shot-$v-macos-universal.app.tar.gz.sig"
+  "ceibo-shot-$v-windows-x86_64-setup.exe.sig"
+  latest.json
+)
 missing=0
+present=0
+for f in "${signed[@]}"; do
+  [ -e "$dir/$f" ] && present=$((present + 1))
+done
+if [ "$present" -gt 0 ]; then
+  # Some updater asset exists: they all must (and be non-empty).
+  expected+=("${signed[@]}")
+fi
 # Exactly this set: anything else in the directory (an AppImage, an .msi, a .sha256) fails the gate.
 for f in "$dir"/*; do
   [ -e "$f" ] || continue
