@@ -141,14 +141,18 @@ pub fn releases_url() -> &'static str {
     Link::Releases.url()
 }
 
-/// `X.Y.Z` as numbers; a leading `v` is allowed and a `-pre` or `+build` suffix is read as a
-/// pre-release of that version (lower than the release). `None` for anything else.
-fn parse_version(text: &str) -> Option<([u64; 3], bool)> {
+/// `X.Y.Z` as numbers plus the `-pre` identifiers (empty for a release); a leading `v` is allowed
+/// and `+build` metadata is dropped (semver: it never changes precedence). `None` for anything else.
+fn parse_version(text: &str) -> Option<([u64; 3], Option<Vec<String>>)> {
     let t = text.trim();
     let t = t.strip_prefix('v').unwrap_or(t);
-    let (core, pre) = match t.find(['-', '+']) {
-        Some(at) => (&t[..at], true),
-        None => (t, false),
+    let t = t.split('+').next().unwrap_or(t);
+    let (core, pre) = match t.split_once('-') {
+        Some((core, pre)) if !pre.is_empty() => {
+            (core, Some(pre.split('.').map(str::to_string).collect()))
+        }
+        Some(_) => return None,
+        None => (t, None),
     };
     let mut parts = core.split('.');
     let mut nums = [0u64; 3];
@@ -165,8 +169,26 @@ fn parse_version(text: &str) -> Option<([u64; 3], bool)> {
     Some((nums, pre))
 }
 
-/// Whether `candidate` is a newer version than `current`. Anything that is not a version
-/// is never newer.
+/// Semver precedence of two prerelease identifier lists: numeric identifiers by value (and below
+/// text ones), text ones as text, and the longer list wins when the common ones are equal.
+fn pre_cmp(a: &[String], b: &[String]) -> std::cmp::Ordering {
+    use std::cmp::Ordering;
+    for (x, y) in a.iter().zip(b) {
+        let ord = match (x.parse::<u64>(), y.parse::<u64>()) {
+            (Ok(n), Ok(m)) => n.cmp(&m),
+            (Ok(_), Err(_)) => Ordering::Less,
+            (Err(_), Ok(_)) => Ordering::Greater,
+            (Err(_), Err(_)) => x.cmp(y),
+        };
+        if ord != Ordering::Equal {
+            return ord;
+        }
+    }
+    a.len().cmp(&b.len())
+}
+
+/// Whether `candidate` is a newer version than `current` by semver precedence. Anything that
+/// is not a version is never newer.
 pub fn is_newer(current: &str, candidate: &str) -> bool {
     let (Some((c, c_pre)), Some((n, n_pre))) = (parse_version(current), parse_version(candidate))
     else {
@@ -175,7 +197,11 @@ pub fn is_newer(current: &str, candidate: &str) -> bool {
     if n != c {
         return n > c;
     }
-    c_pre && !n_pre
+    match (c_pre, n_pre) {
+        (None, _) => false,
+        (Some(_), None) => true,
+        (Some(a), Some(b)) => pre_cmp(&a, &b) == std::cmp::Ordering::Less,
+    }
 }
 
 /// What the Updates pane shows.
@@ -206,8 +232,26 @@ impl UpdateState {
     pub fn can_start_check(&self) -> bool {
         !matches!(
             self,
-            UpdateState::Disabled | UpdateState::Checking | UpdateState::Installing
+            UpdateState::Disabled
+                | UpdateState::Checking
+                | UpdateState::Installing
+                // The restart prompt stays until the app restarts: a new check would replace it
+                // and offer the same release again.
+                | UpdateState::Installed { .. }
         )
+    }
+
+    /// Whether "Instalar" may start now: only an available update.
+    pub fn can_start_install(&self) -> bool {
+        matches!(self, UpdateState::Available { .. })
+    }
+
+    /// The state after an install that never finished (the task was dropped or panicked), so
+    /// the pane is not stuck on "Instalando" and a new check may start.
+    pub fn interrupted() -> UpdateState {
+        UpdateState::Error {
+            message: "La instalación se interrumpió. Probá de nuevo.".into(),
+        }
     }
 
     /// The state after a check of `current`: what the endpoint answered (`Ok(None)` when it
@@ -539,6 +583,63 @@ mod tests {
             releases_url(),
             "https://github.com/fcireza/ceibo-shot/releases"
         );
+    }
+
+    #[test]
+    fn build_metadata_is_ignored_and_prereleases_are_ordered() {
+        // Semver: +build does not change precedence.
+        assert!(!is_newer("0.3.0", "0.3.0+5"));
+        assert!(!is_newer("0.3.0+5", "0.3.0"));
+        assert!(is_newer("0.3.0+5", "0.3.1"));
+        // A release is newer than its prereleases, never the other way round.
+        assert!(is_newer("0.3.0-beta.1", "0.3.0"));
+        assert!(!is_newer("0.3.0", "0.3.0-beta.2"));
+        // Prereleases of the same version: numeric identifiers by value, others as text.
+        assert!(is_newer("0.3.0-beta.1", "0.3.0-beta.2"));
+        assert!(is_newer("0.3.0-beta.2", "0.3.0-beta.10"));
+        assert!(is_newer("0.3.0-alpha", "0.3.0-beta"));
+        assert!(!is_newer("0.3.0-beta.2", "0.3.0-beta.1"));
+        assert!(!is_newer("0.3.0-beta.1", "0.3.0-beta.1"));
+        // More identifiers win over fewer when the common ones are equal.
+        assert!(is_newer("0.3.0-beta", "0.3.0-beta.1"));
+    }
+
+    #[test]
+    fn a_finished_install_keeps_its_restart_prompt_until_the_app_restarts() {
+        let installed = UpdateState::Installed {
+            version: "1.0.0".into(),
+        };
+        assert!(!installed.can_start_check());
+    }
+
+    #[test]
+    fn an_interrupted_install_ends_in_an_error_and_allows_a_new_check() {
+        let s = UpdateState::interrupted();
+        assert!(matches!(s, UpdateState::Error { .. }));
+        assert!(s.can_start_check());
+    }
+
+    #[test]
+    fn only_an_available_update_may_start_an_install() {
+        let available = UpdateState::Available {
+            version: "1.0.0".into(),
+            notes: None,
+        };
+        assert!(available.can_start_install());
+        for s in [
+            UpdateState::Disabled,
+            UpdateState::Checking,
+            UpdateState::UpToDate,
+            UpdateState::Installing,
+            UpdateState::Installed {
+                version: "1.0.0".into(),
+            },
+            UpdateState::Error {
+                message: "x".into(),
+            },
+        ] {
+            assert!(!s.can_start_install(), "{s:?}");
+        }
     }
 
     #[test]

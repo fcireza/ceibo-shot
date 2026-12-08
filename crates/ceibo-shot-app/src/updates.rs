@@ -190,32 +190,68 @@ pub async fn check_for_update(app: AppHandle) -> Info {
     info(&app)
 }
 
+/// Puts the state back to an error if an install task ends without reporting (dropped or
+/// panicked), so the pane is not stuck on "Instalando" and later checks are not refused.
+struct InstallGuard<'a> {
+    app: &'a AppHandle,
+    finished: bool,
+}
+
+impl Drop for InstallGuard<'_> {
+    fn drop(&mut self) {
+        if self.finished {
+            return;
+        }
+        let still_installing = self
+            .app
+            .try_state::<State>()
+            .and_then(|s| {
+                s.state
+                    .lock()
+                    .ok()
+                    .map(|g| matches!(*g, UpdateState::Installing))
+            })
+            .unwrap_or(false);
+        if still_installing {
+            set(self.app, UpdateState::interrupted());
+        }
+    }
+}
+
 /// "Instalar": download, verify and install the release found, for self-updating installs only.
-/// The app then asks for a restart; it never restarts by itself.
+/// The app then asks for a restart; it never restarts by itself. The state moves to
+/// `Installing` in the same step that checks it, so a second click cannot start a second install.
 #[tauri::command]
 pub async fn install_update(app: AppHandle) -> Result<Info, String> {
     let state = app.state::<State>();
     if !state.enabled || !state.source.self_updates() {
         return Err("Esta copia no se actualiza sola.".into());
     }
-    let release = state
-        .found
-        .lock()
-        .ok()
-        .and_then(|f| f.clone())
-        .filter(|_| {
-            state
-                .state
-                .lock()
-                .is_ok_and(|s| s.available_version().is_some())
-        })
-        .ok_or("No hay una actualización para instalar: buscá de nuevo.")?;
+    let release = {
+        let mut guard = state.state.lock().map_err(|_| "Estado no disponible.")?;
+        if !guard.can_start_install() {
+            return Err("No hay una actualización para instalar: buscá de nuevo.".into());
+        }
+        let release = state
+            .found
+            .lock()
+            .ok()
+            .and_then(|f| f.clone())
+            .ok_or("No hay una actualización para instalar: buscá de nuevo.")?;
+        *guard = UpdateState::Installing;
+        release
+    };
+    let mut interrupt = InstallGuard {
+        app: &app,
+        finished: false,
+    };
     set(&app, UpdateState::Installing);
     let result = release
         .download_and_install(|_, _| {}, || {})
         .await
         .map_err(|e| e.to_string());
     set(&app, UpdateState::from_install(&release.version, result));
+    interrupt.finished = true;
     Ok(info(&app))
 }
 
