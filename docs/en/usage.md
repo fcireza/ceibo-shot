@@ -75,3 +75,11 @@ The tooltip of the icon reads `Ceibo Shot (⌥⌘S)` with the current shortcut.
 ## Notices
 
 Set in Settings > **Notificaciones** (Notifications), which can also play a system sound: **Captura guardada** (on by default) and **Captura copiada** (off by default). A failed capture, copy or save is always shown. When the Screen Recording permission is missing on macOS, the first capture asks for it and opens the right System Settings pane.
+
+## The app on each system
+
+<p align="center"><img src="../images/design-macos.png" alt="Ceibo Shot on macOS: menu bar with the colour icon, its menu with “Dar permiso de pantalla…” and Settings with “Faltan permisos”" width="860"><br><sub>macOS: the menu bar menu (with “Dar permiso de pantalla…” while the Screen Recording permission is missing) and Settings with the “Faltan permisos” notice.</sub></p>
+
+<p align="center"><img src="../images/design-windows.png" alt="Ceibo Shot on Windows: tray with the colour icon, its menu and Settings" width="860"><br><sub>Windows (experimental): the tray menu and Settings with the Ctrl shortcuts.</sub></p>
+
+<p align="center"><img src="../images/design-linux.png" alt="Ceibo Shot on Linux: GNOME panel with the extension, its menu and Settings with “Faltan requisitos”" width="860"><br><sub>Linux (GNOME, Wayland): the extension in the top panel with its menu, and Settings with the “Faltan requisitos” notice (xdg-desktop-portal and the GNOME extension).</sub></p>
