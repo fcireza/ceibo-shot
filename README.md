@@ -13,7 +13,7 @@ Español | [English](README.en.md)
 <p align="center">
   <img src="https://img.shields.io/badge/macOS-13%2B-1A1218?labelColor=1A1218&color=EC3A22&style=for-the-badge" alt="macOS 13+">
   <img src="https://img.shields.io/badge/Windows-experimental-1A1218?labelColor=1A1218&color=FF7A3A&style=for-the-badge" alt="Windows, experimental">
-  <img src="https://img.shields.io/badge/Linux-X11%20%C2%B7%20Wayland%20%C2%B7%20GNOME-1A1218?labelColor=1A1218&color=B8161C&style=for-the-badge" alt="Linux X11, Wayland and GNOME">
+  <img src="https://img.shields.io/badge/Linux-X11%20%C2%B7%20Wayland%20%C2%B7%20GNOME-1A1218?labelColor=1A1218&color=B8161C&style=for-the-badge" alt="Linux X11, Wayland y GNOME">
   <img src="https://img.shields.io/badge/sin%20cuentas%20%C2%B7%20sin%20nube-1A1218?labelColor=1A1218&color=8E8E93&style=for-the-badge" alt="Sin cuentas, sin nube">
 </p>
 
