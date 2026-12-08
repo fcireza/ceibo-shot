@@ -7,7 +7,7 @@
 # Left out (they do not matter to a user): types docs, ci, test, style, chore, build and any scope odd,
 # design or release, unless the release has nothing else (then they are listed under Otros cambios, so the
 # note is never empty). A breaking change ("!" or BREAKING CHANGE footer) is always kept.
-# "@name", "#N", "GH-N" in subjects are backslash-escaped so GitHub pings and links nothing.
+# "@name", "#N", "GH-N" (any case) in subjects are backslash-escaped so GitHub pings and links nothing.
 # Usage: release-notes.sh <version X.Y.Z> [repo-dir] [rev]     (defaults: current directory, HEAD)
 # Env: REPO (owner/name for the link, default fcireza/ceibo-shot)
 set -euo pipefail
@@ -42,7 +42,7 @@ while IFS= read -r sha; do
   scope=""
   [[ "$subject" =~ $re ]] && scope="${BASH_REMATCH[2]}"
   scope="$(printf '%s' "$scope" | tr 'A-Z' 'a-z')"
-  safe="${subject//\\/\\\\}"; safe="${safe//@/\\@}"; safe="${safe//#/\\#}"; safe="${safe//GH-/GH\\-}"
+  safe="${subject//\\/\\\\}"; safe="${safe//@/\\@}"; safe="${safe//#/\\#}"; safe="$(printf '%s' "$safe" | sed -E 's/([Gg][Hh])-/\1\\-/g')"
   line="- $safe (\`${sha:0:7}\`)"
   [ "$breaking" = 0 ] || line="$line — **cambio incompatible**"
   quiet=0

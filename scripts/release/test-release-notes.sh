@@ -27,7 +27,7 @@ c -m "test: more cases"; c -m "style: fmt"; c -m "chore(deps): bump serde"; c -m
 c -m "docs(odd): plan the feature"; c -m "feat(design): new mockup"; c -m "chore(release): tidy"
 c -m "docs!: drop the old guide" -m "BREAKING CHANGE: the guide moved"; s_docsbrk="$(sha)"
 c -m "refactor(ui): split the panel"; s_ref="$(sha)"
-c -m "fix: thanks @octocat for #12 (GH-3, org/repo#4)"; s_ping="$(sha)"
+c -m "fix: thanks @octocat for #12 (GH-3, gh-9, Gh-1, org/repo#4)"; s_ping="$(sha)"
 c -m "chore(release): v1.1.0"
 c -m "feat!: new config" -m "BREAKING CHANGE: the format changed"; s_brk="$(sha)"
 c -m "just a sentence"; s_plain="$(sha)"
@@ -52,7 +52,7 @@ has "- docs!: drop the old guide (\`$s_docsbrk\`) — **cambio incompatible**"
 # Noise a user does not care about is left out while something else remains.
 for noise in "docs: before the tag" "ci: cache cargo" "test: more cases" "style: fmt" "chore(deps)" "build: tweak" "docs(odd)" "feat(design)"; do hasnt "$noise"; done
 # Mentions and issue references ping and link nothing.
-has "- fix: thanks \\@octocat for \\#12 (GH\\-3, org/repo\\#4) (\`$s_ping\`)"
+has "- fix: thanks \\@octocat for \\#12 (GH\\-3, gh\\-9, Gh\\-1, org/repo\\#4) (\`$s_ping\`)"
 has "- just a sentence (\`$s_plain\`)"
 has "**Todos los cambios**: https://github.com/acme/widget/compare/v1.0.0...v1.1.0"
 hasnt "chore(release)"

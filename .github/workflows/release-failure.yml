@@ -18,8 +18,10 @@ on:
 
 permissions: {}
 
+# One group per Release run: GitHub keeps a single pending run per group, so a shared group could drop
+# the report of one failure when another run completes right after it.
 concurrency:
-  group: release-failure
+  group: release-failure-${{ github.event.workflow_run.id }}
   cancel-in-progress: false
 
 jobs:
