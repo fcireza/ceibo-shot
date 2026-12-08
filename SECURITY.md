@@ -1,0 +1,17 @@
+# Security policy
+
+Ceibo Shot is a personal open-source project. Report a vulnerability privately through [GitHub security advisories](https://github.com/fcireza/ceibo-shot/security/advisories/new) (Security → Report a vulnerability); do not open a public issue.
+
+## Supported versions
+Only the [latest release](https://github.com/fcireza/ceibo-shot/releases/latest) receives security fixes.
+
+## What counts
+Ceibo Shot captures your screen, so these are the areas where a report matters most:
+
+- **No uploads:** the app never uploads anything and has no account or cloud. Anything that sends screenshots or data off the machine is a vulnerability.
+- **Local files:** how captures are saved (folder, file names, overwriting, permissions) and how the clipboard and temporary files are handled; for example path traversal or reading or writing outside the chosen folder.
+- **Update and release pipeline:** release artifacts ship with a SHA-256 checksum (`SHA256SUMS`); the release workflows, the Homebrew cask and formula, and the AUR package. Anything that lets someone ship or substitute a tampered build counts.
+- **GNOME extension:** on Wayland the extension spawns the app to capture. Anything that lets another process or user make it run something else, or capture without the user asking, counts.
+- **Permissions:** the app asks the system only for what capture needs (Screen Recording on macOS, the desktop portal on Wayland).
+
+Out of scope: problems that need an already compromised account or machine, and unsupported (older) versions.

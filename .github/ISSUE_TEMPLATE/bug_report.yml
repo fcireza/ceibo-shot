@@ -1,0 +1,38 @@
+name: Bug report
+description: Something does not work as expected
+labels: [bug]
+body:
+  - type: dropdown
+    id: system
+    attributes:
+      label: System
+      options: [macOS, Windows, Linux (X11), Linux (Wayland), Linux (GNOME with the extension)]
+    validations: {required: true}
+  - type: input
+    id: version
+    attributes:
+      label: Ceibo Shot version
+      description: Output of `ceibo-shot --version`.
+      placeholder: "0.2.0"
+    validations: {required: true}
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+    validations: {required: true}
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+    validations: {required: true}
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behavior
+    validations: {required: true}
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: Start the app from a terminal and paste the `ceibo-shot:` lines it writes to stderr (see docs/en/troubleshooting.md). Do not paste anything private.
+      render: text
