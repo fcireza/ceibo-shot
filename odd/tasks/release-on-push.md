@@ -1,0 +1,16 @@
+# release-on-push: every push to main publishes its own release, like Ceibo Cap
+Today a push to main only opens/updates the release PR (release-pr.yml); the release and the tag come out when a person merges it (approvals of the bot's CI run and of the PR included). The user wants Ceibo Cap's behavior.
+
+## Specs
+- S1: "dale, y porque aun no se ejecuta la release + tag en cada deploy a main? asi como lo hace ceibocap?" and, asked "¿Cómo querés que salga la release en cada push a main?", answered "Como Ceibo Cap (automática)". Every push to main whose commits since the latest vX.Y.Z tag are releasable (feat→minor, fix/perf/other code→patch, breaking→major, minor below 1.0; docs/ci/chore/test/style/refactor/build only → none; the rules of scripts/release/next-version.sh) builds every platform, creates the tag vX.Y.Z at the pushed commit and PUBLISHES the GitHub Release with the notes (release-notes.sh) and assets, with no human step.
+- S2: the version is NOT committed. The workflow computes it (next-version.sh) and each build job runs scripts/release/bump-version.sh <version> on its checkout before building, so the shipped app, Cargo.lock, tauri.conf.json and the packages carry it (`ceibo-shot --version`, Ajustes, .deb/.rpm). The repository's own manifests keep their old version (like Ceibo Cap). A tag pushed by hand (vX.Y.Z on main) still works and builds with that version bumped in the same way; a manual run stays a DRY RUN (no tag, no release).
+- S3: no double release and no race. Runs are serialized by one concurrency group (no cancel); each run recomputes from the latest tag when it starts, so a push that arrives during a release is covered by the next run; a version already tagged, or older than the latest tag, never releases (the guards of release-decision.sh stay). The tag is created only by the publish job after every build is green.
+- S4: release-pr.yml is removed; the PR `chore(release): v0.3.0` (#14) and the branch release/next are closed by the maintainer after the merge, not by this change. Any text that describes the release PR (docs/RELEASING.md es/en/where it appears, comments in other workflows, CONTRIBUTING, AGENTS.md) is updated to the new flow, and check-version.sh is used only where it still makes sense. update-brew.yml keeps working (it reacts to the published release).
+- S5: tests first for the changed logic (release-decision.sh now decides from `next_version` instead of manifests); every existing release test stays green; zizmor and `ruby -ryaml` clean on the workflows; a dry run (workflow_dispatch on the branch) builds all platforms with the bumped version.
+
+## Tasks
+- [ ] T1 (S1,S2,S3,S5) release-decision.sh + tests, release.yml prepare/build/publish with the bump (route: worker)
+- [ ] T2 (S4) retire release-pr.yml, update docs and comments (route: worker)
+
+## Log
+- L1: "dale, y porque aun no se ejecuta la release + tag en cada deploy a main? asi como lo hace ceibocap?" Cause: by my design a push only opens the release PR (versions live in manifests; main is protected). Chose "Como Ceibo Cap (automática)". Branch ci/release-on-push. NOTE: merging this change to main is itself a push with releasable commits since v0.2.0 (feat(release)...), so it will publish v0.3.0 by itself: prove it with a dry run on the branch first.
