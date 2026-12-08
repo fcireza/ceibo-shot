@@ -39,6 +39,8 @@ expect "equal to the latest tag, before missing" "false false 0.2.0" push branch
 expect "version compared numerically, not as text" "true true 0.10.0" push branch main 0.10.0 0.9.0 v0.9.0
 expect "previous version is a prerelease: counts as unknown, newer than the tag releases" "true true 1.0.0" push branch main 1.0.0 1.0.0-rc1 v0.9.0
 expect "previous version is a prerelease: not newer than the tag" "false false 0.9.0" push branch main 0.9.0 1.0.0-rc1 v0.9.0
+expect_fail "previous version is garbage" push branch main 0.2.0 abc v0.1.0
+expect_fail "previous version has a bad prerelease suffix" push branch main 0.2.0 "0.1.0-" v0.1.0
 expect "manual dispatch is a dry run" "true false 0.1.0" workflow_dispatch branch main 0.1.0 "" v0.1.0
 expect "manual dispatch ignores the tag comparison" "true false 0.0.9" workflow_dispatch branch main 0.0.9 0.1.0 v0.1.0
 expect "tag push" "true true 0.2.0" push tag v0.2.0 0.9.9 "" v0.1.0

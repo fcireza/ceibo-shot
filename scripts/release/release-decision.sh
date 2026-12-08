@@ -6,7 +6,7 @@
 #   ref_name        the tag name (vX.Y.Z) when ref_type is tag
 #   version         X.Y.Z in the manifests at the pushed commit
 #   before_version  X.Y.Z in the manifests at the previous tip of the push; empty when that commit does not
-#                   exist (force-push) or is all zeros (new ref), or when it is not X.Y.Z (a prerelease):
+#                   exist (force-push) or is all zeros (new ref), or when it is a prerelease such as 1.0.0-rc1 (anything else malformed exits 1):
 #                   it counts as 0.0.0
 #   latest_tag      the greatest vX.Y.Z tag, empty when there is none
 # stdout (GITHUB_OUTPUT format): release=, publish=, version=, tag=. Reasons go to stderr.
@@ -28,7 +28,9 @@ newer() { [ "$1" != "$2" ] && [ "$(printf '%s\n%s\n' "$1" "$2" | sort -V | tail 
 die() { echo "release-decision: $*" >&2; exit 1; }
 
 case "$before" in *[!0]*) ;; *) before="" ;; esac   # empty or all zeros: no previous commit
-if [ -n "$before" ] && ! printf '%s' "$before" | grep -Eq "$semver"; then   # e.g. a prerelease: unknown, not an error
+if [ -n "$before" ] && ! printf '%s' "$before" | grep -Eq "$semver"; then
+  # a prerelease or build suffix (1.0.0-rc1) is a real version we do not rank: unknown, not an error
+  printf '%s' "$before" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+[-+][0-9A-Za-z][0-9A-Za-z.+-]*$' || die "invalid before_version '$before'"
   echo "release-decision: previous version '$before' is not X.Y.Z; treating it as unknown." >&2
   before=""
 fi
