@@ -5,7 +5,8 @@
 # ("chore(release): ...") and merge commits are left out. The output depends only on the history.
 #   Novedades: feat   Arreglos: fix, perf, revert   Otros cambios: refactor and non-conventional subjects
 # Left out (they do not matter to a user): types docs, ci, test, style, chore, build and any scope odd,
-# design or release, unless the release has nothing else (then they are listed under Otros cambios, so the
+# design (the automatic "chore(release): ..." commits are skipped separately; feat(release) and fix(release)
+# are shown like any other change), unless the release has nothing else (then they are listed under Otros cambios, so the
 # note is never empty). A breaking change ("!" or BREAKING CHANGE footer) is always kept.
 # "@name", "#N", "GH-N" (any case) in subjects are backslash-escaped so GitHub pings and links nothing.
 # Usage: release-notes.sh <version X.Y.Z> [repo-dir] [rev]     (defaults: current directory, HEAD)
@@ -47,7 +48,7 @@ while IFS= read -r sha; do
   [ "$breaking" = 0 ] || line="$line — **cambio incompatible**"
   quiet=0
   case "$type" in docs|ci|test|style|chore|build) quiet=1 ;; esac
-  case "$scope" in "(odd)"|"(design)"|"(release)") quiet=1 ;; esac
+  case "$scope" in "(odd)"|"(design)") quiet=1 ;; esac
   if [ "$quiet" = 1 ] && [ "$breaking" = 0 ]; then hidden="$hidden$line"$'\n'; continue; fi
   case "$type" in
     feat) news="$news$line"$'\n' ;;
