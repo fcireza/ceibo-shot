@@ -66,5 +66,13 @@
         ]
       }
     }
+  },
+  "plugins": {
+    "updater": {
+      "endpoints": [
+        "https://github.com/fcireza/ceibo-shot/releases/latest/download/latest.json"
+      ],
+      "pubkey": ""
+    }
   }
 }
