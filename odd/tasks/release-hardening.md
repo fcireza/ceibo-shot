@@ -11,8 +11,9 @@ Follow-ups of odd/tasks/release-automation.md (L3-L4: native review R3-untested-
 - S7 (app debt): a settings file that has at least one of the newer keys (open_at_login, reveal_after_save, notify_saved, notify_copied, sound_enabled, sound_name) but not all reads each missing key as the new-install default; a file with none of them keeps the old behavior (missing = off), as today.
 
 ## Tasks
-- [ ] T1 (S2,S3,S4,S5) Release pipeline: gating script, failure issue, cleaner notes, rerun coverage (route: worker)
-- [ ] T2 (S6,S7) App debts: D-Bus probe timeout inside the thread, partial settings files (route: worker)
+- [x] T1 (S2,S3,S4,S5) Release pipeline: gating script, failure issue, cleaner notes, rerun coverage (route: worker)
+- [x] T2 (S6,S7) App debts: D-Bus probe timeout inside the thread, partial settings files (route: worker)
 
 ## Log
 - L1: "alvo que falte qke podamos fixear?" — the parent listed what was fixable; the user picked items 1-4 of the release pipeline and both app debts. Branch fix/release-hardening.
+- L2: T1 (da5ad46) and T2 (3762107) done by two workers. T1: release-decision.sh (22 cases), release-failure.yml, cleaner notes with escaping, rerun for runner-less jobs; native review approved with advisories (the all-zeros `before` case is not what the workflow passes; the report/close concurrency group could drop a pending run; the issue logic is inline and untested). T2: block_on_until drops a never-answering D-Bus future inside the probe thread; partial settings files complete missing keys with the new-install defaults (macOS and Linux docker clippy/tests green; the live D-Bus path is unverified).
