@@ -21,16 +21,18 @@
 
 Sister of [Ceibo Cap](https://github.com/fcireza/ceibo-cap), the one-click screen recorder. One stack for every system: Rust + Tauri 2.
 
-## Quick install
+## Installation
 
-```sh
-# macOS (Apple Silicon and Intel)
-brew tap fcireza/ceibo-shot https://github.com/fcireza/ceibo-shot
-brew trust fcireza/ceibo-shot     # Homebrew 7+
-brew install --cask ceibo-shot
-```
+Pick your system and the way you prefer: Homebrew or the files on [GitHub Releases](https://github.com/fcireza/ceibo-shot/releases/latest) (each release has a `SHA256SUMS`).
 
-The Linux packages (`.deb`, `.rpm`, `.tar.gz`, AUR, Homebrew formula), the Windows installer and the GNOME extension are on [GitHub Releases](https://github.com/fcireza/ceibo-shot/releases/latest). Per-system details, with how to verify a download, are in [Installation](docs/en/install.md).
+| System | With Homebrew | With the Releases files |
+| --- | --- | --- |
+| **macOS** (Apple Silicon and Intel) | `brew tap fcireza/ceibo-shot https://github.com/fcireza/ceibo-shot`<br>`brew trust fcireza/ceibo-shot` (Homebrew 7+)<br>`brew install --cask ceibo-shot` | `macos-universal.dmg` or `.zip` |
+| **Linux** (x86_64, glibc 2.36+) | the same first two lines, then `brew install ceibo-shot` | `linux-x86_64.deb`, `.rpm` or `.tar.gz`; AUR (`ceibo-shot-bin`) |
+| **Windows** (experimental) | | `windows-x86_64-setup.exe` or `windows-x86_64.zip` (portable) |
+| **GNOME** (Wayland) | | `ceibo-shot-gnome-extension-<version>.zip` |
+
+The steps, how to verify a download and what to do the first time on each system are in [Installation](docs/en/install.md).
 
 ## How to use it
 
@@ -40,6 +42,19 @@ The Linux packages (`.deb`, `.rpm`, `.tar.gz`, AUR, Homebrew formula), the Windo
 4. **Copy** (`Enter`) or **Save** (Ctrl/Cmd+S); `Esc` cancels. From a terminal: `ceibo-shot --capture`.
 
 More in [Usage](docs/en/usage.md).
+
+## Settings
+
+<p align="center"><img src="docs/images/settings.png" alt="Ceibo Shot Settings: sidebar with General, Al capturar, Notificaciones and Acerca de, and the shortcut to capture an area" width="720"></p>
+
+The interface is in Spanish, so the labels below appear as they are in the app. From the icon's menu (**Ajustes…**, Settings) you can:
+
+- change the capture **shortcut** and choose whether the app **opens at login**;
+- pick the **folder** where captures are saved, the **format** (PNG or JPG) and whether the folder is shown after saving;
+- turn on **notifications** for saved or copied captures, with a system **sound** of your choice;
+- change the **appearance**: light, dark or the system's.
+
+Every setting is explained in [Settings](docs/en/settings.md).
 
 ## Platforms
 
