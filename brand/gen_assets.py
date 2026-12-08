@@ -92,8 +92,11 @@ def banner_svg():
 
 def social_svg():
     """1280x640 social preview, laid out like Ceibo Cap's: the banner on the ink background, two lines below."""
-    inner = banner_svg().replace('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 320" width="1280" height="320"',
-                                 '<svg x="120" y="132" width="1040" height="260" viewBox="0 0 1280 320"', 1)
+    root = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 320" width="1280" height="320"'
+    banner = banner_svg()
+    if root not in banner:  # the banner's root tag changed: fail loudly instead of nesting a malformed svg
+        raise SystemExit("social_svg: banner_svg() root tag changed; update social_svg()")
+    inner = banner.replace(root, '<svg x="120" y="132" width="1040" height="260" viewBox="0 0 1280 320"', 1)
     return ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 640" width="1280" height="640" role="img" aria-label="Ceibo Shot, one-shortcut screenshot tool for macOS, Windows and Linux">'
             + '<defs><clipPath id="bn"><rect x="120" y="132" width="1040" height="260" rx="23"/></clipPath></defs>'
             + '<rect width="1280" height="640" fill="#1a1218"/>' + f'<g clip-path="url(#bn)">{inner}</g>'
