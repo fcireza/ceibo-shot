@@ -47,14 +47,14 @@ More in [Usage](docs/en/usage.md).
 
 <p align="center"><img src="docs/images/settings.png" alt="Ceibo Shot Settings: sidebar with General, Al capturar, Notificaciones and Acerca de, and the shortcut to capture an area" width="720"></p>
 
-From the icon's menu (**Ajustes…**, Settings) you can:
+The interface is in Spanish, so the labels below appear as they are in the app. From the icon's menu (**Ajustes…**, Settings) you can:
 
 - change the capture **shortcut** and choose whether the app **opens at login**;
 - pick the **folder** where captures are saved, the **format** (PNG or JPG) and whether the folder is shown after saving;
 - turn on **notifications** for saved or copied captures, with a system **sound** of your choice;
 - change the **appearance**: light, dark or the system's.
 
-Every setting is explained in [Settings](docs/en/settings.md). The interface is in Spanish.
+Every setting is explained in [Settings](docs/en/settings.md).
 
 ## Platforms
 

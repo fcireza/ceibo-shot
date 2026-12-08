@@ -131,9 +131,16 @@ def page(os_id):
             '<div class="x-win">' + settings_body(os_id) + '</div><script>' + setter + '</script></body></html>')
 
 
+SETTINGS_SIZE = (1200, 820)  # settings.png; docs/{es,en}/development.md quote it
+
+
 def settings_page():
-    """The Settings window on its own, in its normal state (06's default), for the README's Ajustes section."""
-    css = ('[data-pane="upd"]{display:none!important}.demo{display:none!important}html,body{margin:0;padding:0;width:1200px;height:820px;overflow:hidden}'
+    """The Settings window on its own, in its normal state, for the README's Ajustes section.
+
+    The inline script drives mockup 06 through its own hooks: the button [data-set-state="ok"], the sidebar
+    button [data-pane="gen"] and the element #key (the shortcut). If 06 renames one, the image comes out wrong
+    without an error: look at settings.png after regenerating."""
+    css = ('[data-pane="upd"]{display:none!important}.demo{display:none!important}html,body{margin:0;padding:0;width:%dpx;height:%dpx;overflow:hidden}' % SETTINGS_SIZE + ''
            'body{font-family:' + FONT["macos"] + ';background:linear-gradient(150deg,#5f86c0,#26385e 70%);position:relative}'
            '.x-win{position:absolute;left:48px;top:44px;transform:scale(1.4);transform-origin:top left;width:780px}.win{box-shadow:0 24px 70px rgba(0,0,0,.5)}.x-win .win{margin:0}')
     return ('<!doctype html><html lang="es" data-theme="light"><head><meta charset="utf-8"><title>Ceibo Shot ajustes</title><style>' + S_CSS + css +
@@ -176,7 +183,7 @@ def main():
         for os_id in ("macos", "windows", "linux"):
             render(page(os_id), out / ("design-%s.png" % os_id), tmp)
         render(capture_page(), out / "capture.png", tmp)
-        render(settings_page(), out / "settings.png", tmp, (1200, 820))
+        render(settings_page(), out / "settings.png", tmp, SETTINGS_SIZE)
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
 
