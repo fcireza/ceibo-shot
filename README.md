@@ -21,16 +21,18 @@ Español | [English](README.en.md)
 
 Hermana de [Ceibo Cap](https://github.com/fcireza/ceibo-cap), el grabador de pantalla de un clic. Un solo stack en todos los sistemas: Rust + Tauri 2.
 
-## Instalación rápida
+## Instalación
 
-```sh
-# macOS (Apple Silicon e Intel)
-brew tap fcireza/ceibo-shot https://github.com/fcireza/ceibo-shot
-brew trust fcireza/ceibo-shot     # Homebrew 7 o posterior
-brew install --cask ceibo-shot
-```
+Elegí tu sistema y la forma que prefieras: Homebrew o los archivos de [GitHub Releases](https://github.com/fcireza/ceibo-shot/releases/latest) (cada uno con su `SHA256SUMS`).
 
-Los paquetes de Linux (`.deb`, `.rpm`, `.tar.gz`, AUR, fórmula de Homebrew), el instalador de Windows y la extensión de GNOME están en [GitHub Releases](https://github.com/fcireza/ceibo-shot/releases/latest). El detalle por sistema, con la verificación de la descarga, está en [Instalación](docs/es/install.md).
+| Sistema | Con Homebrew | Con los archivos de Releases |
+| --- | --- | --- |
+| **macOS** (Apple Silicon e Intel) | `brew tap fcireza/ceibo-shot https://github.com/fcireza/ceibo-shot`<br>`brew trust fcireza/ceibo-shot` (Homebrew 7+)<br>`brew install --cask ceibo-shot` | `macos-universal.dmg` o `.zip` |
+| **Linux** (x86_64, glibc 2.36+) | las mismas dos primeras líneas y `brew install ceibo-shot` | `linux-x86_64.deb`, `.rpm` o `.tar.gz`; AUR (`ceibo-shot-bin`) |
+| **Windows** (experimental) | | `windows-x86_64-setup.exe` o `windows-x86_64.zip` (portable) |
+| **GNOME** (Wayland) | | `ceibo-shot-gnome-extension-<versión>.zip` |
+
+Los pasos, la verificación de la descarga y qué hacer la primera vez en cada sistema están en [Instalación](docs/es/install.md).
 
 ## Cómo se usa
 
@@ -40,6 +42,19 @@ Los paquetes de Linux (`.deb`, `.rpm`, `.tar.gz`, AUR, fórmula de Homebrew), el
 4. **Copiá** (`Enter`) o **guardá** (Ctrl/⌘+S); `Esc` cancela. Desde una terminal: `ceibo-shot --capture`.
 
 Más en [Uso](docs/es/usage.md).
+
+## Ajustes
+
+<p align="center"><img src="docs/images/settings.png" alt="Ajustes de Ceibo Shot: barra lateral con General, Al capturar, Notificaciones y Acerca de, y el atajo para capturar un área" width="720"></p>
+
+Desde el menú del ícono (**Ajustes…**) podés:
+
+- cambiar el **atajo** de captura y elegir si la app **abre al iniciar sesión**;
+- elegir la **carpeta** donde se guardan las capturas y el **formato** (PNG o JPG), y si se muestra la carpeta al guardar;
+- activar las **notificaciones** de captura guardada o copiada, con un **sonido** del sistema a elección;
+- cambiar la **apariencia**: claro, oscuro o el del sistema.
+
+Cada ajuste está explicado en [Ajustes](docs/es/settings.md).
 
 ## Plataformas
 

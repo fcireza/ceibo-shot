@@ -8,6 +8,7 @@ Writes, as 1920x1230 PNGs rendered with headless Chrome:
   design-windows.png  taskbar tray, its menu, Settings
   design-linux.png    GNOME top panel with the extension, its menu, Settings with "Faltan requisitos"
   capture.png         the capture overlay: selection, annotations and the toolbar
+  settings.png        the Settings window alone (no permission notice), 1200x820
 
 Sources: 04-menu-barra.html (icon and menu), 06-ajustes-alternativa-barra-lateral.html (Settings window,
 its own CSS and script are reused as they are) and 01-captura.html (overlay). Each image is one
@@ -130,6 +131,15 @@ def page(os_id):
             '<div class="x-win">' + settings_body(os_id) + '</div><script>' + setter + '</script></body></html>')
 
 
+def settings_page():
+    """The Settings window on its own, in its normal state (06's default), for the README's Ajustes section."""
+    css = ('[data-pane="upd"]{display:none!important}.demo{display:none!important}html,body{margin:0;padding:0;width:1200px;height:820px;overflow:hidden}'
+           'body{font-family:' + FONT["macos"] + ';background:linear-gradient(150deg,#5f86c0,#26385e 70%);position:relative}'
+           '.x-win{position:absolute;left:48px;top:44px;transform:scale(1.4);transform-origin:top left;width:780px}.win{box-shadow:0 24px 70px rgba(0,0,0,.5)}.x-win .win{margin:0}')
+    return ('<!doctype html><html lang="es" data-theme="light"><head><meta charset="utf-8"><title>Ceibo Shot ajustes</title><style>' + S_CSS + css +
+            '</style></head><body><div class="x-win">' + S_BODY + '</div><script>document.querySelector(\'[data-set-state="ok"]\').click();document.querySelector(\'nav button[data-pane="gen"]\').click();document.getElementById(\'key\').textContent=\'\u2325\u2318S\';</script></body></html>')
+
+
 def capture_page():
     html = capture_src
     # Bigger selection and windows so the 1920x1230 frame is filled; annotations are fitted to the button at load.
@@ -148,11 +158,11 @@ def capture_page():
     return html.replace("</body>", extra + "</body>")
 
 
-def render(html, png, tmp):
+def render(html, png, tmp, size=(W, H)):
     f = tmp / (png.stem + ".html")
     f.write_text(html)
     png.parent.mkdir(parents=True, exist_ok=True)
-    cmd = [CHROME, "--headless=new", "--screenshot=" + str(png), "--window-size=%d,%d" % (W, H), "--hide-scrollbars", "--disable-gpu",
+    cmd = [CHROME, "--headless=new", "--screenshot=" + str(png), "--window-size=%d,%d" % size, "--hide-scrollbars", "--disable-gpu",
            "--no-first-run", "--user-data-dir=" + str(tmp / ("profile-" + png.stem)), "file://" + str(f)]
     subprocess.run(cmd, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=120)
     print("wrote", png)
@@ -166,6 +176,7 @@ def main():
         for os_id in ("macos", "windows", "linux"):
             render(page(os_id), out / ("design-%s.png" % os_id), tmp)
         render(capture_page(), out / "capture.png", tmp)
+        render(settings_page(), out / "settings.png", tmp, (1200, 820))
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
 

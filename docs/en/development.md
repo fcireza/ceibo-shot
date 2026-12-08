@@ -98,7 +98,7 @@ The same script writes `brand/png/social-preview.png` (1280×640), the image for
 
 ## README images
 
-The images in `docs/images/` (`capture.png`, `design-macos.png`, `design-windows.png`, `design-linux.png`, 1920×1230) are rendered from the mockups in `design/ceibo-shot/` (tray menu, Settings and capture overlay). Regenerating them needs Google Chrome (set `CHROME=/path/to/binary` to use another one); the PNGs are committed:
+The images in `docs/images/` (`capture.png`, `design-macos.png`, `design-windows.png`, `design-linux.png`, 1920×1230, and `settings.png`, the Settings window alone, 1200×820) are rendered from the mockups in `design/ceibo-shot/` (tray menu, Settings and capture overlay). Regenerating them needs Google Chrome (set `CHROME=/path/to/binary` to use another one); the PNGs are committed:
 
 ```sh
 python3 design/ceibo-shot/gen_readme_images.py
