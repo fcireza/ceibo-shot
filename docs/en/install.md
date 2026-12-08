@@ -75,12 +75,14 @@ It adds a top-panel button and the global shortcut Ctrl+Alt+S (changeable in the
 
 ## Update
 
-- **macOS:** `brew upgrade --cask ceibo-shot`, or download the new `.dmg` (or `.zip`) from [Releases](https://github.com/fcireza/ceibo-shot/releases/latest). Ad-hoc signed: macOS may ask for the Screen Recording permission again.
-- **Linux:** `brew upgrade ceibo-shot`, install the new `.deb`/`.rpm`, rebuild the AUR package, or download the new `.tar.gz`.
-- **Windows:** run the new installer, or replace the portable `.exe`.
+How a copy updates depends on how it was installed. **Ajustes → Actualizaciones** (Settings → Updates; see [Settings](settings.md#actualizaciones-updates)) shows what applies to your copy:
+
+- **Update themselves** (**Instalar y reiniciar**, Install and restart, in Settings): macOS from the `.dmg` or `.zip` (outside Homebrew) and Windows, from the installer or the portable `.exe`. The app downloads the new version, verifies its signature, installs it and asks you to restart. Ad-hoc signed: macOS may ask for the Screen Recording permission again.
+- **Show the command:** Homebrew, `brew upgrade --cask ceibo-shot` (macOS) or `brew upgrade ceibo-shot` (Linux); and the `.deb`/`.rpm` packages, which are not in a repository: download the new package from [Releases](https://github.com/fcireza/ceibo-shot/releases/latest) and run `sudo apt install ./ceibo-shot-<version>-linux-x86_64.deb` or `sudo dnf install ./ceibo-shot-<version>-linux-x86_64.rpm`.
+- **Linux `.tar.gz`:** the version and the link to [Releases](https://github.com/fcireza/ceibo-shot/releases/latest); download the new one. The AUR package is rebuilt with `makepkg`.
 - **GNOME:** install the new `ceibo-shot-gnome-extension-<version>.zip` again; the extension does not update itself.
 
-The app has no built-in updater.
+**What the app does:** it contacts GitHub (`github.com`) only to look for a new version, and only if **Buscar al iniciar la app** (Check at startup) is on (once per launch) or when you press **Buscar actualizaciones**; with the setting off it asks nothing on its own. It sends nothing about you and has no telemetry: it fetches the public file describing the latest release. A build without the update signing key says *Las actualizaciones no están disponibles en esta compilación* and contacts nobody. Linux never checks on its own.
 
 ## Remove
 

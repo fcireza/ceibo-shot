@@ -1,6 +1,7 @@
 (function () {
   "use strict";
   const { invoke } = window.__TAURI__.core;
+  const { listen } = window.__TAURI__.event;
   const L = window.CeiboSettings;
   const $ = (id) => document.getElementById(id);
 
@@ -22,6 +23,7 @@
   let missing = null; // last "faltan permisos / requisitos" block, or null
   let pane = "general";
   let userPicked = false;
+  let updateInfo = null; // last Info of the updater (see updates.rs), or null before it answers
   const SOUND_HELP = {
     macos: "Sonidos de macOS (/System/Library/Sounds).",
     windows: "Sonidos de Windows (C:\\Windows\\Media).",
@@ -31,7 +33,7 @@
   // The sidebar: a vertical tablist. Arrow keys move the focus and the selection, Home and End
   // jump to the ends, and only the selected entry is in the Tab order.
   function renderTabs() {
-    const list = L.panes(missing);
+    const list = L.panes(missing, updateInfo);
     pane = L.currentPane(pane, list[0].id === "need", userPicked);
     const tabs = $("tabs");
     const hadFocus = tabs.contains(document.activeElement);
@@ -39,6 +41,7 @@
       const b = document.createElement("button");
       b.type = "button";
       b.id = "tab-" + p.id;
+      b.dataset.pane = p.id;
       b.setAttribute("role", "tab");
       b.setAttribute("aria-controls", "pane-" + p.id);
       b.setAttribute("aria-selected", String(p.id === pane));
@@ -47,7 +50,7 @@
       b.append(document.createTextNode(p.label));
       if (p.badge) {
         const badge = document.createElement("span");
-        badge.className = "badge";
+        badge.className = "badge" + (p.badgeClass ? " " + p.badgeClass : "");
         badge.append(document.createTextNode(p.badge));
         const sr = document.createElement("span");
         sr.className = "sr";
@@ -69,7 +72,7 @@
   }
 
   $("tabs").addEventListener("keydown", (e) => {
-    const ids = L.panes(missing).map((p) => p.id);
+    const ids = L.panes(missing, updateInfo).map((p) => p.id);
     const next = L.paneAfterKey(ids, pane, e.key);
     if (next === null) return;
     e.preventDefault();
@@ -186,6 +189,107 @@
       return line;
     }));
   }
+
+  // "Actualizaciones": everything drawn comes from L.updatePane(updateInfo).
+  function copyCommand(text) {
+    invoke("copy_text", { text })
+      .then(() => { $("status").textContent = "Comando copiado"; })
+      .catch((error) => showError("general", L.errorSlot(error).message));
+  }
+
+  function renderUpdates() {
+    const m = L.updatePane(updateInfo);
+    $("upd-version").textContent = m.version;
+    const check = $("upd-check");
+    check.hidden = !m.check.show;
+    check.disabled = !m.check.enabled;
+    check.textContent = m.check.label;
+    check.setAttribute("aria-busy", String(!m.check.enabled && m.check.show));
+
+    const card = $("upd-card");
+    card.hidden = m.card === null;
+    if (m.card) {
+      card.className = "upd" + (m.card.kind === "avail" ? " avail" : "") + (m.card.kind === "err" ? " error" : "");
+      if (m.card.role) card.setAttribute("role", m.card.role);
+      else card.removeAttribute("role");
+      $("upd-title").textContent = m.card.title;
+      $("upd-detail").textContent = m.card.detail;
+      $("upd-detail").hidden = m.card.detail === "";
+    }
+    const action = $("upd-action");
+    action.hidden = m.action === null;
+    if (m.action) {
+      action.dataset.action = m.action.id;
+      action.textContent = m.action.label;
+      action.disabled = !m.action.enabled;
+      action.className = m.action.primary ? "primary" : "";
+    }
+    $("upd-notes").textContent = m.notes;
+    $("upd-notes").hidden = m.notes === "";
+
+    $("upd-hint").hidden = m.hint === null;
+    if (m.hint) {
+      $("upd-hint-text").textContent = m.hint.text;
+      $("upd-hint-commands").replaceChildren(...m.hint.commands.map((c) => {
+        const line = document.createElement("div");
+        line.className = "cmd";
+        const code = document.createElement("code");
+        code.textContent = c.text;
+        const button = document.createElement("button");
+        button.type = "button";
+        button.textContent = c.copy.label;
+        button.setAttribute("aria-label", c.copy.aria);
+        button.addEventListener("click", () => copyCommand(c.text));
+        line.append(code, button);
+        return line;
+      }));
+      const link = $("upd-hint-link");
+      link.hidden = m.hint.link === null;
+      if (m.hint.link) {
+        link.textContent = m.hint.link.text;
+        link.setAttribute("aria-label", m.hint.link.aria);
+        link.dataset.link = m.hint.link.id;
+      }
+    }
+  }
+
+  // A new Info (from a command or the "update-state" event): the pane and the sidebar badge
+  // follow it; the settings draft is not touched.
+  function setUpdateInfo(next) {
+    updateInfo = next;
+    renderUpdates();
+    renderTabs();
+  }
+
+  function updateError(error) {
+    showError("general", L.errorSlot(error).message, false);
+  }
+
+  function checkNow() {
+    invoke("check_for_update").then(setUpdateInfo).catch(updateError);
+  }
+  $("upd-check").addEventListener("click", checkNow);
+  $("upd-action").addEventListener("click", () => {
+    const id = $("upd-action").dataset.action;
+    if (id === "install") invoke("install_update").then(setUpdateInfo).catch((e) => { updateError(e); refreshUpdateInfo(); });
+    else if (id === "restart") invoke("restart_app").catch(updateError);
+    else if (id === "retry") checkNow();
+  });
+  $("upd-hint-link").addEventListener("click", () => {
+    invoke("open_link", { id: $("upd-hint-link").dataset.link }).catch(updateError);
+  });
+  function refreshUpdateInfo() {
+    invoke("get_update_info").then(setUpdateInfo).catch(updateError);
+  }
+  listen("update-state", (event) => setUpdateInfo(event.payload));
+
+  // A tray row can open Settings on a given section (take_pending_pane / "select-pane").
+  function takePendingPane() {
+    invoke("take_pending_pane").then((id) => {
+      if (id && L.panes(missing, updateInfo).some((p) => p.id === id)) selectPane(id, true);
+    }).catch(() => {});
+  }
+  listen("select-pane", takePendingPane);
 
   function load(next) {
     view = next;
@@ -359,7 +463,10 @@
   });
 
   renderTabs();
+  renderUpdates();
   refreshMissing();
+  refreshUpdateInfo();
+  takePendingPane();
   invoke("get_settings").then((v) => {
     load(v);
     if (v.notice) {

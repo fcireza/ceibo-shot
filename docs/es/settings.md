@@ -1,6 +1,6 @@
 # Ajustes
 
-Una sola ventana, con las mismas secciones en todos los sistemas, en español. Se abre desde el ícono de la bandeja (o de la barra de menús), **Ajustes…** (⌘, en macOS, Ctrl+, en el resto). Una barra lateral a la izquierda lista las secciones y la elegida se muestra a la derecha: **Permisos** (macOS) o **Requisitos** (Linux), solo mientras falte algo y entonces viene elegida al abrir la ventana; **General**, **Al capturar**, **Notificaciones** y **Acerca de**. Abajo de la barra lateral, tres botones con ícono eligen el tema: sol (**Claro**), medio círculo (**Auto**, sigue al sistema) y luna (**Oscuro**). Detrás de la sección hay una marca de Ceibo Shot tenue, centrada.
+Una sola ventana, con las mismas secciones en todos los sistemas, en español. Se abre desde el ícono de la bandeja (o de la barra de menús), **Ajustes…** (⌘, en macOS, Ctrl+, en el resto). Una barra lateral a la izquierda lista las secciones y la elegida se muestra a la derecha: **Permisos** (macOS) o **Requisitos** (Linux), solo mientras falte algo y entonces viene elegida al abrir la ventana; **General**, **Al capturar**, **Notificaciones**, **Actualizaciones** y **Acerca de**. Abajo de la barra lateral, tres botones con ícono eligen el tema: sol (**Claro**), medio círculo (**Auto**, sigue al sistema) y luna (**Oscuro**). Detrás de la sección hay una marca de Ceibo Shot tenue, centrada.
 
 La barra lateral se maneja con el teclado: Tab llega a la entrada elegida, ↑ y ↓ (o ← y →) pasan a la anterior o a la siguiente y la eligen, Inicio y Fin saltan a la primera y a la última. Cada control tiene nombre accesible; los íconos del tema se llaman *Claro*, *Auto: sigue al sistema* y *Oscuro*.
 
@@ -20,6 +20,7 @@ Los cambios no se aplican hasta que apretás **Guardar**. **Cancelar** vuelve a 
 | Notificaciones | Fallos | siempre. Una captura, copia o guardado que falla (un permiso faltante incluido) se avisa siempre y no se puede apagar | siempre |
 | Notificaciones | Sonido | sí / no. Si está activado, cada notificación que se muestra (guardada, copiada, fallo) también reproduce el sonido elegido | no |
 | Notificaciones | Sonido del sistema | solo con **Sonido** activado: una lista de los sonidos que tiene el sistema, con **Probar**, que reproduce el elegido en la lista sin guardar. Si el guardado ya no existe se usa el predeterminado del sistema | macOS `Glass`, Windows `Windows Notify System Generic`, Linux `message` (o el primero que haya) |
+| Actualizaciones | Buscar al iniciar la app | sí / no. Busca una versión nueva cada vez que se abre Ceibo Shot (una sola vez por arranque, en segundo plano, sin demorar el inicio); si hay una, lo indica en la sección y con una marca **Nueva** en la barra lateral. Con el interruptor apagado la app no consulta nada por su cuenta: solo busca cuando apretás **Buscar actualizaciones**. Se guarda con **Guardar** como los demás | sí |
 | Barra lateral | Apariencia | los tres botones con ícono abajo de la barra lateral: Claro, Auto (el del sistema), Oscuro | Auto |
 
 **Abrir al iniciar sesión** muestra lo que el sistema tiene de verdad: si quitás el elemento de inicio en Ajustes del Sistema (o borrás la entrada de autostart), el interruptor aparece apagado la próxima vez que abrís Ajustes. Si el sistema rechaza el cambio, no se guarda nada y la ventana dice por qué.
@@ -39,6 +40,29 @@ La lista sale del sistema real y se lee cada vez que se abre Ajustes:
 Si la carpeta no tiene sonidos (en Linux, cuando no hay un tema de sonidos instalado, por ejemplo `sound-theme-freedesktop`) la fila avisa que no se encontró ninguno y no ofrece lista ni **Probar**. El nombre se valida al guardar: uno que el sistema no tiene pasa a ser el predeterminado de ese sistema.
 
 Cómo suena: Ceibo Shot reproduce el archivo él mismo, justo después de mostrar la notificación, con el reproductor del sistema: `afplay` en macOS; en Linux el primero que exista entre `paplay`, `pw-play` y `canberra-gtk-play -f`; en Windows el `System.Media.SoundPlayer` de PowerShell (la ruta viaja en una variable de entorno, nunca en el texto del comando). La notificación en sí se envía sin sonido: en Windows una notificación solo acepta unos pocos sonidos propios, nunca un archivo, así que reproducir el archivo nosotros mantiene el mismo sonido en todos los sistemas y evita que suene dos veces. Si no hay ningún reproductor el sonido se omite (la notificación igual aparece) y **Probar** dice por qué.
+
+## Actualizaciones
+
+Muestra la versión instalada y un botón **Buscar actualizaciones** (búsqueda manual). Debajo, una tarjeta con el estado:
+
+| Estado | Qué se ve |
+| --- | --- |
+| No disponible | *Las actualizaciones no están disponibles en esta compilación*: la compilación no trae la clave de firma de las actualizaciones. No hay botón de búsqueda y la app no contacta a nadie |
+| Buscando | *Buscando actualizaciones…*; el botón queda desactivado |
+| Al día | *Ceibo Shot está al día* |
+| Hay una versión nueva | el número de la versión y sus notas. En una copia que se actualiza sola, **Instalar y reiniciar**; en las demás, solo los pasos para actualizar (abajo) |
+| Instalando | *Instalando la actualización…* |
+| Instalada | *Versión X instalada* y **Reiniciar ahora**: la app nunca se reinicia sola |
+| Error | el motivo y **Reintentar**. Un fallo solo se ve acá: no hay notificaciones ni diálogos |
+
+Qué muestra cada tipo de instalación (ver también [Instalación](install.md#actualizar)):
+
+- **macOS fuera de Homebrew y Windows** (instalador o portable): se actualizan solas con **Instalar y reiniciar**.
+- **Homebrew:** solo la versión y el comando, `brew upgrade --cask ceibo-shot` (cask) o `brew upgrade ceibo-shot`, con **Copiar**.
+- **`.deb` / `.rpm`:** no están en un repositorio. Se indica bajar el paquete nuevo de Releases, con los comandos `sudo apt install ./ceibo-shot-<versión>-linux-x86_64.deb` y `sudo dnf install ./ceibo-shot-<versión>-linux-x86_64.rpm` (cada uno con **Copiar**) y un enlace a Releases.
+- **Linux `.tar.gz`** (o un binario suelto): la versión y el enlace a Releases. Linux nunca busca por su cuenta.
+
+El enlace a Releases se abre en tu navegador (la app solo abre direcciones fijas). Cuando hay una versión nueva, la entrada **Actualizaciones** de la barra lateral lleva la marca **Nueva** y el menú de la bandeja muestra una fila que abre esta sección.
 
 ## Acerca de
 
@@ -73,6 +97,6 @@ En `settings.json`, dentro de la carpeta de configuración de la app:
 | Linux | `~/.config/dev.fcireza.ceiboshot/settings.json` (o `$XDG_CONFIG_HOME/…`) |
 | Windows | `%APPDATA%\dev.fcireza.ceiboshot\settings.json` |
 
-Claves: `shortcut` (forma `Ctrl+Alt+S`), `save_folder` (`null` = la de por defecto), `format` (`png`/`jpg`), `appearance` (`system`/`light`/`dark`), `open_at_login`, `reveal_after_save`, `notify_saved`, `notify_copied`, `sound_enabled` (booleanos), `sound_name` (el nombre de un sonido del sistema, `null` hasta que elegís uno). Un archivo de una versión anterior, sin ninguna de las claves nuevas, mantiene el comportamiento de antes: `reveal_after_save`, `notify_saved`, `notify_copied` y `sound_enabled` cargan apagados. Un archivo que tiene algunas (por ejemplo, editado a mano) lee cada una que falta como el valor por defecto de la tabla. Solo una instalación nueva (sin archivo de ajustes) arranca con los valores por defecto de la tabla. Un archivo que no se puede leer (JSON roto, un valor inválido) se conserva al lado como `settings.json.bak`, cargan los valores por defecto y Ajustes te dice dónde quedó el anterior. Abrir al iniciar sesión también lo guarda el sistema (ver arriba).
+Claves: `shortcut` (forma `Ctrl+Alt+S`), `save_folder` (`null` = la de por defecto), `format` (`png`/`jpg`), `appearance` (`system`/`light`/`dark`), `open_at_login`, `reveal_after_save`, `notify_saved`, `notify_copied`, `sound_enabled`, `check_updates_on_start` (booleanos), `sound_name` (el nombre de un sonido del sistema, `null` hasta que elegís uno). Un archivo de una versión anterior, sin ninguna de las claves nuevas, mantiene el comportamiento de antes: `reveal_after_save`, `notify_saved`, `notify_copied` y `sound_enabled` cargan apagados y `check_updates_on_start` carga encendido. Un archivo que tiene algunas (por ejemplo, editado a mano) lee cada una que falta como el valor por defecto de la tabla. Solo una instalación nueva (sin archivo de ajustes) arranca con los valores por defecto de la tabla. Un archivo que no se puede leer (JSON roto, un valor inválido) se conserva al lado como `settings.json.bak`, cargan los valores por defecto y Ajustes te dice dónde quedó el anterior. Abrir al iniciar sesión también lo guarda el sistema (ver arriba).
 
 Ver también [Cómo funciona](how-it-works.md#dónde-se-guardan-los-datos) y [Solución de problemas](troubleshooting.md).

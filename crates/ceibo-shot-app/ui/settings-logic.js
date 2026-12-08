@@ -95,9 +95,10 @@
   /**
    * The options that are plain on/off switches, with the value an old settings file without
    * them reads as: off, the behavior before they existed (a new install gets its defaults from
-   * the app, which always sends all four).
+   * the app, which always sends all of them). `check_updates_on_start` is the exception: a file
+   * without it reads as on, like the app does.
    */
-  const SWITCHES = { open_at_login: false, reveal_after_save: false, notify_saved: false, notify_copied: false, sound_enabled: false };
+  const SWITCHES = { open_at_login: false, reveal_after_save: false, notify_saved: false, notify_copied: false, sound_enabled: false, check_updates_on_start: true };
 
   function switchValue(settings, key) {
     return typeof settings[key] === "boolean" ? settings[key] : SWITCHES[key];
@@ -228,11 +229,27 @@
     return { hasSounds, message: hasSounds ? "" : String(view.no_sounds_message || "") };
   }
 
+  /** The version of an update waiting to be installed, or null. */
+  function availableVersion(info) {
+    return info && info.state && info.state.state === "available" ? String(info.state.version || "") : null;
+  }
+
+  /** The "Actualizaciones" sidebar entry; a "Nueva" badge while an update is available. */
+  function updateEntry(info) {
+    const entry = { id: "upd", label: "Actualizaciones" };
+    if (availableVersion(info) !== null) {
+      entry.badge = "Nueva";
+      entry.badgeClass = "new";
+      entry.badgeHelp = " versión disponible";
+    }
+    return entry;
+  }
+
   /**
    * The sidebar entries in order. The permissions/requirements entry comes first, with the number
    * of missing rows, only while something is missing; the other sections always show.
    */
-  function panes(block) {
+  function panes(block, updateInfo) {
     const list = [];
     if (block && Array.isArray(block.rows) && block.rows.length > 0) {
       const n = block.rows.length;
@@ -248,9 +265,85 @@
       { id: "general", label: "General" },
       { id: "capture", label: "Al capturar" },
       { id: "notices", label: "Notificaciones" },
+      updateEntry(updateInfo),
       { id: "about", label: "Acerca de" },
     );
     return list;
+  }
+
+  /**
+   * What the "Actualizaciones" pane draws for `info` (the app's `Info`, or null before it
+   * answers): the version row with "Buscar actualizaciones", one status card, an optional
+   * action button, the notes and the hint of installs that do not update themselves. Every
+   * decision about which control shows and whether it is enabled is here.
+   */
+  function updatePane(info) {
+    if (!info || !info.state) {
+      return { version: "", check: { show: false, label: "Buscar actualizaciones", enabled: false }, card: null, action: null, notes: "", hint: null };
+    }
+    const st = info.state;
+    const busy = st.state === "checking" || st.state === "installing";
+    const check = {
+      show: Boolean(info.can_check) && st.state !== "installed",
+      label: st.state === "checking" ? "Buscando…" : "Buscar actualizaciones",
+      enabled: !busy,
+    };
+    const hint = hintView(info.hint);
+    let card = null;
+    let action = null;
+    let notes = "";
+    switch (st.state) {
+      case "disabled":
+        // A build without a key says so; an install that only shows the hint needs no card.
+        if (!info.enabled || !hint) {
+          card = { kind: "disabled", role: null, title: String(info.disabled_message || DISABLED_MESSAGE), detail: "" };
+        }
+        break;
+      case "checking":
+        card = { kind: "checking", role: "status", title: "Buscando actualizaciones…", detail: "Consultando github.com/fcireza/ceibo-shot." };
+        break;
+      case "up_to_date":
+        card = { kind: "uptodate", role: null, title: "Ceibo Shot está al día", detail: "" };
+        break;
+      case "available":
+        card = {
+          kind: "avail",
+          role: null,
+          title: "Hay una versión nueva: " + st.version,
+          detail: info.can_install
+            ? "Se descarga e instala sola; Ceibo Shot se reinicia al terminar."
+            : "Esta copia no se actualiza sola: seguí los pasos de abajo.",
+        };
+        notes = st.notes ? String(st.notes) : "";
+        if (info.can_install) action = { id: "install", label: "Instalar y reiniciar", enabled: true, primary: true };
+        break;
+      case "installing":
+        card = { kind: "installing", role: "status", title: "Instalando la actualización…", detail: "No cierres Ceibo Shot hasta que termine." };
+        if (info.can_install) action = { id: "install", label: "Instalando…", enabled: false, primary: true };
+        break;
+      case "installed":
+        card = { kind: "installed", role: "status", title: "Versión " + st.version + " instalada", detail: "Reiniciá Ceibo Shot para usarla." };
+        action = { id: "restart", label: "Reiniciar ahora", enabled: true, primary: true };
+        break;
+      case "error":
+        card = { kind: "err", role: "alert", title: "No se pudo completar la actualización", detail: String(st.message || "") };
+        if (info.can_check) action = { id: "retry", label: "Reintentar", enabled: true, primary: false };
+        break;
+      default:
+        break;
+    }
+    return { version: "Ceibo Shot " + String(info.version || ""), check, card, action, notes, hint };
+  }
+
+  /** The hint of an install that cannot update itself: text, commands with their Copiar, the link. */
+  function hintView(hint) {
+    if (!hint) return null;
+    const commands = Array.isArray(hint.commands) ? hint.commands : [];
+    return {
+      text: String(hint.text || ""),
+      commands: commands.map((text) => ({ text, copy: { label: "Copiar", aria: "Copiar el comando: " + text } })),
+      link: hint.link ? { id: hint.link, text: "Abrir las versiones en GitHub", aria: "Abrir las versiones de Ceibo Shot en GitHub (se abre en el navegador)" } : null,
+    };
   }
 
   /**
@@ -337,7 +430,9 @@
     return ERROR_IDS[slot] || "general-error";
   }
 
-  const api = { errorElementId, keyFromCode, recordKey, formatAccelerator, shortcutProblem, folderFromText, draftFrom, buildSettings, isDirty, resetShortcut, blockView, createRefresher, isBusy, folderDisplay, withFolder, statusLine, errorSlot, themeAttribute, soundChoice, withSound, soundRow, panes, currentPane, paneAfterKey, paneForSlot, themeButtons, aboutRows };
+  const DISABLED_MESSAGE = "Las actualizaciones no están disponibles en esta compilación";
+
+  const api = { updatePane, availableVersion, errorElementId, keyFromCode, recordKey, formatAccelerator, shortcutProblem, folderFromText, draftFrom, buildSettings, isDirty, resetShortcut, blockView, createRefresher, isBusy, folderDisplay, withFolder, statusLine, errorSlot, themeAttribute, soundChoice, withSound, soundRow, panes, currentPane, paneAfterKey, paneForSlot, themeButtons, aboutRows };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.CeiboSettings = api;
 })(typeof window !== "undefined" ? window : globalThis);

@@ -107,10 +107,14 @@ Ver [Desarrollo](development.md).
 
 ## Actualizar
 
-- **macOS:** `brew upgrade --cask ceibo-shot`, o bajá el `.dmg` nuevo de [Releases](https://github.com/fcireza/ceibo-shot/releases/latest).
-- **Linux:** `brew upgrade ceibo-shot`, o instalá el paquete nuevo con el gestor de tu distribución.
-- **Windows:** ejecutá el instalador nuevo.
+Cómo se actualiza depende de cómo la instalaste. **Ajustes → Actualizaciones** (ver [Ajustes](settings.md#actualizaciones)) muestra lo que corresponde a tu copia:
+
+- **Se actualizan solas** (**Instalar y reiniciar** en Ajustes): macOS con el `.dmg` o el `.zip` (fuera de Homebrew) y Windows, con el instalador o el portable. La app baja la versión nueva, verifica su firma, la instala y te pide reiniciar.
+- **Muestran el comando:** Homebrew, `brew upgrade --cask ceibo-shot` (macOS) o `brew upgrade ceibo-shot` (Linux); y los paquetes `.deb`/`.rpm`, que no están en un repositorio: bajá el paquete nuevo de [Releases](https://github.com/fcireza/ceibo-shot/releases/latest) y `sudo apt install ./ceibo-shot-<versión>-linux-x86_64.deb` o `sudo dnf install ./ceibo-shot-<versión>-linux-x86_64.rpm`.
+- **Linux, `.tar.gz`:** la versión y el enlace a [Releases](https://github.com/fcireza/ceibo-shot/releases/latest); descargá el nuevo. El AUR se reconstruye con `makepkg`.
 - **GNOME:** volvé a instalar el `ceibo-shot-gnome-extension-<versión>.zip` nuevo; la extensión no se actualiza sola.
+
+**Qué hace la app:** solo contacta a GitHub (`github.com`) para buscar una versión nueva, y solo si **Buscar al iniciar la app** está activado (una vez por arranque) o si apretás **Buscar actualizaciones**; con el ajuste apagado no consulta nada por su cuenta. No envía datos tuyos ni telemetría: pide el archivo público de la última versión. Una compilación sin la clave de firma de las actualizaciones dice *Las actualizaciones no están disponibles en esta compilación* y no contacta a nadie. Linux nunca busca por su cuenta.
 
 ## Quitar
 
