@@ -14,7 +14,10 @@ import {captureArgv, noticeForError, noticeForExit} from './capture.js';
 
 const KEY = 'capture-shortcut';
 
+// The class keeps its own name: GObject.registerClass derives the GType name from it. ESLint 10's no-shadow
+// flags it as shadowing the constant it is assigned to.
 const CeiboButton = GObject.registerClass(
+  // eslint-disable-next-line no-shadow
   class CeiboButton extends PanelMenu.Button {
       _init(extension, onCapture) {
           super._init(0.0, 'Ceibo Shot');
