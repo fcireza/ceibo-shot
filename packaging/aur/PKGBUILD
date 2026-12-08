@@ -2,7 +2,7 @@
 # Binary package built from the release tarball. pkgver and sha256sums are kept in step with each
 # release by scripts/release/update-brew.sh (see docs/RELEASING.md); never lower pkgver.
 pkgname=ceibo-shot-bin
-pkgver=0.4.0
+pkgver=0.4.1
 pkgrel=1
 pkgdesc='One-shortcut screenshots: select, annotate, copy or save'
 arch=('x86_64')
@@ -17,7 +17,7 @@ provides=('ceibo-shot')
 conflicts=('ceibo-shot')
 options=('!strip')
 source=("https://github.com/fcireza/ceibo-shot/releases/download/v$pkgver/ceibo-shot-$pkgver-linux-x86_64.tar.gz")
-sha256sums=('739d59de61a44ae896d3f914b0a6216e0e6b8f618762e50c2ec7634b4323c4df')
+sha256sums=('fdbf6e72ba147a88cee08e6036838cbf6a8b1b8114eecdcc20352434fdaf1ed6')
 
 package() {
   cd "$srcdir/ceibo-shot-$pkgver-linux-x86_64"
