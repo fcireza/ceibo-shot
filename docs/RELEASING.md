@@ -103,7 +103,11 @@ or Windows code signing: the app stays ad-hoc signed and the installer unsigned)
   signature) as `ceibo-shot-<v>-macos-universal.app.tar.gz` and signs it with `cargo tauri signer sign --app-version <v>`;
   `build-windows.sh` signs the NSIS installer the same way. Each signature is a `.sig` file next to its asset. The bundler's own
   updater output (`bundle.createUpdaterArtifacts`) is not used: it archives the app before the `Info.plist` edit and the ad-hoc signature.
-- **What happens when it is absent** (secret not set, empty, a fork, local builds, CI `package` jobs, dry runs without the secret):
+- **Both halves are needed**: `scripts/release/updater-signing.sh` (tested by `test-updater-signing.sh`) says to sign only when the secret is set
+  AND `plugins.updater.pubkey` in `crates/ceibo-shot-app/tauri.conf.json` is not empty. With only the secret set, the build warns and signs nothing: a release
+  signed without the public key in the app would publish files that no installed app can verify. So the order is: public key committed first (or
+  together), secrets set, then the next release signs.
+- **What happens when it is absent** (secret not set, empty, the public key empty, a fork, local builds, CI `package` jobs, dry runs without the secret):
   nothing is signed, no `.sig` and no `latest.json` exist, and the release has exactly the assets of the table above.
 - **`latest.json`**: in `publish`, `scripts/release/make-latest-json.sh <version> <notes> dist <repo-url>` (tested offline by
   `test-make-latest-json.sh`) builds it from the `.sig` files: `version`, `notes` (the release notes), `pub_date` (UTC, `$PUB_DATE` or now) and

@@ -298,6 +298,7 @@ jobs:
           ./scripts/release/test-release-decision.sh
           ./scripts/release/test-make-latest-json.sh
           ./scripts/release/test-check-release-assets.sh
+          ./scripts/release/test-updater-signing.sh
           ./scripts/release/update-brew.sh self-test
 
   secrets-scan:
