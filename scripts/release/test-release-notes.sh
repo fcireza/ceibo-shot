@@ -29,6 +29,7 @@ c -m "docs!: drop the old guide" -m "BREAKING CHANGE: the guide moved"; s_docsbr
 c -m "refactor(ui): split the panel"; s_ref="$(sha)"
 c -m "fix: thanks @octocat for #12 (GH-3, gh-9, Gh-1, org/repo#4)"; s_ping="$(sha)"
 c -m "chore(release): v1.1.0"
+c -m "feat(release): publish with notes"; s_frel="$(sha)"; c -m "fix(release): retry once"; s_xrel="$(sha)"
 c -m "feat!: new config" -m "BREAKING CHANGE: the format changed"; s_brk="$(sha)"
 c -m "just a sentence"; s_plain="$(sha)"
 git -C "$repo" checkout -q -b topic; c -m "fix: on a branch"; s_br="$(sha)"; git -C "$repo" checkout -q -
@@ -54,6 +55,8 @@ for noise in "docs: before the tag" "ci: cache cargo" "test: more cases" "style:
 # Mentions and issue references ping and link nothing.
 has "- fix: thanks \\@octocat for \\#12 (GH\\-3, gh\\-9, Gh\\-1, org/repo\\#4) (\`$s_ping\`)"
 has "- just a sentence (\`$s_plain\`)"
+has "- feat(release): publish with notes (\`$s_frel\`)"
+has "- fix(release): retry once (\`$s_xrel\`)"
 has "**Todos los cambios**: https://github.com/acme/widget/compare/v1.0.0...v1.1.0"
 hasnt "chore(release)"
 hasnt "Merge pull request"

@@ -39,7 +39,7 @@ PR merged to main ──► Release PR (release-pr.yml) ──► you merge it �
    (`refactor` and subjects that are not Conventional Commits), each line with the subject and the short SHA, and the compare link
    (`previous tag...vX.Y.Z`). Every new push to main recomputes the version, the branch and the body (the
    branch is rebuilt from the newest main). The note leaves out what a user does not care about: `docs`, `ci`,
-   `test`, `style`, `chore` and `build` commits and anything scoped `odd`, `design` or `release` (a breaking change
+   `test`, `style`, `chore` and `build` commits and anything scoped `odd` or `design` (the automatic `chore(release)` commits are skipped; `feat(release)` and `fix(release)` are shown) (a breaking change
    is always kept), unless nothing else remains, so the note is never empty. `@name`, `#N` and `GH-N` in subjects are
    backslash-escaped, so the note pings and links nothing. If the manifests are already newer than the latest tag (the
    release PR was merged and the release is running) it does nothing.
