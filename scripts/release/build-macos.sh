@@ -12,7 +12,9 @@ out="${2:?usage: build-macos.sh <version> <out-dir>}"
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cargo tauri build --target universal-apple-darwin --bundles app
 "$here/macos-dmg.sh" "$version" "$out"
-if [ "$("$here/updater-signing.sh")" = yes ]; then
+# Assigned on its own so that set -e stops the build if the helper fails (a missing config must not mean "no signing").
+sign_updater="$("$here/updater-signing.sh")"
+if [ "$sign_updater" = yes ]; then
   archive="$out/ceibo-shot-$version-macos-universal.app.tar.gz"
   # COPYFILE_DISABLE: no AppleDouble (._*) entries in the archive.
   COPYFILE_DISABLE=1 tar -czf "$archive" -C target/universal-apple-darwin/release/bundle/macos "Ceibo Shot.app"

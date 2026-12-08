@@ -33,6 +33,10 @@ echo "  ok: warns when the key is set but the public key is empty"
 # A missing or unreadable config is an error, not a silent 'no'.
 if TAURI_SIGNING_PRIVATE_KEY=x "$here/updater-signing.sh" "$tmp/missing.json" >/dev/null 2>&1; then echo "FAIL: missing config accepted" >&2; exit 1; fi
 echo "  ok: missing config -> rejected"
+# A config without a "pubkey" line at all (or a layout the extraction cannot read) is an error, never a quiet "no".
+printf '{ "plugins": { "updater": { "endpoints": [] } } }\n' > "$tmp/nokey.json"
+if TAURI_SIGNING_PRIVATE_KEY=x "$here/updater-signing.sh" "$tmp/nokey.json" >/dev/null 2>&1; then echo "FAIL: a config without a pubkey line was accepted" >&2; exit 1; fi
+echo "  ok: config without a pubkey line -> rejected"
 # The real config of the repository answers (no key in the environment: 'no').
 real="$(env -u TAURI_SIGNING_PRIVATE_KEY "$here/updater-signing.sh" 2>/dev/null || true)"
 [ "$real" = no ] || { echo "FAIL: the repository config with no key said '$real'" >&2; exit 1; }

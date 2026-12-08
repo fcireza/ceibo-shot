@@ -25,7 +25,9 @@ exe="$(find target/release/bundle/nsis -maxdepth 1 -name '*-setup.exe' | head -n
 [ -n "$exe" ] || { echo "::error::missing NSIS installer"; exit 1; }
 [ -f target/release/ceibo-shot.exe ] || { echo "::error::missing target/release/ceibo-shot.exe"; exit 1; }
 cp "$exe" "$out/ceibo-shot-$version-windows-x86_64-setup.exe"
-if [ "$("$here/updater-signing.sh")" = yes ]; then
+# Assigned on its own so that set -e stops the build if the helper fails (a missing config must not mean "no signing").
+sign_updater="$("$here/updater-signing.sh")"
+if [ "$sign_updater" = yes ]; then
   cargo tauri signer sign --app-version "$version" "$out/ceibo-shot-$version-windows-x86_64-setup.exe" > /dev/null
   [ -s "$out/ceibo-shot-$version-windows-x86_64-setup.exe.sig" ] || { echo "::error::missing the installer .sig"; exit 1; }
 fi

@@ -8,6 +8,7 @@ set -euo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 conf="${1:-$here/../../crates/ceibo-shot-app/tauri.conf.json}"
 [ -f "$conf" ] || { echo "updater-signing: missing $conf" >&2; exit 1; }
+grep -Eq '^[[:space:]]*"pubkey":' "$conf" || { echo "updater-signing: no \"pubkey\": line in $conf (expected one per line, as the repository formats it)" >&2; exit 1; }
 pubkey="$(sed -n -E 's/^[[:space:]]*"pubkey":[[:space:]]*"([^"]*)".*$/\1/p' "$conf" | head -n 1 | tr -d '[:space:]')"
 if [ -z "${TAURI_SIGNING_PRIVATE_KEY:-}" ]; then
   echo no
