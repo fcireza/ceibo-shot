@@ -241,6 +241,20 @@ impl UpdateState {
         )
     }
 
+    /// Whether installing `release_version` is allowed now, running `current`: only from the
+    /// Available state, and only for a release that is newer than the running version by semver
+    /// precedence. The updater's signature check is the trust boundary; this is the second,
+    /// independent check, so a replayed or rolled-back answer cannot downgrade the app.
+    pub fn install_check(&self, current: &str, release_version: &str) -> Result<(), &'static str> {
+        if !self.can_start_install() {
+            return Err("No hay una actualización para instalar: buscá de nuevo.");
+        }
+        if !is_newer(current, release_version) {
+            return Err("Esa versión no es más nueva que la instalada: no se instala.");
+        }
+        Ok(())
+    }
+
     /// Whether "Instalar" may start now: only an available update.
     pub fn can_start_install(&self) -> bool {
         matches!(self, UpdateState::Available { .. })
@@ -617,6 +631,32 @@ mod tests {
         let s = UpdateState::interrupted();
         assert!(matches!(s, UpdateState::Error { .. }));
         assert!(s.can_start_check());
+    }
+
+    #[test]
+    fn an_install_rechecks_that_the_release_is_newer_than_the_running_version() {
+        let available = UpdateState::Available {
+            version: "0.5.0".into(),
+            notes: None,
+        };
+        assert_eq!(available.install_check("0.4.0", "0.5.0"), Ok(()));
+        // The signature is the trust boundary, but the version is checked again at install time:
+        // an equal or older release (a replayed or rolled-back answer) is refused.
+        assert!(available.install_check("0.5.0", "0.5.0").is_err());
+        assert!(available.install_check("0.5.0", "0.4.9").is_err());
+        assert!(available.install_check("0.5.0", "not a version").is_err());
+        // And only from the Available state.
+        for s in [
+            UpdateState::Disabled,
+            UpdateState::Checking,
+            UpdateState::UpToDate,
+            UpdateState::Installing,
+            UpdateState::Error {
+                message: "x".into(),
+            },
+        ] {
+            assert!(s.install_check("0.4.0", "0.5.0").is_err(), "{s:?}");
+        }
     }
 
     #[test]

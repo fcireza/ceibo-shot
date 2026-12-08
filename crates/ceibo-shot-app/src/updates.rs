@@ -238,6 +238,11 @@ pub async fn install_update(app: AppHandle) -> Result<Info, String> {
             .ok()
             .and_then(|f| f.clone())
             .ok_or("No hay una actualización para instalar: buscá de nuevo.")?;
+        // Second check, independent of the signature: never install a release that is not newer.
+        if let Err(why) = guard.install_check(env!("CARGO_PKG_VERSION"), &release.version) {
+            *guard = UpdateState::UpToDate;
+            return Err(why.into());
+        }
         *guard = UpdateState::Installing;
         release
     };
