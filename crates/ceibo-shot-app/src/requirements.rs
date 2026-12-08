@@ -53,8 +53,9 @@ fn session() -> Session {
     Session::default()
 }
 
-/// Runs both D-Bus probes at once, each bounded by `PROBE_TIMEOUT_MS`; a probe that is too slow
-/// is unknown and raises no row.
+/// Runs both D-Bus probes at once, each bounded by `PROBE_TIMEOUT_MS` from outside and by
+/// `PROBE_CALL_TIMEOUT_MS` inside its own thread; a probe that is too slow is unknown and raises
+/// no row.
 #[cfg(target_os = "linux")]
 fn probe(session: Session) -> Probes {
     use std::time::{Duration, Instant};
@@ -68,7 +69,10 @@ fn probe(session: Session) -> Probes {
         }
         let (tx, rx) = std::sync::mpsc::channel();
         std::thread::spawn(move || {
-            let _ = tx.send(tauri::async_runtime::block_on(probe));
+            // The call has its own deadline: one that never answers is dropped here and the
+            // thread ends, instead of outliving the outer wait below.
+            let timeout = Duration::from_millis(requirements::PROBE_CALL_TIMEOUT_MS);
+            let _ = tx.send(requirements::block_on_until(probe, timeout).flatten());
         });
         Some(rx)
     }

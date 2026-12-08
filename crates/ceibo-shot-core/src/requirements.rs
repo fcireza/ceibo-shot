@@ -40,6 +40,48 @@ pub enum Desktop {
 /// How long a probe may take before it counts as "could not tell".
 pub const PROBE_TIMEOUT_MS: u64 = 2000;
 
+/// How long a D-Bus call inside a probe thread may wait for its answer. Shorter than
+/// [`PROBE_TIMEOUT_MS`] so the thread ends (and sends "unknown") before the outer wait gives up.
+pub const PROBE_CALL_TIMEOUT_MS: u64 = 1800;
+
+/// Runs `future` on the current thread until it finishes or `timeout` passes. At the deadline the
+/// future is dropped (a call that never answers is cancelled and its resources released) and the
+/// result is `None`. Plain std: the waker unparks this thread, so futures driven by their own
+/// reactor threads (zbus with async-io) work as with any `block_on`.
+pub fn block_on_until<F: std::future::Future>(
+    future: F,
+    timeout: std::time::Duration,
+) -> Option<F::Output> {
+    use std::sync::Arc;
+    use std::task::{Context, Poll, Wake, Waker};
+    use std::time::Instant;
+
+    struct Unpark(std::thread::Thread);
+    impl Wake for Unpark {
+        fn wake(self: Arc<Self>) {
+            self.0.unpark();
+        }
+        fn wake_by_ref(self: &Arc<Self>) {
+            self.0.unpark();
+        }
+    }
+
+    let deadline = Instant::now() + timeout;
+    let waker = Waker::from(Arc::new(Unpark(std::thread::current())));
+    let mut cx = Context::from_waker(&waker);
+    let mut future = Box::pin(future);
+    loop {
+        if let Poll::Ready(out) = future.as_mut().poll(&mut cx) {
+            return Some(out);
+        }
+        let left = deadline.saturating_duration_since(Instant::now());
+        if left.is_zero() {
+            return None;
+        }
+        std::thread::park_timeout(left);
+    }
+}
+
 /// A probe result that may have timed out (outer `None`) is unknown, never "missing".
 pub fn bounded(result: Option<Option<bool>>) -> Option<bool> {
     result.flatten()
@@ -469,6 +511,73 @@ mod tests {
             None
         );
         const { assert!(PROBE_TIMEOUT_MS >= 1000 && PROBE_TIMEOUT_MS <= 3000) };
+    }
+
+    #[test]
+    fn a_call_that_never_answers_is_dropped_at_the_deadline() {
+        use std::sync::atomic::{AtomicBool, Ordering};
+        use std::sync::Arc;
+        struct Flag(Arc<AtomicBool>);
+        impl Drop for Flag {
+            fn drop(&mut self) {
+                self.0.store(true, Ordering::SeqCst);
+            }
+        }
+        let dropped = Arc::new(AtomicBool::new(false));
+        let flag = Flag(dropped.clone());
+        let started = std::time::Instant::now();
+        let out = block_on_until(
+            async move {
+                let _flag = flag;
+                std::future::pending::<Option<bool>>().await
+            },
+            std::time::Duration::from_millis(50),
+        );
+        assert_eq!(out, None);
+        assert!(dropped.load(Ordering::SeqCst), "the future must be dropped");
+        assert!(started.elapsed() < std::time::Duration::from_secs(2));
+    }
+
+    #[test]
+    fn an_answer_inside_the_deadline_is_returned() {
+        let long = std::time::Duration::from_secs(5);
+        assert_eq!(block_on_until(async { Some(true) }, long), Some(Some(true)));
+        assert_eq!(block_on_until(async { None::<bool> }, long), Some(None));
+    }
+
+    #[test]
+    fn a_future_woken_from_another_thread_is_polled_again() {
+        use std::sync::{Arc, Mutex};
+        use std::task::{Poll, Waker};
+        let slot: Arc<Mutex<(bool, Option<Waker>)>> = Arc::new(Mutex::new((false, None)));
+        let other = slot.clone();
+        std::thread::spawn(move || {
+            std::thread::sleep(std::time::Duration::from_millis(30));
+            let mut g = other.lock().unwrap();
+            g.0 = true;
+            if let Some(w) = g.1.take() {
+                w.wake();
+            }
+        });
+        let fut = std::future::poll_fn(move |cx| {
+            let mut g = slot.lock().unwrap();
+            if g.0 {
+                Poll::Ready(7)
+            } else {
+                g.1 = Some(cx.waker().clone());
+                Poll::Pending
+            }
+        });
+        assert_eq!(
+            block_on_until(fut, std::time::Duration::from_secs(5)),
+            Some(7)
+        );
+    }
+
+    #[test]
+    fn the_call_timeout_ends_the_thread_before_the_outer_wait_gives_up() {
+        const { assert!(PROBE_CALL_TIMEOUT_MS < PROBE_TIMEOUT_MS) };
+        const { assert!(PROBE_CALL_TIMEOUT_MS >= 500) };
     }
 
     #[test]
