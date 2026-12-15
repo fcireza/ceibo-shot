@@ -60,8 +60,14 @@ fn target_monitor(app: &AppHandle) -> Result<tauri::Monitor, String> {
             return Ok(m);
         }
     }
-    app.primary_monitor()
+    // GTK on Wayland has no "primary" monitor (it returns none), so fall back to the first one.
+    if let Some(m) = app.primary_monitor().map_err(|e| e.to_string())? {
+        return Ok(m);
+    }
+    app.available_monitors()
         .map_err(|e| e.to_string())?
+        .into_iter()
+        .next()
         .ok_or_else(|| "no se encontró ningún monitor".to_string())
 }
 
