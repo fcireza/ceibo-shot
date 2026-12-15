@@ -1,6 +1,6 @@
 cask "ceibo-shot" do
-  version "0.4.1"
-  sha256 "4c791623ef0d4b4c978c2f7f61d52a0deb290ecd11b814910386f95cca6a9aec"
+  version "0.4.2"
+  sha256 "c3e97491e569c54e11238dfe9d1a91232d540a657972cc2f446c6257481b2fae"
 
   url "https://github.com/fcireza/ceibo-shot/releases/download/v#{version}/ceibo-shot-#{version}-macos-universal.dmg"
   name "Ceibo Shot"
