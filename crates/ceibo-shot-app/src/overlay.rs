@@ -10,7 +10,7 @@ use tauri::{
     WebviewWindowBuilder,
 };
 
-use ceibo_shot_core::monitor::Target;
+use ceibo_shot_core::monitor::{Area, Target};
 
 use crate::capture::Capture;
 use crate::frame::{Frame, Frames};
@@ -48,9 +48,18 @@ pub fn create(app: &AppHandle) -> tauri::Result<WebviewWindow> {
 }
 
 /// The window-system monitor under the cursor, or the primary one. Wayland does not tell
-/// apps where the cursor is (tao reports 0,0), so there it is always the primary monitor.
-fn target_monitor(app: &AppHandle) -> Result<tauri::Monitor, String> {
-    let cursor = if crate::capture::wayland() {
+/// apps where the cursor is (tao reports 0,0): there it is the monitor the GNOME extension
+/// named in `at`, else the primary or first one.
+fn target_monitor(app: &AppHandle, at: Option<Area>) -> Result<tauri::Monitor, String> {
+    let wayland = crate::capture::wayland();
+    if let Some(area) = at.filter(|_| wayland) {
+        let mut monitors = app.available_monitors().map_err(|e| e.to_string())?;
+        let targets: Vec<Target> = monitors.iter().map(to_target).collect();
+        if let Some(i) = ceibo_shot_core::desktop::monitor_at(area, &targets) {
+            return Ok(monitors.swap_remove(i));
+        }
+    }
+    let cursor = if wayland {
         None
     } else {
         app.cursor_position().ok()
@@ -74,7 +83,7 @@ fn target_monitor(app: &AppHandle) -> Result<tauri::Monitor, String> {
 /// Captures the monitor under the cursor, stores the frame and shows the overlay over it.
 /// Needs the screen-recording permission (macOS); without it, asks for it and fails.
 /// An overlay that is already open is left alone: a second trigger must not tear it down.
-pub fn open(app: &AppHandle) -> Result<(), String> {
+pub fn open(app: &AppHandle, at: Option<Area>) -> Result<(), String> {
     // A double tap or key bounce: only one capture runs at a time, and an open overlay is kept.
     if OPENING
         .compare_exchange(false, true, Ordering::AcqRel, Ordering::Acquire)
@@ -85,7 +94,7 @@ pub fn open(app: &AppHandle) -> Result<(), String> {
     let result = if is_open(app) {
         Ok(())
     } else {
-        crate::permission::ensure().and_then(|()| open_unchecked(app).map(|_| ()))
+        crate::permission::ensure().and_then(|()| open_unchecked(app, at).map(|_| ()))
     };
     OPENING.store(false, Ordering::Release);
     result
@@ -102,8 +111,8 @@ fn is_open(app: &AppHandle) -> bool {
 
 /// [`open`] without the permission check (the latency spike measures timing, not content).
 /// On any failure the overlay is closed again, so it never stays up on a half-built state.
-pub fn open_unchecked(app: &AppHandle) -> Result<(FrameReady, Timings), String> {
-    let result = open_inner(app);
+pub fn open_unchecked(app: &AppHandle, at: Option<Area>) -> Result<(FrameReady, Timings), String> {
+    let result = open_inner(app, at);
     if result.is_err() {
         close(app);
     }
@@ -113,7 +122,7 @@ pub fn open_unchecked(app: &AppHandle) -> Result<(FrameReady, Timings), String> 
 /// How long a capture waits for the overlay page right after launch (it loads in ~50-120 ms).
 const PAGE_READY_LIMIT: Duration = Duration::from_secs(3);
 
-fn open_inner(app: &AppHandle) -> Result<(FrameReady, Timings), String> {
+fn open_inner(app: &AppHandle, at: Option<Area>) -> Result<(FrameReady, Timings), String> {
     // A frame sent before the page listens would be lost and the overlay would stay blank.
     if !app.state::<crate::ready::Gate>().wait(PAGE_READY_LIMIT) {
         eprintln!("ceibo-shot: the overlay page is not ready yet; capturing anyway");
@@ -122,7 +131,7 @@ fn open_inner(app: &AppHandle) -> Result<(FrameReady, Timings), String> {
         .get_webview_window(LABEL)
         .ok_or("falta la ventana de captura")?;
     // The window, the capture and the frame all follow this one monitor.
-    let monitor = target_monitor(app)?;
+    let monitor = target_monitor(app, at)?;
     let pos = monitor.position();
     let size = monitor.size();
     let target = to_target(&monitor);
@@ -160,12 +169,14 @@ fn open_inner(app: &AppHandle) -> Result<(FrameReady, Timings), String> {
     window
         .set_simple_fullscreen(true)
         .map_err(|e| e.to_string())?;
-    // Wayland ignores window positions; fullscreen is the only way to cover a monitor (the
-    // compositor picks it), and on X11 it also keeps panels and docks below the overlay.
+    // Wayland ignores window positions; fullscreen is the only way to cover a monitor, and on
+    // X11 it also keeps panels and docks below the overlay.
     // On Windows a borderless topmost window can still sit under the taskbar; borderless
     // fullscreen on the monitor the window was just moved to covers it exactly.
-    #[cfg(any(target_os = "linux", windows))]
+    #[cfg(windows)]
     window.set_fullscreen(true).map_err(|e| e.to_string())?;
+    #[cfg(target_os = "linux")]
+    fullscreen(&window, target)?;
     window.show().map_err(|e| e.to_string())?;
     window.set_focus().map_err(|e| e.to_string())?;
     let ready = FrameReady { id, width, height };
@@ -181,6 +192,47 @@ fn open_inner(app: &AppHandle) -> Result<(FrameReady, Timings), String> {
             show,
         },
     ))
+}
+
+/// Fullscreen over `target`. On Wayland a plain fullscreen lets the compositor pick the monitor,
+/// so GTK is asked for that one; tauri's `set_fullscreen(false)` still undoes it.
+#[cfg(target_os = "linux")]
+fn fullscreen(window: &WebviewWindow, target: Target) -> Result<(), String> {
+    if !crate::capture::wayland() {
+        return window.set_fullscreen(true).map_err(|e| e.to_string());
+    }
+    let (tx, rx) = std::sync::mpsc::channel();
+    let gtk_side = window.clone();
+    window
+        .run_on_main_thread(move || {
+            let _ = tx.send(fullscreen_on(&gtk_side, target));
+        })
+        .map_err(|e| e.to_string())?;
+    // Waited for, so the window is shown only once GTK knows the monitor.
+    rx.recv().map_err(|e| e.to_string())?
+}
+
+/// Main thread only (GTK).
+#[cfg(target_os = "linux")]
+fn fullscreen_on(window: &WebviewWindow, target: Target) -> Result<(), String> {
+    use gtk::prelude::{GtkWindowExt, MonitorExt, WidgetExt};
+
+    let gtk_window = window.gtk_window().map_err(|e| e.to_string())?;
+    let display = WidgetExt::display(&gtk_window);
+    let wanted = ceibo_shot_core::desktop::logical(target);
+    let index = (0..display.n_monitors()).find(|&i| {
+        display.monitor(i).is_some_and(|m| {
+            let g = m.geometry();
+            (g.x(), g.y()) == (wanted.x, wanted.y)
+                && (i64::from(g.width()), i64::from(g.height()))
+                    == (i64::from(wanted.width), i64::from(wanted.height))
+        })
+    });
+    match index {
+        Some(i) => gtk_window.fullscreen_on_monitor(&display.default_screen(), i),
+        None => gtk_window.fullscreen(),
+    }
+    Ok(())
 }
 
 /// A window-system monitor in physical pixels, as the capture backends match it.

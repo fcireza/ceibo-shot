@@ -3,8 +3,12 @@
 export const BINARY = 'ceibo-shot';
 const TITLE = 'Ceibo Shot';
 
-/** argv for Gio.Subprocess: no shell involved. */
-export function captureArgv(binary = BINARY) {
+/** argv for Gio.Subprocess: no shell involved. `monitor` is the GNOME Shell monitor under the
+ * pointer; without a whole rectangle the app picks the monitor itself. */
+export function captureArgv(binary = BINARY, monitor = null) {
+    const {x, y, width, height} = monitor ?? {};
+    if ([x, y, width, height].every(Number.isInteger) && width > 0 && height > 0)
+        return [binary, `--capture-at=${x},${y},${width},${height}`];
     return [binary, '--capture'];
 }
 

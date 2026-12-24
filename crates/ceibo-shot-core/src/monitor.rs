@@ -16,6 +16,16 @@ pub struct Target {
     pub scale: f64,
 }
 
+/// A monitor rectangle as GNOME Shell reports it, in its layout coordinates (logical, or
+/// physical pixels in mutter's physical layout mode).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Area {
+    pub x: i32,
+    pub y: i32,
+    pub width: u32,
+    pub height: u32,
+}
+
 /// A capture source as the backend reports it. Unknown values (a backend error) are `None`
 /// and never match anything.
 #[derive(Debug, Clone, Copy, PartialEq, Default)]

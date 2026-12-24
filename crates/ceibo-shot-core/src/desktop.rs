@@ -2,7 +2,7 @@
 //! geometry xcap reports on X11, the crop of a whole-desktop portal screenshot (Wayland),
 //! the `file://` URI the portal answers with, and the messages for a failed portal request.
 
-use crate::monitor::{Source, Target};
+use crate::monitor::{Area, Source, Target};
 
 /// True when the app runs in a Wayland session (`XDG_SESSION_TYPE=wayland`, or a
 /// `WAYLAND_DISPLAY` is set). Anything else is treated as X11.
@@ -52,6 +52,98 @@ pub fn choose_near(target: Target, sources: &[Source], scale: f64) -> Option<usi
         (Some((i, _)), None) => Some(i),
         _ => None,
     }
+}
+
+/// `monitor` in GDK's logical coordinates; tao reports them multiplied by the monitor's
+/// integer scale.
+pub fn logical(monitor: Target) -> Target {
+    let scale = if monitor.scale >= 1.0 {
+        monitor.scale
+    } else {
+        1.0
+    };
+    let i = |v: i32| (f64::from(v) / scale).round() as i32;
+    let u = |v: u32| (f64::from(v) / scale).round() as u32;
+    Target {
+        x: i(monitor.x),
+        y: i(monitor.y),
+        width: u(monitor.width),
+        height: u(monitor.height),
+        scale: monitor.scale,
+    }
+}
+
+/// Index of the only monitor GNOME Shell can mean with `area`. In the logical layout mode the
+/// area is GDK's geometry; in the physical one GTK divides it by the output scale (truncating),
+/// so the size tells which of the two it is.
+pub fn monitor_at(area: Area, monitors: &[Target]) -> Option<usize> {
+    let mut matches = monitors.iter().enumerate().filter(|(_, monitor)| {
+        let gdk = logical(**monitor);
+        let divided_by = |scale: i32| {
+            area.x / scale == gdk.x
+                && area.y / scale == gdk.y
+                && area.width / scale.unsigned_abs() == gdk.width
+                && area.height / scale.unsigned_abs() == gdk.height
+        };
+        divided_by(1) || divided_by((monitor.scale as i32).max(1))
+    });
+    match (matches.next(), matches.next()) {
+        (Some((i, _)), None) => Some(i),
+        _ => None,
+    }
+}
+
+/// The monitors in the coordinates the portal screenshot is laid out in: mutter's layout, which
+/// is GDK's logical one, or in its physical layout mode the one tao reports. Mutter keeps
+/// monitors adjacent and apart, so the set of rectangles that does is its layout. With one
+/// scale both do, and they crop alike.
+pub fn portal_layout(monitors: &[Target]) -> Vec<Target> {
+    let logical: Vec<Target> = monitors.iter().copied().map(logical).collect();
+    if tiles(&logical) {
+        logical
+    } else {
+        monitors.to_vec()
+    }
+}
+
+/// True when the rectangles are connected and none overlaps another. A pixel of difference per
+/// scale step is allowed, lost in GTK's integer division.
+fn tiles(monitors: &[Target]) -> bool {
+    let slack = monitors
+        .iter()
+        .map(|m| m.scale.ceil() as i64 - 1)
+        .max()
+        .unwrap_or(0)
+        .max(0);
+    // Length shared by two spans; negative is the gap between them.
+    let shared = |a: i32, al: u32, b: i32, bl: u32| {
+        (i64::from(a) + i64::from(al)).min(i64::from(b) + i64::from(bl))
+            - i64::from(a).max(i64::from(b))
+    };
+    let both = |a: &Target, b: &Target| {
+        (
+            shared(a.x, a.width, b.x, b.width),
+            shared(a.y, a.height, b.y, b.height),
+        )
+    };
+    let overlap = monitors.iter().enumerate().any(|(i, a)| {
+        monitors[i + 1..].iter().any(|b| {
+            let (x, y) = both(a, b);
+            x > slack && y > slack
+        })
+    });
+    let mut reached = vec![false; monitors.len()];
+    let mut next: Vec<usize> = (0..monitors.len().min(1)).collect();
+    while let Some(i) = next.pop() {
+        if std::mem::replace(&mut reached[i], true) {
+            continue;
+        }
+        next.extend((0..monitors.len()).filter(|&j| {
+            let (x, y) = both(&monitors[i], &monitors[j]);
+            !reached[j] && x >= -slack && y >= -slack
+        }));
+    }
+    !overlap && reached.into_iter().all(|r| r)
 }
 
 /// A rectangle in image pixels.
@@ -288,6 +380,132 @@ mod tests {
         ];
         let target = mon(1920, 0, 1920, 1080);
         assert_eq!(crate::monitor::choose(target, &sources), Some(1));
+    }
+
+    /// A monitor as tao reports it: GDK's geometry times its scale.
+    fn gdk(x: i32, y: i32, width: u32, height: u32, scale: i32) -> Target {
+        Target {
+            x: x * scale,
+            y: y * scale,
+            width: width * scale as u32,
+            height: height * scale as u32,
+            scale: f64::from(scale),
+        }
+    }
+
+    fn area(x: i32, y: i32, width: u32, height: u32) -> Area {
+        Area {
+            x,
+            y,
+            width,
+            height,
+        }
+    }
+
+    #[test]
+    fn logical_undoes_the_scale_of_each_monitor() {
+        let l = logical(gdk(1920, -30, 1280, 720, 2));
+        assert_eq!((l.x, l.y, l.width, l.height), (1920, -30, 1280, 720));
+    }
+
+    #[test]
+    fn three_4k_monitors_at_200_percent_are_told_apart_in_both_layout_modes() {
+        // GDK reports the same geometry in both modes; only the Shell rectangle differs.
+        let monitors = [
+            gdk(0, 0, 1920, 1080, 2),
+            gdk(1920, 0, 1920, 1080, 2),
+            gdk(3840, 0, 1920, 1080, 2),
+        ];
+        // Physical layout mode: the Shell reports pixels.
+        assert_eq!(monitor_at(area(0, 0, 3840, 2160), &monitors), Some(0));
+        assert_eq!(monitor_at(area(3840, 0, 3840, 2160), &monitors), Some(1));
+        assert_eq!(monitor_at(area(7680, 0, 3840, 2160), &monitors), Some(2));
+        // Logical layout mode.
+        assert_eq!(monitor_at(area(0, 0, 1920, 1080), &monitors), Some(0));
+        assert_eq!(monitor_at(area(1920, 0, 1920, 1080), &monitors), Some(1));
+        assert_eq!(monitor_at(area(3840, 0, 1920, 1080), &monitors), Some(2));
+    }
+
+    #[test]
+    fn a_shell_rectangle_matches_fractional_mixed_and_truncated_layouts() {
+        // Logical mode, 125 %: GDK's integer scale is 2, the layout is logical.
+        let fractional = [gdk(0, 0, 1536, 864, 2), gdk(1536, 0, 1920, 1080, 1)];
+        assert_eq!(monitor_at(area(0, 0, 1536, 864), &fractional), Some(0));
+        assert_eq!(monitor_at(area(1536, 0, 1920, 1080), &fractional), Some(1));
+        // Physical mode, mixed scales, a monitor left of the primary one at an odd origin:
+        // GTK divides -1365 by 2 and truncates to -682.
+        let mixed = [gdk(-682, 0, 682, 384, 2), gdk(0, 0, 1920, 1080, 1)];
+        assert_eq!(monitor_at(area(-1365, 0, 1365, 768), &mixed), Some(0));
+        assert_eq!(monitor_at(area(0, 0, 1920, 1080), &mixed), Some(1));
+    }
+
+    #[test]
+    fn an_unknown_or_ambiguous_shell_rectangle_matches_nothing() {
+        let one = gdk(0, 0, 1920, 1080, 1);
+        assert_eq!(monitor_at(area(1920, 0, 1920, 1080), &[one]), None);
+        assert_eq!(monitor_at(area(0, 0, 1280, 720), &[one]), None);
+        assert_eq!(monitor_at(area(0, 0, 1920, 1080), &[one, one]), None);
+        assert_eq!(monitor_at(area(0, 0, 1920, 1080), &[]), None);
+    }
+
+    fn rects(monitors: &[Target]) -> Vec<(i32, i32, u32, u32)> {
+        monitors
+            .iter()
+            .map(|m| (m.x, m.y, m.width, m.height))
+            .collect()
+    }
+
+    #[test]
+    fn logical_layout_with_mixed_scales_is_cropped_in_logical_coordinates() {
+        // A 4K monitor at 200 % left of a 1080p one: tao's rectangles overlap.
+        let monitors = [gdk(0, 0, 1920, 1080, 2), gdk(1920, 0, 1920, 1080, 1)];
+        let layout = portal_layout(&monitors);
+        assert_eq!(rects(&layout), [(0, 0, 1920, 1080), (1920, 0, 1920, 1080)]);
+        // The portal draws the logical desktop at the largest scale.
+        assert_eq!(
+            portal_crop(layout[1], &layout, (7680, 2160)),
+            Ok(Rect {
+                x: 3840,
+                y: 0,
+                width: 3840,
+                height: 2160
+            })
+        );
+    }
+
+    #[test]
+    fn physical_layout_with_mixed_scales_is_cropped_in_pixels() {
+        // The same pair in mutter's physical mode: the logical rectangles leave a gap.
+        let right_of = [gdk(0, 0, 1920, 1080, 2), gdk(3840, 0, 1920, 1080, 1)];
+        let layout = portal_layout(&right_of);
+        assert_eq!(rects(&layout), rects(&right_of));
+        assert_eq!(
+            portal_crop(layout[1], &layout, (5760, 2160)),
+            Ok(Rect {
+                x: 3840,
+                y: 0,
+                width: 1920,
+                height: 1080
+            })
+        );
+        // The 4K one on the right: the logical rectangles overlap.
+        let left_of = [gdk(0, 0, 1920, 1080, 1), gdk(960, 0, 1920, 1080, 2)];
+        assert_eq!(rects(&portal_layout(&left_of)), rects(&left_of));
+        // Stacked, the 1080p one below.
+        let below = [gdk(0, 0, 1920, 1080, 2), gdk(0, 2160, 1920, 1080, 1)];
+        assert_eq!(rects(&portal_layout(&below)), rects(&below));
+    }
+
+    #[test]
+    fn one_scale_is_cropped_the_same_in_either_layout_mode() {
+        let monitors = [gdk(0, 0, 1920, 1080, 2), gdk(1920, 0, 1920, 1080, 2)];
+        let layout = portal_layout(&monitors);
+        for image in [(7680, 2160), (3840, 1080)] {
+            assert_eq!(
+                portal_crop(layout[1], &layout, image),
+                portal_crop(monitors[1], &monitors, image)
+            );
+        }
     }
 
     #[test]

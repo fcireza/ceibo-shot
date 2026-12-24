@@ -11,6 +11,17 @@ test('argv honours an explicit binary path as a single element', () => {
     assert.deepEqual(captureArgv('/opt/my app/ceibo-shot'), ['/opt/my app/ceibo-shot', '--capture']);
 });
 
+test('the monitor under the pointer goes as --capture-at=X,Y,W,H', () => {
+    assert.deepEqual(captureArgv(BINARY, {x: -1920, y: 0, width: 1920, height: 1080}),
+        ['ceibo-shot', '--capture-at=-1920,0,1920,1080']);
+});
+
+test('without a whole monitor rectangle it is a plain --capture', () => {
+    for (const monitor of [undefined, null, {}, {x: 0, y: 0}, {x: 0, y: 0, width: 0, height: 1080},
+        {x: 0.5, y: 0, width: 1920, height: 1080}])
+        assert.deepEqual(captureArgv(BINARY, monitor), ['ceibo-shot', '--capture']);
+});
+
 test('a missing binary tells the person to install Ceibo Shot', () => {
     const n = noticeForError({notFound: true, message: 'ignored'});
     assert.equal(n.title, 'Ceibo Shot');

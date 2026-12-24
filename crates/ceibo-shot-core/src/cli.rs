@@ -1,5 +1,7 @@
 //! Command line of `ceibo-shot` (S13): a pure function from arguments to an [`Action`].
 
+use crate::monitor::Area;
+
 /// What the process was asked to do.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Action {
@@ -7,6 +9,9 @@ pub enum Action {
     Run,
     /// `--capture`: open the capture overlay, in the running instance if there is one.
     Capture,
+    /// `--capture-at=X,Y,W,H`: `--capture` of the monitor at that GNOME Shell rectangle (sent by
+    /// the GNOME extension; only Wayland uses it).
+    CaptureAt(Area),
     /// `--help` / `-h`: print [`USAGE`] to stdout.
     Help,
     /// `--version` / `-V`: print the version.
@@ -18,7 +23,7 @@ pub enum Action {
 }
 
 /// One-line usage, shown by `--help` and after an unknown argument.
-pub const USAGE: &str = "usage: ceibo-shot [--capture | --help | --version]";
+pub const USAGE: &str = "usage: ceibo-shot [--capture | --capture-at=X,Y,W,H | --help | --version]";
 
 /// Parses the arguments after the program name. At most one known flag is valid; the first
 /// unknown argument is reported before a count problem. A macOS process serial number
@@ -38,7 +43,10 @@ where
             "--capture" => Action::Capture,
             "--help" | "-h" => Action::Help,
             "--version" | "-V" => Action::Version,
-            other => return Action::Unknown(other.to_string()),
+            other => match other.strip_prefix("--capture-at=").and_then(area) {
+                Some(area) => Action::CaptureAt(area),
+                None => return Action::Unknown(other.to_string()),
+            },
         });
     }
     match known.len() {
@@ -46,6 +54,18 @@ where
         1 => known.remove(0),
         _ => Action::TooMany,
     }
+}
+
+/// `X,Y,W,H`: a signed origin and a non-zero size.
+fn area(value: &str) -> Option<Area> {
+    let mut parts = value.split(',');
+    let area = Area {
+        x: parts.next()?.parse().ok()?,
+        y: parts.next()?.parse().ok()?,
+        width: parts.next()?.parse().ok().filter(|&w| w > 0)?,
+        height: parts.next()?.parse().ok().filter(|&h| h > 0)?,
+    };
+    parts.next().is_none().then_some(area)
 }
 
 #[cfg(test)]
@@ -60,6 +80,54 @@ mod tests {
     #[test]
     fn capture_flag() {
         assert_eq!(parse(["--capture"]), Action::Capture);
+    }
+
+    #[test]
+    fn capture_at_carries_the_monitor_rectangle() {
+        let area = |x, y, width, height| {
+            Action::CaptureAt(Area {
+                x,
+                y,
+                width,
+                height,
+            })
+        };
+        assert_eq!(
+            parse(["--capture-at=1920,0,2560,1440"]),
+            area(1920, 0, 2560, 1440)
+        );
+        assert_eq!(
+            parse(["--capture-at=-1920,-1080,1920,1080"]),
+            area(-1920, -1080, 1920, 1080)
+        );
+    }
+
+    #[test]
+    fn malformed_capture_at_is_unknown() {
+        for bad in [
+            "--capture-at",
+            "--capture-at=",
+            "--capture-at=0,0",
+            "--capture-at=0,0,1920",
+            "--capture-at=0,0,1920,1080,1",
+            "--capture-at=0,0,1920,",
+            "--capture-at=a,0,1920,1080",
+            "--capture-at=1.5,0,1920,1080",
+            "--capture-at=0, 0,1920,1080",
+            "--capture-at=0,0,0,1080",
+            "--capture-at=0,0,1920,0",
+            "--capture-at=0,0,-1920,1080",
+            "--capture-at=2147483648,0,1920,1080",
+        ] {
+            assert_eq!(parse([bad]), Action::Unknown(bad.into()), "{bad}");
+        }
+    }
+
+    #[test]
+    fn capture_at_is_one_option_like_the_others() {
+        let at = "--capture-at=0,0,1920,1080";
+        assert_eq!(parse([at, "--capture"]), Action::TooMany);
+        assert_eq!(parse([at, at]), Action::TooMany);
     }
 
     #[test]
@@ -104,7 +172,7 @@ mod tests {
 
     #[test]
     fn usage_names_every_flag() {
-        for flag in ["--capture", "--help", "--version"] {
+        for flag in ["--capture", "--capture-at=X,Y,W,H", "--help", "--version"] {
             assert!(USAGE.contains(flag));
         }
     }

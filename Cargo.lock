@@ -536,6 +536,7 @@ dependencies = [
  "ceibo-shot-core",
  "chrono",
  "dirs 7.0.0",
+ "gtk",
  "image",
  "ksni",
  "objc2-core-graphics",

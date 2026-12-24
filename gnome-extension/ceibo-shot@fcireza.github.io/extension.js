@@ -10,7 +10,7 @@ import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import * as PanelMenu from 'resource:///org/gnome/shell/ui/panelMenu.js';
 
-import {captureArgv, noticeForError, noticeForExit} from './capture.js';
+import {BINARY, captureArgv, noticeForError, noticeForExit} from './capture.js';
 
 const KEY = 'capture-shortcut';
 
@@ -80,7 +80,9 @@ export default class CeiboShotExtension extends Extension {
     _capture() {
         let proc;
         try {
-            proc = Gio.Subprocess.new(captureArgv(), Gio.SubprocessFlags.NONE);
+            // currentMonitor is the one under the pointer.
+            const argv = captureArgv(BINARY, Main.layoutManager.currentMonitor);
+            proc = Gio.Subprocess.new(argv, Gio.SubprocessFlags.NONE);
         } catch (e) {
             this._notify(
                 noticeForError({

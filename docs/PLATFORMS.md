@@ -5,9 +5,9 @@ Ceibo Shot is one Rust + Tauri 2 app on every system, with a GNOME Shell extensi
 | | macOS | Windows | Linux X11 | Linux Wayland | GNOME |
 |---|---|---|---|---|---|
 | App | Tauri 2, menu bar | Tauri 2, tray | Tauri 2, tray | Tauri 2, tray | Shell extension (panel button) |
-| Capture | `xcap` (CoreGraphics), Screen Recording permission | `xcap` | `xcap` (xcb) | xdg-desktop-portal Screenshot, cropped to the monitor | same as the session it runs in (it runs `ceibo-shot --capture`) |
+| Capture | `xcap` (CoreGraphics), Screen Recording permission | `xcap` | `xcap` (xcb) | xdg-desktop-portal Screenshot, cropped to the monitor | same as the session it runs in (it runs `ceibo-shot --capture-at=X,Y,W,H`) |
 | Global shortcut | yes, ⌥⌘S | yes, Ctrl+Alt+S | yes, Ctrl+Alt+S | no (Wayland forbids it); use the GNOME extension, the tray item or a desktop shortcut for `ceibo-shot --capture` | Ctrl+Alt+S, set in the extension preferences |
-| Monitor captured | the one under the cursor | the one under the cursor | the one under the cursor | always the primary one | follows the session |
+| Monitor captured | the one under the cursor | the one under the cursor | the one under the cursor | under the pointer from the GNOME extension, else the primary or first one | follows the session |
 | Selection, annotations, copy, save | yes | yes | yes | yes | n/a (opens the same overlay) |
 | Settings window, tray menu | yes | yes | yes | yes | n/a |
 | Missing permissions / requirements block | Screen Recording (`Faltan permisos`) | none | none | `xdg-desktop-portal`, GNOME extension on GNOME (`Faltan requisitos`) | n/a |
@@ -27,7 +27,7 @@ Linux baseline: glibc 2.36 or newer (Debian 12+, Ubuntu 24.04+, current Fedora a
 
 ## Known gaps and technical debt
 
-- **Wayland captures the primary monitor only.** Wayland does not tell apps where the cursor is (tao reports 0,0), so the overlay always opens on the primary monitor; the portal returns the whole desktop and the app crops it.
+- **Wayland picks the monitor under the pointer only from the GNOME extension.** Wayland does not tell apps where the cursor is (tao reports 0,0), so the extension passes the GNOME Shell rectangle of that monitor (`--capture-at=X,Y,W,H`) and GTK puts the overlay fullscreen on it. From the tray or on other Wayland desktops it is the primary or first monitor. The portal returns the whole desktop and the app crops it. Not verified in a real Wayland session.
 - **Wayland has no global shortcut of its own.** Registration "succeeds" but only fires while an X11 window has focus, so the app reports it as unavailable. GNOME has the extension; other desktops need a custom shortcut that runs `ceibo-shot --capture` (or the tray item).
 - **The Wayland portal was never run in a real session.** The first-use permission dialog, the 30 s portal timeout and the fallback to `xcap`'s GNOME Shell / wlroots paths are untested for real. The portal writes the screenshot to a file (often in Pictures) that the app removes after reading it.
 - **Windows was never run on a real PC.** The overlay uses borderless fullscreen on the monitor it was moved to (it covers the taskbar); the fullscreen runs while the window is hidden, so check on a real machine that it lands on the target monitor. The installer and the portable `.exe` are not code-signed (SmartScreen warns) and the WebView2 bootstrapper is downloaded at install time; NSIS is downloaded at build time (the build is retried up to 3 times).

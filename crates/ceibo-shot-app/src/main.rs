@@ -19,6 +19,7 @@ mod tray;
 mod updates;
 
 use ceibo_shot_core::cli::{self, Action};
+use ceibo_shot_core::monitor::Area;
 use tauri::{AppHandle, Manager};
 
 /// The overlay painted frame `id` (it reports it after the image is on screen).
@@ -39,13 +40,28 @@ fn overlay_close(app: AppHandle) {
     overlay::close(&app);
 }
 
-/// Opens the capture overlay on its own thread (the capture takes tens of milliseconds).
+/// Opens the capture overlay on the monitor under the cursor.
 fn open_capture(app: AppHandle) {
+    open_capture_at(app, None);
+}
+
+/// Opens the capture overlay on its own thread (the capture takes tens of milliseconds).
+/// `at` is the monitor the GNOME extension asked for.
+fn open_capture_at(app: AppHandle, at: Option<Area>) {
     std::thread::spawn(move || {
-        if let Err(e) = overlay::open(&app) {
+        if let Err(e) = overlay::open(&app, at) {
             notify::failure(&app, &e);
         }
     });
+}
+
+/// `Some` when `action` asks for a capture, with the monitor it names, if any.
+fn requested_capture(action: &Action) -> Option<Option<Area>> {
+    match action {
+        Action::Capture => Some(None),
+        Action::CaptureAt(area) => Some(Some(*area)),
+        _ => None,
+    }
 }
 
 fn main() {
@@ -67,9 +83,9 @@ fn main() {
             eprintln!("ceibo-shot: give at most one option\n{}", cli::USAGE);
             std::process::exit(2);
         }
-        Action::Run | Action::Capture => {}
+        Action::Run | Action::Capture | Action::CaptureAt(_) => {}
     }
-    let capture_on_start = action == Action::Capture;
+    let capture_on_start = requested_capture(&action);
     let context = tauri::generate_context!();
     // The updater plugin needs a real public key in tauri.conf.json: without one it is not
     // registered (its setup fails on a bad section) and the app still starts, updates disabled.
@@ -78,8 +94,8 @@ fn main() {
         // Must be the first plugin: a second launch hands its arguments to the running
         // instance and exits 0 before anything else starts.
         .plugin(tauri_plugin_single_instance::init(|app, argv, _cwd| {
-            if cli::parse(argv.iter().skip(1)) == Action::Capture {
-                open_capture(app.clone());
+            if let Some(at) = requested_capture(&cli::parse(argv.iter().skip(1))) {
+                open_capture_at(app.clone(), at);
             }
         }))
         .plugin(shortcut::plugin())
@@ -134,8 +150,8 @@ fn main() {
             if let Some(runs) = spike::requested_runs() {
                 spike::start(app.handle().clone(), runs);
             }
-            if capture_on_start {
-                open_capture(app.handle().clone());
+            if let Some(at) = capture_on_start {
+                open_capture_at(app.handle().clone(), at);
             }
             // One background check per launch, when the setting is on.
             updates::startup_check(app.handle(), loaded.check_updates_on_start);

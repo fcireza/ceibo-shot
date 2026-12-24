@@ -78,7 +78,7 @@ Las bibliotecas del sistema no vienen con Homebrew: instalá `webkit2gtk-4.1`, `
 X11 captura directo. **Wayland es experimental:** usa el portal `xdg-desktop-portal` Screenshot (necesita `xdg-desktop-portal` y el backend de tu escritorio, que puede pedir permiso una vez). En Wayland:
 
 - la app no puede registrar un atajo global: en GNOME instalá la [extensión](#extensión-de-gnome); en otros escritorios usá **Capturar área** en el menú de la bandeja o asigná `ceibo-shot --capture` a un atajo de tu escritorio;
-- la captura siempre abre en el monitor principal, porque Wayland no le dice a las apps dónde está el cursor.
+- desde la extensión de GNOME la captura es del monitor que está bajo el puntero; desde la bandeja o en otros escritorios Wayland, del principal o el primero, porque Wayland no le dice a las apps dónde está el cursor.
 
 ## Windows (experimental)
 
@@ -91,7 +91,7 @@ El instalador y el `.exe` portable no están firmados, así que SmartScreen pued
 
 ## Extensión de GNOME
 
-GNOME en Wayland no deja que una app registre un atajo global. La extensión agrega un botón en el panel superior (clic: capturar; clic derecho: **Capturar área** y **Ajustes del atajo…**) y el atajo Ctrl+Alt+S, y ambos ejecutan `ceibo-shot --capture`. Sirve para GNOME 45 a 51; la app tiene que estar instalada y `ceibo-shot` en el `PATH`.
+GNOME en Wayland no deja que una app registre un atajo global. La extensión agrega un botón en el panel superior (clic: capturar; clic derecho: **Capturar área** y **Ajustes del atajo…**) y el atajo Ctrl+Alt+S, y ambos ejecutan `ceibo-shot --capture-at=X,Y,W,H` con el rectángulo del monitor que está bajo el puntero (sin ese dato, `--capture`). Sirve para GNOME 45 a 51; la app tiene que estar instalada y `ceibo-shot` en el `PATH`.
 
 ```sh
 gnome-extensions install --force ceibo-shot-gnome-extension-<versión>.zip

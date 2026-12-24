@@ -100,7 +100,7 @@ pub struct PortalCapturer;
 impl Capturer for PortalCapturer {
     fn capture(&self, target: Target, desktop: &[Target]) -> Result<RgbaImage, String> {
         use ceibo_shot_core::desktop::{
-            interactive_crop, portal_crop, with_interactive_retry, PortalFailure,
+            interactive_crop, portal_crop, portal_layout, with_interactive_retry, PortalFailure,
         };
 
         let shot = with_interactive_retry(|interactive| {
@@ -123,7 +123,13 @@ impl Capturer for PortalCapturer {
         } else {
             portal_crop
         };
-        let rect = crop(target, desktop, image.dimensions())?;
+        // The screenshot follows the compositor's layout, not tao's scaled rectangles.
+        let layout = portal_layout(desktop);
+        let target = desktop
+            .iter()
+            .position(|m| *m == target)
+            .map_or(target, |i| layout[i]);
+        let rect = crop(target, &layout, image.dimensions())?;
         Ok(image::imageops::crop_imm(&image, rect.x, rect.y, rect.width, rect.height).to_image())
     }
 }

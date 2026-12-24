@@ -5,7 +5,7 @@ A GNOME Shell extension (GNOME 45 to 51; X11 sessions exist up to GNOME 49, GNOM
 - a panel button: click to capture, right click for a menu (**Capturar área**, **Ajustes del atajo…**; the extension's text is in Spanish like the app);
 - a global shortcut, **Ctrl+Alt+S** by default, that works on Wayland too.
 
-Both run `ceibo-shot --capture`, which makes the running app open the capture overlay (or starts the app and captures). The app must be installed and `ceibo-shot` must be in your `PATH`; otherwise the extension shows a notification asking you to install it.
+Both run `ceibo-shot --capture-at=X,Y,W,H` with the rectangle of the monitor under the pointer (plain `ceibo-shot --capture` if GNOME Shell reports none), which makes the running app open the capture overlay (or starts the app and captures). On Wayland that is the only way the app learns where the pointer is: from the tray or on other Wayland desktops it captures the primary or first monitor. The app must be installed, `ceibo-shot` must be in your `PATH` (otherwise the extension shows a notification asking you to install it), and new enough to know `--capture-at`: update the app and the extension together.
 
 GNOME only (Ubuntu, Fedora, Arch with GNOME). Installing the app: [Installation](../docs/en/install.md); problems: [Troubleshooting](../docs/en/troubleshooting.md#linux). macOS and Windows have no GNOME Shell; there the app's own menu bar / tray and global shortcut are used.
 

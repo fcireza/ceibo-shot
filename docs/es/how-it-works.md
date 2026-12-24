@@ -8,7 +8,7 @@ crates/ceibo-shot-core        lógica pura, con tests unitarios: geometría y mo
 crates/ceibo-shot-app         la app (Rust + Tauri 2): ventanas, captura, portapapeles, bandeja
   src/                          overlay, capture, output, settings, tray, shortcut, permission, requirements
   ui/                           las páginas web: el overlay (overlay.html) y Ajustes (settings.html)
-gnome-extension/              extensión de GNOME Shell: botón y atajo que ejecutan `ceibo-shot --capture`
+gnome-extension/              extensión de GNOME Shell: botón y atajo que ejecutan `ceibo-shot --capture-at=X,Y,W,H`
 ```
 
 Es un solo stack para todos los sistemas: Rust + Tauri 2. Lo que depende del sistema (captura, atajo, permisos, bandeja, inicio de sesión) vive en `ceibo-shot-app` y se compila solo donde existe; lo que no (geometría, anotaciones, nombres de archivo, ajustes) vive en `ceibo-shot-core`.
@@ -16,7 +16,7 @@ Es un solo stack para todos los sistemas: Rust + Tauri 2. Lo que depende del sis
 ## Qué pasa al capturar
 
 1. El atajo, **Capturar área** en el menú o `ceibo-shot --capture` piden una captura. En macOS se comprueba antes el permiso de **Grabación de pantalla**.
-2. La app elige el monitor que está bajo el cursor (en Wayland, siempre el principal) y **captura primero**: la pantalla se congela en una imagen.
+2. La app elige el monitor que está bajo el cursor (en Wayland, desde la extensión de GNOME es el monitor bajo el puntero; desde la bandeja o en otros escritorios Wayland, el principal o el primero) y **captura primero**: la pantalla se congela en una imagen.
 3. La imagen se guarda en memoria (los píxeles originales, para el recorte final, y un BMP que el overlay muestra por un protocolo propio, `frame://`).
 4. Recién entonces se mueve el overlay encima del monitor y se muestra. El overlay es una ventana sin bordes, siempre arriba, que se crea oculta al iniciar la app para que el webview ya esté cargado y la captura sea rápida. En macOS cubre la pantalla en modo de pantalla completa simple; en Linux y Windows, en pantalla completa sin bordes (así tapa también los paneles y la barra de tareas).
 5. En el overlay elegís el área y anotás. Al **Copiar** o **Guardar**, la página recorta los píxeles originales a resolución completa, les dibuja encima las anotaciones y le manda el PNG a la app, que lo copia al portapapeles o lo guarda (en JPG si así lo configuraste, calidad 92).
@@ -37,11 +37,11 @@ Si la captura llega justo después de iniciar la app (la extensión de GNOME arr
 | Linux X11 | `xcap` (xcb). La geometría de X11 se desescala (`Xft.dpi / 96`) para trabajar en píxeles físicos. |
 | Linux Wayland | El portal `xdg-desktop-portal` Screenshot, no interactivo (con un límite de 30 segundos, un diálogo de permiso incluido): captura todo el escritorio de una vez y se recorta al monitor elegido. Si el portal la rechaza, se pide una vez más con la ventana de captura del escritorio (otros 30 segundos), donde hay que elegir la pantalla completa. La app borra el archivo que deja el portal. Si no hay portal, prueba las vías propias de `xcap` (GNOME Shell, wlroots). Experimental. |
 
-Un monitor que no se puede identificar es un error, nunca otra pantalla. Wayland no le dice a las apps dónde está el cursor ni les deja registrar atajos globales ni ubicar ventanas: de ahí el monitor principal fijo, la pantalla completa del overlay y la extensión de GNOME.
+Un monitor que no se puede identificar en la captura es un error, nunca otra pantalla. Wayland no le dice a las apps dónde está el cursor ni les deja registrar atajos globales ni ubicar ventanas: de ahí la extensión de GNOME, que pasa el rectángulo del monitor bajo el puntero con `--capture-at=X,Y,W,H` (sin ese dato, o si no coincide con ningún monitor, el principal o el primero), y la pantalla completa del overlay, que se pide a GTK en el mismo monitor capturado. El recorte de la captura del portal usa la disposición del compositor (lógica, o en píxeles con el modo físico de mutter), así que también vale con monitores de distinta escala.
 
 ## Una sola instancia
 
-`tauri-plugin-single-instance` es el primer plugin: un segundo `ceibo-shot` le pasa sus argumentos a la instancia que corre y sale con código 0. Si el argumento es `--capture`, la instancia en marcha abre el overlay. Es lo que hace funcionar la extensión de GNOME y un atajo del escritorio que ejecute `ceibo-shot --capture`.
+`tauri-plugin-single-instance` es el primer plugin: un segundo `ceibo-shot` le pasa sus argumentos a la instancia que corre y sale con código 0. Si el argumento es `--capture` o `--capture-at=X,Y,W,H`, la instancia en marcha abre el overlay. Es lo que hace funcionar la extensión de GNOME y un atajo del escritorio que ejecute `ceibo-shot --capture`.
 
 ## El atajo y los ajustes
 

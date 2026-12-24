@@ -8,7 +8,7 @@ crates/ceibo-shot-core/        pure, tested logic: shortcuts, settings, file nam
 crates/ceibo-shot-app/         Tauri 2 app: tray, capture, overlay, Settings, clipboard, notices
   src/                         Rust: capture.rs, overlay.rs, output.rs, tray.rs, shortcut.rs, ...
   ui/                          the overlay and Settings pages (plain HTML, CSS and JS)
-gnome-extension/               GNOME Shell extension (panel button + shortcut, runs `ceibo-shot --capture`)
+gnome-extension/               GNOME Shell extension (panel button + shortcut, runs `ceibo-shot --capture-at=X,Y,W,H`)
 ```
 
 One Rust + Tauri 2 stack on every system (no per-OS native split). Anything that only exists on one system is gated with `cfg`; platform-independent logic lives in `ceibo-shot-core` with unit tests ([Development](development.md)).
@@ -28,7 +28,7 @@ A capture right after launch (the GNOME extension starting the app with `--captu
 
 ### Single instance
 
-Ceibo Shot allows one running instance. Starting it again hands its arguments to the first one and exits with code 0; with `--capture` the running instance opens the overlay. That is what makes `ceibo-shot --capture` work from a launcher, a shortcut or the GNOME extension.
+Ceibo Shot allows one running instance. Starting it again hands its arguments to the first one and exits with code 0; with `--capture` or `--capture-at=X,Y,W,H` the running instance opens the overlay. That is what makes `ceibo-shot --capture` work from a launcher, a shortcut or the GNOME extension.
 
 ## Capture per system
 
@@ -36,10 +36,10 @@ Ceibo Shot allows one running instance. Starting it again hands its arguments to
 | --- | --- |
 | macOS | [xcap](https://crates.io/crates/xcap) (CoreGraphics); needs the Screen Recording permission. |
 | Linux X11 | xcap over xcb. The geometry xcap reports is un-scaled to physical pixels so fractional DPI settings do not break the monitor match. |
-| Linux Wayland | One non-interactive `xdg-desktop-portal` Screenshot request (30 s limit) of the whole desktop, cropped to the target monitor. If the portal refuses it, one more request opens the desktop's own capture window (another 30 s), where you pick the full screen. The file the portal writes is deleted. Without a portal, xcap's own Wayland paths (GNOME Shell, wlroots) are tried. The app cannot register a global shortcut and does not know the cursor position, so it always uses the primary monitor. |
+| Linux Wayland | One non-interactive `xdg-desktop-portal` Screenshot request (30 s limit) of the whole desktop, cropped to the target monitor. If the portal refuses it, one more request opens the desktop's own capture window (another 30 s), where you pick the full screen. The file the portal writes is deleted. Without a portal, xcap's own Wayland paths (GNOME Shell, wlroots) are tried. The app cannot register a global shortcut and does not know the cursor position: the GNOME extension passes the rectangle of the monitor under the pointer (`--capture-at=X,Y,W,H`), and the overlay is put fullscreen on the captured monitor through GTK. The crop follows the compositor's layout (logical, or pixels in mutter's physical mode), so monitors with different scales work. |
 | Windows | xcap; physical pixels at each monitor's own scale; the overlay is borderless fullscreen (covers the taskbar). |
 
-The monitor is the one under the cursor (on Wayland, the primary one). The code never uses `unsafe` (the workspace forbids it); OS access goes through safe crates.
+The monitor is the one under the cursor. On Wayland: from the GNOME extension it is the monitor under the pointer; from the tray or on other Wayland desktops it is the primary or first one. The code never uses `unsafe` (the workspace forbids it); OS access goes through safe crates.
 
 ## Where data is stored
 
