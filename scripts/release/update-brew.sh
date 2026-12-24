@@ -14,7 +14,8 @@
 #   apply <v> <SHA256SUMS file> <root>
 #                                    edit the files under <root>; prints "updated: <files>" or "nothing to do"
 #   self-test                        dry run against a fake SHA256SUMS in a temp dir (no network, no git)
-#   run                              CI: latest release via gh, apply, then branch + PR (env: REPO, GH_TOKEN)
+#   run                              CI: latest release via gh, apply, then branch + PR (env: REPO, GH_TOKEN and
+#                                    BREW_PR_TOKEN, the maintainer's token: its PR merges itself after CI)
 set -euo pipefail
 
 cask_file="Casks/ceibo-shot.rb"
@@ -257,7 +258,8 @@ run() {
   files="$(printf '%s\n' "$out" | sed -n 's/^updated: //p')"
   [ -n "$files" ] || exit 0
   skip="$(printf '%s\n' "$out" | sed -n 's/^skipped: //p')"
-  body="Points the Homebrew and AUR files ($files) at $tag (SHA-256 from the release's SHA256SUMS).${skip:+ Skipped: $skip.} CI was started with workflow_dispatch on this branch (bot PRs do not trigger it), so the required checks report on this commit."
+  body="Points the Homebrew and AUR files ($files) at $tag (SHA-256 from the release's SHA256SUMS).${skip:+ Skipped: $skip.}"
+  use_maintainer_token
   # A spent branch (merged PR) is skipped: the follow-up uses <base>-2, -3, ... A branch with no open and
   # no merged PR is a run whose PR creation failed: open its PR.
   branch="$base"; n=1
@@ -268,20 +270,52 @@ run() {
     fi
     n=$((n + 1)); branch="$base-$n"
   done
-  git config user.name "github-actions[bot]"
-  git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+  git config user.name "$author"
+  git config user.email "$author_email"
   git checkout -b "$branch"
   # shellcheck disable=SC2086 # $files is a space-separated list of fixed paths
   git commit -m "$title" -- $files
-  git push origin "$branch"
+  push "$branch"
   open_pr "$branch" "$title" "$body"
 }
 
-# Opens the PR and starts CI on its branch: a PR opened with the workflow token does not trigger
-# pull_request workflows, but workflow_dispatch does, and its checks report on the same commit.
+# A PR of the workflow's bot needs a person to approve its CI run and the PR itself. With the maintainer's
+# token (BREW_PR_TOKEN) the PR and its commit are theirs, so CI runs and the PR merges itself. Sets `maintainer`
+# and the commit author; without a working token everything stays with the bot.
+use_maintainer_token() {
+  maintainer=0
+  author="github-actions[bot]"
+  author_email="41898282+github-actions[bot]@users.noreply.github.com"
+  [ -n "${BREW_PR_TOKEN:-}" ] || return 0
+  local user
+  user="$(GH_TOKEN="$BREW_PR_TOKEN" gh api user --jq '"\(.id) \(.login)"')" || return 0
+  maintainer=1
+  author="${user#* }"
+  author_email="${user%% *}+$author@users.noreply.github.com"
+  export GH_TOKEN="$BREW_PR_TOKEN"
+}
+
+push() {
+  if [ "$maintainer" = 0 ]; then git push origin "$1"; return; fi
+  # Not the workflow token that checkout stored: a push of the maintainer's own.
+  git -c http.https://github.com/.extraheader= -c credential.helper= \
+    -c credential.helper='!gh auth git-credential' push "https://github.com/$REPO.git" "$1"
+}
+
+# Opens the PR and makes it merge itself once the required checks pass. The bot's PR cannot: CI is started by
+# hand on its branch (a PR of the workflow token triggers none) and the run fails so that it gets noticed.
 open_pr() {
-  gh pr create --base main --head "$1" --title "$2" --body "$3"
+  local url
+  url="$(gh pr create --base main --head "$1" --title "$2" --body "$3")"
+  echo "$url"
+  if [ "$maintainer" = 1 ]; then
+    gh pr merge "$url" --auto --merge \
+      || { echo "::error::$url will not merge by itself (is \"Allow auto-merge\" on in the repository settings?): merge it by hand."; exit 1; }
+    return
+  fi
   gh workflow run ci.yml --ref "$1"
+  echo "::error::Homebrew is not updated yet: BREW_PR_TOKEN is missing or expired, so $url waits for a person. Approve its CI run and the PR, merge it, and renew the token (docs/RELEASING.md)."
+  exit 1
 }
 
 cmd="${1:-}"; [ $# -eq 0 ] || shift

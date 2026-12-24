@@ -5,6 +5,8 @@ name: Update brew
 # published release is already in the files), points Casks/ceibo-shot.rb (macOS), Formula/ceibo-shot.rb (Linux) and
 # packaging/aur/PKGBUILD + .SRCINFO (Arch, published to the AUR by hand) at
 # the newest stable release by opening a pull request (main is protected: it cannot be pushed to directly).
+# The PR is opened with BREW_PR_TOKEN and merges itself once CI passes; without that token, or once it expired,
+# the bot opens it, a person has to land it, and this run fails to say so.
 # It can also be run by hand. Needs "Allow GitHub Actions to create and approve pull requests" in
 # Settings -> Actions -> General. Homebrew users install with:
 #   brew tap fcireza/ceibo-shot https://github.com/fcireza/ceibo-shot
@@ -30,7 +32,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
-      actions: write # start CI on the brew branch (bot PRs do not trigger it)
+      actions: write # start CI on the brew branch (the fallback bot PR does not trigger it)
       contents: write
       pull-requests: write
     steps:
@@ -42,6 +44,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
+          # Fine-grained token of the maintainer (docs/RELEASING.md): its PR runs CI and merges itself.
+          BREW_PR_TOKEN: ${{ secrets.BREW_PR_TOKEN }}
         # One PR (branch brew/ceibo-shot-<v>, title "chore(brew): ceibo-shot <v>"). A dry-run Release has no
         # published release, so `releases/latest` still points at the previous one and the run is a no-op.
         run: ./scripts/release/update-brew.sh run
