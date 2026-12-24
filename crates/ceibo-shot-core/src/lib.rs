@@ -9,6 +9,7 @@ pub mod monitor;
 pub mod notice;
 pub mod output;
 pub mod permission;
+pub mod portal_permission;
 pub mod requirements;
 pub mod reveal;
 pub mod settings;

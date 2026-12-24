@@ -75,7 +75,7 @@ Las bibliotecas del sistema no vienen con Homebrew: instalá `webkit2gtk-4.1`, `
 
 ### X11 y Wayland
 
-X11 captura directo. **Wayland es experimental:** usa el portal `xdg-desktop-portal` Screenshot (necesita `xdg-desktop-portal` y el backend de tu escritorio, que puede pedir permiso una vez). En Wayland:
+X11 captura directo. **Wayland es experimental:** usa el portal `xdg-desktop-portal` Screenshot (necesita `xdg-desktop-portal` y el backend de tu escritorio, que puede pedir permiso una vez; en GNOME la app [se concede sola el permiso de capturas](how-it-works.md#permiso-de-captura-en-gnome-wayland), y ahí se explica cómo revocarlo). En Wayland:
 
 - la app no puede registrar un atajo global: en GNOME instalá la [extensión](#extensión-de-gnome); en otros escritorios usá **Capturar área** en el menú de la bandeja o asigná `ceibo-shot --capture` a un atajo de tu escritorio;
 - desde la extensión de GNOME la captura es del monitor que está bajo el puntero; desde la bandeja o en otros escritorios Wayland, del principal o el primero, porque Wayland no le dice a las apps dónde está el cursor.

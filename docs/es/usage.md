@@ -69,7 +69,7 @@ Se acepta una sola opción a la vez. Es lo que usa la extensión de GNOME y lo q
 | --- | --- | --- | --- | --- |
 | Atajo | ⌥⌘S | Ctrl+Alt+S | Ctrl+Alt+S | no hay atajo propio: la [extensión de GNOME](install.md#extensión-de-gnome), **Capturar área** o `ceibo-shot --capture` |
 | Qué pantalla se captura | la del cursor | la del cursor | la del cursor | siempre la principal |
-| Permiso | Grabación de pantalla | ninguno | ninguno | el portal puede pedir permiso una vez |
+| Permiso | Grabación de pantalla | ninguno | ninguno | el portal puede pedir permiso una vez; en GNOME la app [se lo concede sola](how-it-works.md#permiso-de-captura-en-gnome-wayland) |
 
 Windows y Wayland son experimentales (ver [Estado por sistema](../PLATFORMS.md)).
 

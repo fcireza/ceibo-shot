@@ -7,6 +7,8 @@ mod notify;
 mod output;
 mod overlay;
 mod permission;
+#[cfg(target_os = "linux")]
+mod portal_permission;
 mod ready;
 mod requirements;
 mod settings;

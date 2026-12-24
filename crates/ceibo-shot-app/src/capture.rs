@@ -103,6 +103,8 @@ impl Capturer for PortalCapturer {
             interactive_crop, portal_crop, portal_layout, with_interactive_retry, PortalFailure,
         };
 
+        // Outside the request's own time limit, before the silent request that needs it.
+        crate::portal_permission::grant();
         let shot = with_interactive_retry(|interactive| {
             portal_screenshot(interactive).map(|image| (image, interactive))
         });

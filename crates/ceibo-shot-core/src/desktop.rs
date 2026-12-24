@@ -276,8 +276,9 @@ pub fn portal_missing(error: &str) -> bool {
 pub enum PortalFailure {
     /// The person (or the desktop's permission store) refused the screenshot.
     Denied,
-    /// The portal answered with its generic failure (response 2): a stored "no" for apps
-    /// without an id, a dismissed permission dialog, or a backend that failed.
+    /// The portal answered with its generic failure (response 2): a stored "no", a permission
+    /// dialog the desktop did not show (GNOME shows it only for the focused app) or that was
+    /// dismissed, or a backend that failed.
     Refused,
     /// The person closed the desktop's own capture window.
     Cancelled,

@@ -12,6 +12,6 @@ Ceibo Shot captures your screen, so these are the areas where a report matters m
 - **Local files:** how captures are saved (folder, file names, overwriting, permissions) and how the clipboard and temporary files are handled; for example path traversal or reading or writing outside the chosen folder.
 - **Update and release pipeline:** release artifacts ship with a SHA-256 checksum (`SHA256SUMS`); the release workflows, the Homebrew cask and formula, and the AUR package. Anything that lets someone ship or substitute a tampered build counts.
 - **GNOME extension:** on Wayland the extension spawns the app to capture. Anything that lets another process or user make it run something else, or capture without the user asking, counts.
-- **Permissions:** the app asks the system only for what capture needs (Screen Recording on macOS, the desktop portal on Wayland).
+- **Permissions:** the app asks the system only for what capture needs (Screen Recording on macOS, the desktop portal on Wayland). On GNOME Wayland the app grants itself the portal's screenshot permission for its own app id, because GNOME shows the permission dialog only to the focused app; it never overwrites a stored entry, a `no` included, and never stores one for the empty app id ([details and how to revoke it](docs/en/how-it-works.md#screenshot-permission-on-gnome-wayland)).
 
 Out of scope: problems that need an already compromised account or machine, and unsupported (older) versions.

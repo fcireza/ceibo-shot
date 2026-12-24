@@ -5,7 +5,8 @@ On GNOME Wayland the capture needed terminal commands (portal permission, GNOME 
 ## Specs
 
 - S1 (capture permission): "Automático, sin preguntar". GNOME Shell shows the portal's access dialog only for the focused app ("Only the focused app is allowed to show a system access dialog"), so a tray app is refused (response 2) with nothing stored. On GNOME Wayland, right before the silent portal request, the app stores `yes` for its own app id in the permission store (`org.freedesktop.impl.portal.PermissionStore`, table `screenshot`, id `screenshot`).
-  - The app id is derived the way xdg-desktop-portal derives it for a host app: the systemd user unit of the process (`app[-<launcher>]-<ApplicationID>-<RANDOM>.scope|.slice`, unescaped, for example `app-gnome-Ceibo\x20Shot-1234.scope` gives `Ceibo Shot`).
+  - The app id is derived the way xdg-desktop-portal derives it for a host app: the systemd user unit of the process (`app[-<launcher>]-<ApplicationID>-<RANDOM>.scope`, or the autostart `.service` form, unescaped, for example `app-gnome-Ceibo\x20Shot-1234.scope` gives `Ceibo Shot`).
+  - Only Ceibo Shot's own ids (`Ceibo Shot`, `ceibo-shot`) are stored: started from some terminals the process has the terminal's id, which must not get the permission.
   - Without an app id nothing is stored: the empty id is shared by every unsandboxed app, and GNOME does show its dialog in that case.
   - An existing entry for the app id (a stored `no` included) is never overwritten.
   - A failure to read or write the store never stops the capture: the request goes on as before.
@@ -13,12 +14,19 @@ On GNOME Wayland the capture needed terminal commands (portal permission, GNOME 
 - S2 (GNOME extension): "agregame todo esto al instalador, que corra automatico al instalar" and "La activa la app sola, una vez". The `.deb`, the `.rpm` and the AUR package install the extension in `/usr/share/gnome-shell/extensions/ceibo-shot@fcireza.github.io` (compiled schema included). On GNOME the app enables it once, when GNOME Shell knows it (after the next login), and remembers that it did: if the person disables it later, the app does not enable it again.
 - S3 (monitor): "validemos porque no me marca la pantalla en donde tengo el mouse sino que me toma otra". On GNOME Wayland a capture started from the extension (shortcut or panel button) captures the monitor under the pointer and shows the overlay on that same monitor. The overlay is always on the monitor that was captured, also when the pointer is unknown.
 - S4 (parity): macOS, Windows and Linux X11 already follow the cursor and use no portal; their behavior does not change.
+- S5 (silent capture): "sigue haciendo el ruido nativo. Y no deberia". A capture started from the GNOME extension on Wayland makes no GNOME sound and no flash: the extension takes the picture itself inside GNOME Shell (`Shell.Screenshot`, which plays nothing) and hands it to the app, without going through the portal. If the extension cannot take it, the capture goes on through the portal as before.
+  - The picture is private: written with owner-only access under `$XDG_RUNTIME_DIR/ceibo-shot/`, and deleted by the app as soon as it is read (also when reading fails). The app reads and deletes only files directly in that directory.
+- S6 (validation): "ademas valida". The flow runs in a real GNOME Shell (headless, two virtual monitors, in a container) before the user gets a package.
 
 ## Tasks
 
-- [ ] T1 (S3, S4) Pointer from the extension, overlay on the captured monitor (route: worker; commit: )
+- [x] T1 (S3, S4) Pointer from the extension, overlay on the captured monitor (route: worker; commit: 91f3709)
 - [ ] T2 (S1, S4) Own portal permission (route: worker, own commit, native review: security; commit: )
 - [ ] T3 (S2, S4) Extension inside the packages, enabled once (route: worker; commit: )
+- [ ] T4 (S5, S3, S4) The extension takes the picture silently (route: worker, own commit, native review: private data; commit: )
+- [ ] T5 (S6) Validation in headless GNOME Shell (route: verify)
+
+Order: T2, T4, T3, T5.
 
 ## Log
 
@@ -28,3 +36,5 @@ Y validemos porque no me marca la pantalla en donde tengo el mouse sino que me t
 - L2: Answers: permission "Automático, sin preguntar" (offered against "Un clic en Permitir (recomendado)", told that it skips GNOME's consent on every user's machine); extension "La activa la app sola, una vez (recomendado)".
 - L3: Evidence from the user's Ubuntu (GNOME Wayland, v0.4.3): the permission store had no entry ("No entry for screenshot") while the silent capture was refused; after the manual setup the app's own overlay opens. The extension loaded in a real GNOME Shell for the first time (state ACTIVE).
 - L4: Technical debt (parity): on Wayland desktops other than GNOME, or when the capture starts from the tray, nothing tells the app where the pointer is; it uses the primary or first monitor.
+- L5: "Sigue ademas valida. Porque sigue haciendo el ruido nativo. Y no deberia"
+- L6: Evidence: xdg-desktop-portal-gnome's silent screenshot always goes through GNOME Shell's own screenshot code, which plays `screen-capture` and flashes; the portal has no option for it. `Shell.Screenshot.screenshot`/`screenshot_area` (GNOME 45 to main) play nothing by themselves. Debt: a capture from the tray, or without the extension, still goes through the portal and makes the sound.
