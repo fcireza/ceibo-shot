@@ -91,7 +91,7 @@ El instalador y el `.exe` portable no están firmados, así que SmartScreen pued
 
 ## Extensión de GNOME
 
-GNOME en Wayland no deja que una app registre un atajo global. La extensión agrega un botón en el panel superior (clic: capturar; clic derecho: **Capturar área** y **Ajustes del atajo…**) y el atajo Ctrl+Alt+S, y ambos ejecutan `ceibo-shot --capture-at=X,Y,W,H` con el rectángulo del monitor que está bajo el puntero (sin ese dato, `--capture`). Sirve para GNOME 45 a 51; la app tiene que estar instalada y `ceibo-shot` en el `PATH`.
+GNOME en Wayland no deja que una app registre un atajo global. La extensión agrega un botón en el panel superior (clic: capturar; clic derecho: **Capturar área** y **Ajustes del atajo…**) y el atajo Ctrl+Alt+S, y ambos ejecutan `ceibo-shot --capture-at=X,Y,W,H[,NAME]` con el rectángulo del monitor que está bajo el puntero (sin ese dato, `--capture`). En Wayland la captura iniciada ahí es [silenciosa](how-it-works.md#captura-silenciosa-desde-la-extensión-de-gnome) (sin ruido ni destello, sin portal); desde la bandeja o sin la extensión GNOME hace su sonido y el destello, y la app no los puede apagar. Sirve para GNOME 45 a 51; la app tiene que estar instalada y `ceibo-shot` en el `PATH`.
 
 ```sh
 gnome-extensions install --force ceibo-shot-gnome-extension-<versión>.zip

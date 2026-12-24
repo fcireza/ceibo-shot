@@ -11,6 +11,7 @@ use tauri::{
 };
 
 use ceibo_shot_core::monitor::{Area, Target};
+use xcap::image::RgbaImage;
 
 use crate::capture::Capture;
 use crate::frame::{Frame, Frames};
@@ -49,14 +50,14 @@ pub fn create(app: &AppHandle) -> tauri::Result<WebviewWindow> {
 
 /// The window-system monitor under the cursor, or the primary one. Wayland does not tell
 /// apps where the cursor is (tao reports 0,0): there it is the monitor the GNOME extension
-/// named in `at`, else the primary or first one.
-fn target_monitor(app: &AppHandle, at: Option<Area>) -> Result<tauri::Monitor, String> {
+/// named in `at`, else the primary or first one. The flag is true for the named one.
+fn target_monitor(app: &AppHandle, at: Option<Area>) -> Result<(tauri::Monitor, bool), String> {
     let wayland = crate::capture::wayland();
     if let Some(area) = at.filter(|_| wayland) {
         let mut monitors = app.available_monitors().map_err(|e| e.to_string())?;
         let targets: Vec<Target> = monitors.iter().map(to_target).collect();
         if let Some(i) = ceibo_shot_core::desktop::monitor_at(area, &targets) {
-            return Ok(monitors.swap_remove(i));
+            return Ok((monitors.swap_remove(i), true));
         }
     }
     let cursor = if wayland {
@@ -66,24 +67,25 @@ fn target_monitor(app: &AppHandle, at: Option<Area>) -> Result<tauri::Monitor, S
     };
     if let Some(c) = cursor {
         if let Ok(Some(m)) = app.monitor_from_point(c.x, c.y) {
-            return Ok(m);
+            return Ok((m, false));
         }
     }
     // GTK on Wayland has no "primary" monitor (it returns none), so fall back to the first one.
     if let Some(m) = app.primary_monitor().map_err(|e| e.to_string())? {
-        return Ok(m);
+        return Ok((m, false));
     }
     app.available_monitors()
         .map_err(|e| e.to_string())?
         .into_iter()
         .next()
+        .map(|m| (m, false))
         .ok_or_else(|| "no se encontró ningún monitor".to_string())
 }
 
 /// Captures the monitor under the cursor, stores the frame and shows the overlay over it.
 /// Needs the screen-recording permission (macOS); without it, asks for it and fails.
 /// An overlay that is already open is left alone: a second trigger must not tear it down.
-pub fn open(app: &AppHandle, at: Option<Area>) -> Result<(), String> {
+pub fn open(app: &AppHandle, at: Option<Area>, picture: Option<RgbaImage>) -> Result<(), String> {
     // A double tap or key bounce: only one capture runs at a time, and an open overlay is kept.
     if OPENING
         .compare_exchange(false, true, Ordering::AcqRel, Ordering::Acquire)
@@ -94,7 +96,7 @@ pub fn open(app: &AppHandle, at: Option<Area>) -> Result<(), String> {
     let result = if is_open(app) {
         Ok(())
     } else {
-        crate::permission::ensure().and_then(|()| open_unchecked(app, at).map(|_| ()))
+        crate::permission::ensure().and_then(|()| open_unchecked(app, at, picture).map(|_| ()))
     };
     OPENING.store(false, Ordering::Release);
     result
@@ -111,8 +113,12 @@ fn is_open(app: &AppHandle) -> bool {
 
 /// [`open`] without the permission check (the latency spike measures timing, not content).
 /// On any failure the overlay is closed again, so it never stays up on a half-built state.
-pub fn open_unchecked(app: &AppHandle, at: Option<Area>) -> Result<(FrameReady, Timings), String> {
-    let result = open_inner(app, at);
+pub fn open_unchecked(
+    app: &AppHandle,
+    at: Option<Area>,
+    picture: Option<RgbaImage>,
+) -> Result<(FrameReady, Timings), String> {
+    let result = open_inner(app, at, picture);
     if result.is_err() {
         close(app);
     }
@@ -122,7 +128,11 @@ pub fn open_unchecked(app: &AppHandle, at: Option<Area>) -> Result<(FrameReady, 
 /// How long a capture waits for the overlay page right after launch (it loads in ~50-120 ms).
 const PAGE_READY_LIMIT: Duration = Duration::from_secs(3);
 
-fn open_inner(app: &AppHandle, at: Option<Area>) -> Result<(FrameReady, Timings), String> {
+fn open_inner(
+    app: &AppHandle,
+    at: Option<Area>,
+    picture: Option<RgbaImage>,
+) -> Result<(FrameReady, Timings), String> {
     // A frame sent before the page listens would be lost and the overlay would stay blank.
     if !app.state::<crate::ready::Gate>().wait(PAGE_READY_LIMIT) {
         eprintln!("ceibo-shot: the overlay page is not ready yet; capturing anyway");
@@ -131,7 +141,7 @@ fn open_inner(app: &AppHandle, at: Option<Area>) -> Result<(FrameReady, Timings)
         .get_webview_window(LABEL)
         .ok_or("falta la ventana de captura")?;
     // The window, the capture and the frame all follow this one monitor.
-    let monitor = target_monitor(app, at)?;
+    let (monitor, named) = target_monitor(app, at)?;
     let pos = monitor.position();
     let size = monitor.size();
     let target = to_target(&monitor);
@@ -143,7 +153,18 @@ fn open_inner(app: &AppHandle, at: Option<Area>) -> Result<(FrameReady, Timings)
         .collect();
 
     let t0 = Instant::now();
-    let image = app.state::<Capture>().0.capture(target, &desktop)?;
+    // The extension's picture is the named monitor alone: no portal and no crop.
+    let picture = picture.filter(|image| {
+        let usable = named && ceibo_shot_core::picture::fits(image.dimensions(), target);
+        if !usable {
+            eprintln!("ceibo-shot: the picture from the extension is not of the target monitor");
+        }
+        usable
+    });
+    let image = match picture {
+        Some(image) => image,
+        None => app.state::<Capture>().0.capture(target, &desktop)?,
+    };
     let capture = t0.elapsed();
 
     let t1 = Instant::now();

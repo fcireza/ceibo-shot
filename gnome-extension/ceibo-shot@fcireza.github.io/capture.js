@@ -3,13 +3,61 @@
 export const BINARY = 'ceibo-shot';
 const TITLE = 'Ceibo Shot';
 
-/** argv for Gio.Subprocess: no shell involved. `monitor` is the GNOME Shell monitor under the
- * pointer; without a whole rectangle the app picks the monitor itself. */
-export function captureArgv(binary = BINARY, monitor = null) {
+function isRectangle(monitor) {
     const {x, y, width, height} = monitor ?? {};
-    if ([x, y, width, height].every(Number.isInteger) && width > 0 && height > 0)
-        return [binary, `--capture-at=${x},${y},${width},${height}`];
-    return [binary, '--capture'];
+    return [x, y, width, height].every(Number.isInteger) && width > 0 && height > 0;
+}
+
+/** argv for Gio.Subprocess: no shell involved. `monitor` is the GNOME Shell monitor under the
+ * pointer; without a whole rectangle the app picks the monitor itself. `picture` is the file name
+ * of the picture taken of that monitor. */
+export function captureArgv(binary = BINARY, monitor = null, picture = null) {
+    if (!isRectangle(monitor))
+        return [binary, '--capture'];
+    const {x, y, width, height} = monitor;
+    const name = picture ? `,${picture}` : '';
+    return [binary, `--capture-at=${x},${y},${width},${height}${name}`];
+}
+
+/** GNOME 50 is Wayland only and its mutter no longer has is_wayland_compositor. */
+export function isWaylandSession(meta) {
+    return meta.is_wayland_compositor?.() ?? true;
+}
+
+/** The capture started from the extension: on Wayland the picture first, then the launch of the
+ * app with its file name; without a picture, the plain launch. `take(monitor)` resolves to the
+ * file name, and `launch(argv)` to false when the app did not get it. Calls made while a picture
+ * is being taken are ignored. */
+export function createCapture({wayland, monitor, take, launch, discard, log}) {
+    let busy = false;
+    return async cancelled => {
+        if (busy)
+            return;
+        busy = true;
+        try {
+            const area = monitor();
+            let picture = null;
+            if (wayland && isRectangle(area)) {
+                try {
+                    picture = await take(area);
+                } catch (e) {
+                    log(e);
+                }
+            }
+            if (cancelled()) {
+                if (picture)
+                    discard(picture);
+                return;
+            }
+            // Not awaited: the launched process may stay as the running app.
+            launch(captureArgv(BINARY, area, picture)).then(ok => {
+                if (!ok && picture)
+                    discard(picture);
+            });
+        } finally {
+            busy = false;
+        }
+    };
 }
 
 /** Notice for a failure to start the process; `notFound`: the executable does not exist

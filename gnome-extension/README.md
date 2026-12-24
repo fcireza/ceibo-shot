@@ -5,7 +5,9 @@ A GNOME Shell extension (GNOME 45 to 51; X11 sessions exist up to GNOME 49, GNOM
 - a panel button: click to capture, right click for a menu (**Capturar área**, **Ajustes del atajo…**; the extension's text is in Spanish like the app);
 - a global shortcut, **Ctrl+Alt+S** by default, that works on Wayland too.
 
-Both run `ceibo-shot --capture-at=X,Y,W,H` with the rectangle of the monitor under the pointer (plain `ceibo-shot --capture` if GNOME Shell reports none), which makes the running app open the capture overlay (or starts the app and captures). On Wayland that is the only way the app learns where the pointer is: from the tray or on other Wayland desktops it captures the primary or first monitor. The app must be installed, `ceibo-shot` must be in your `PATH` (otherwise the extension shows a notification asking you to install it), and new enough to know `--capture-at`: update the app and the extension together.
+Both run `ceibo-shot --capture-at=X,Y,W,H[,NAME]` with the rectangle of the monitor under the pointer (plain `ceibo-shot --capture` if GNOME Shell reports none), which makes the running app open the capture overlay (or starts the app and captures). On Wayland that is the only way the app learns where the pointer is: from the tray or on other Wayland desktops it captures the primary or first monitor. The app must be installed, `ceibo-shot` must be in your `PATH` (otherwise the extension shows a notification asking you to install it), and new enough to know `--capture-at`: update the app and the extension together.
+
+In a Wayland session the extension also takes the picture of that monitor itself (`Shell.Screenshot`, without the cursor): no sound, no flash, no portal. It writes a temporary PNG, readable only by you, in `$XDG_RUNTIME_DIR/ceibo-shot/` and passes its file name as `NAME`; the app deletes it as soon as it reads it, and the extension deletes it if the app cannot be started or exits with an error. If the picture cannot be taken, the app captures through the portal as usual. From the tray or without the extension GNOME plays its screenshot sound and flashes, which the app cannot turn off.
 
 GNOME only (Ubuntu, Fedora, Arch with GNOME). Installing the app: [Installation](../docs/en/install.md); problems: [Troubleshooting](../docs/en/troubleshooting.md#linux). macOS and Windows have no GNOME Shell; there the app's own menu bar / tray and global shortcut are used.
 
@@ -62,4 +64,4 @@ cp gnome-extension/package.json gnome-extension/package-lock.json "$CEIBO_LINT_D
 (cd gnome-extension && "$CEIBO_LINT_DEPS/node_modules/.bin/eslint" --config eslint.config.mjs .)   # add --fix for the style findings
 ```
 
-The pure logic (argv, error notices) is in `capture.js` and tested without GNOME; `extension.js` and `prefs.js` need a real GNOME Shell. The panel icon `icons/ceibo-shot.svg` is the color mark from `brand/svg/mark-color.svg` (the same color icon the app uses on every system).
+The pure logic (argv, the capture flow, error notices) is in `capture.js` and tested without GNOME; `extension.js` and `prefs.js` need a real GNOME Shell. The panel icon `icons/ceibo-shot.svg` is the color mark from `brand/svg/mark-color.svg` (the same color icon the app uses on every system).

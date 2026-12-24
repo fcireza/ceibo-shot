@@ -52,7 +52,7 @@ After saving, if **Mostrar la carpeta al guardar** is on, the folder opens with 
 ceibo-shot --capture
 ```
 
-If Ceibo Shot is running, it asks the running app for a capture. If it is not, it starts the app and captures. It works the same on macOS, Linux and Windows, and is how you bind a shortcut on Wayland or from your desktop's settings. `--capture-at=X,Y,W,H` is what the GNOME extension sends: the same capture, of the monitor with that GNOME Shell rectangle (used on Wayland only; elsewhere the cursor decides). Other options: `ceibo-shot --help` (English), `ceibo-shot --version`. Only one instance of the app runs: starting it again does nothing.
+If Ceibo Shot is running, it asks the running app for a capture. If it is not, it starts the app and captures. It works the same on macOS, Linux and Windows, and is how you bind a shortcut on Wayland or from your desktop's settings. `--capture-at=X,Y,W,H[,NAME]` is what the GNOME extension sends: the same capture, of the monitor with that GNOME Shell rectangle (used on Wayland only; elsewhere the cursor decides); `NAME` is the [picture the extension already took](how-it-works.md#silent-capture-from-the-gnome-extension). Other options: `ceibo-shot --help` (English), `ceibo-shot --version`. Only one instance of the app runs: starting it again does nothing.
 
 ## The tray menu
 

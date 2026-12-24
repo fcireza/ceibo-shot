@@ -71,7 +71,7 @@ gnome-extensions install --force ceibo-shot-gnome-extension-<version>.zip
 gnome-extensions enable ceibo-shot@fcireza.github.io
 ```
 
-It adds a top-panel button and the global shortcut Ctrl+Alt+S (changeable in the extension's preferences). On X11 the app registers its own shortcut too: keep only one. macOS and Windows do not need it. Details: [GNOME extension README](../../gnome-extension/README.md).
+It adds a top-panel button and the global shortcut Ctrl+Alt+S (changeable in the extension's preferences). On Wayland a capture started from them is [silent](how-it-works.md#silent-capture-from-the-gnome-extension) (no sound or flash, no portal); from the tray or without the extension GNOME plays its sound and flashes, which the app cannot turn off. On X11 the app registers its own shortcut too: keep only one. macOS and Windows do not need it. Details: [GNOME extension README](../../gnome-extension/README.md).
 
 ## Update
 

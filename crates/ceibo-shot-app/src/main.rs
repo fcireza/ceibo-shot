@@ -8,6 +8,8 @@ mod output;
 mod overlay;
 mod permission;
 #[cfg(target_os = "linux")]
+mod picture;
+#[cfg(target_os = "linux")]
 mod portal_permission;
 mod ready;
 mod requirements;
@@ -22,7 +24,9 @@ mod updates;
 
 use ceibo_shot_core::cli::{self, Action};
 use ceibo_shot_core::monitor::Area;
+use ceibo_shot_core::picture::PictureName;
 use tauri::{AppHandle, Manager};
+use xcap::image::RgbaImage;
 
 /// The overlay painted frame `id` (it reports it after the image is on screen).
 #[tauri::command]
@@ -44,24 +48,41 @@ fn overlay_close(app: AppHandle) {
 
 /// Opens the capture overlay on the monitor under the cursor.
 fn open_capture(app: AppHandle) {
-    open_capture_at(app, None);
+    open_capture_at(app, None, None);
 }
 
 /// Opens the capture overlay on its own thread (the capture takes tens of milliseconds).
-/// `at` is the monitor the GNOME extension asked for.
-fn open_capture_at(app: AppHandle, at: Option<Area>) {
+/// `at` is the monitor the GNOME extension asked for, `picture` the one it took of it.
+fn open_capture_at(app: AppHandle, at: Option<Area>, picture: Option<PictureName>) {
     std::thread::spawn(move || {
-        if let Err(e) = overlay::open(&app, at) {
+        // Read and deleted first: the capture may still be dropped (an open overlay).
+        let picture = picture.and_then(|name| extension_picture(&name));
+        if let Err(e) = overlay::open(&app, at, picture) {
             notify::failure(&app, &e);
         }
     });
 }
 
-/// `Some` when `action` asks for a capture, with the monitor it names, if any.
-fn requested_capture(action: &Action) -> Option<Option<Area>> {
+/// The picture is only used in a Wayland session; it is deleted in any.
+#[cfg(target_os = "linux")]
+fn extension_picture(name: &PictureName) -> Option<RgbaImage> {
+    picture::take(name).filter(|_| capture::wayland())
+}
+
+/// Only GNOME Shell takes pictures for the app.
+#[cfg(not(target_os = "linux"))]
+fn extension_picture(_name: &PictureName) -> Option<RgbaImage> {
+    None
+}
+
+/// What a command line asks to capture: the monitor it names and its picture, if any.
+type Request = (Option<Area>, Option<PictureName>);
+
+/// `Some` when `action` asks for a capture.
+fn requested_capture(action: &Action) -> Option<Request> {
     match action {
-        Action::Capture => Some(None),
-        Action::CaptureAt(area) => Some(Some(*area)),
+        Action::Capture => Some((None, None)),
+        Action::CaptureAt(area, picture) => Some((Some(*area), picture.clone())),
         _ => None,
     }
 }
@@ -85,7 +106,7 @@ fn main() {
             eprintln!("ceibo-shot: give at most one option\n{}", cli::USAGE);
             std::process::exit(2);
         }
-        Action::Run | Action::Capture | Action::CaptureAt(_) => {}
+        Action::Run | Action::Capture | Action::CaptureAt(..) => {}
     }
     let capture_on_start = requested_capture(&action);
     let context = tauri::generate_context!();
@@ -96,8 +117,8 @@ fn main() {
         // Must be the first plugin: a second launch hands its arguments to the running
         // instance and exits 0 before anything else starts.
         .plugin(tauri_plugin_single_instance::init(|app, argv, _cwd| {
-            if let Some(at) = requested_capture(&cli::parse(argv.iter().skip(1))) {
-                open_capture_at(app.clone(), at);
+            if let Some((at, picture)) = requested_capture(&cli::parse(argv.iter().skip(1))) {
+                open_capture_at(app.clone(), at, picture);
             }
         }))
         .plugin(shortcut::plugin())
@@ -152,8 +173,8 @@ fn main() {
             if let Some(runs) = spike::requested_runs() {
                 spike::start(app.handle().clone(), runs);
             }
-            if let Some(at) = capture_on_start {
-                open_capture_at(app.handle().clone(), at);
+            if let Some((at, picture)) = capture_on_start.clone() {
+                open_capture_at(app.handle().clone(), at, picture);
             }
             // One background check per launch, when the setting is on.
             updates::startup_check(app.handle(), loaded.check_updates_on_start);

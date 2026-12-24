@@ -21,7 +21,7 @@ On GNOME Wayland the capture needed terminal commands (portal permission, GNOME 
 ## Tasks
 
 - [x] T1 (S3, S4) Pointer from the extension, overlay on the captured monitor (route: worker; commit: 91f3709)
-- [ ] T2 (S1, S4) Own portal permission (route: worker, own commit, native review: security; commit: )
+- [x] T2 (S1, S4) Own portal permission (route: worker, own commit, native review: security; commits: 5b16056, f1f061a)
 - [ ] T3 (S2, S4) Extension inside the packages, enabled once (route: worker; commit: )
 - [ ] T4 (S5, S3, S4) The extension takes the picture silently (route: worker, own commit, native review: private data; commit: )
 - [ ] T5 (S6) Validation in headless GNOME Shell (route: verify)
@@ -38,3 +38,4 @@ Y validemos porque no me marca la pantalla en donde tengo el mouse sino que me t
 - L4: Technical debt (parity): on Wayland desktops other than GNOME, or when the capture starts from the tray, nothing tells the app where the pointer is; it uses the primary or first monitor.
 - L5: "Sigue ademas valida. Porque sigue haciendo el ruido nativo. Y no deberia"
 - L6: Evidence: xdg-desktop-portal-gnome's silent screenshot always goes through GNOME Shell's own screenshot code, which plays `screen-capture` and flashes; the portal has no option for it. `Shell.Screenshot.screenshot`/`screenshot_area` (GNOME 45 to main) play nothing by themselves. Debt: a capture from the tray, or without the extension, still goes through the portal and makes the sound.
+- L7: T2 native review approved 5b16056 (risk, resilience, reliability); advisories R1-001 (a "no" under either own id) and R4-001 (log a skipped grant) fixed; R3-001 (the store adapter has no committed test: it was run against the real xdg-permission-store in a container) stays for T5.

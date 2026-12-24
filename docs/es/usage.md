@@ -61,7 +61,7 @@ ceibo-shot --help       # el uso, en inglés
 ceibo-shot --version
 ```
 
-Se acepta una sola opción a la vez. Es lo que usa la extensión de GNOME y lo que podés asignar a un atajo de tu escritorio (por ejemplo en Wayland). `ceibo-shot` sin argumentos inicia la app, y si ya hay una instancia corriendo no hace nada.
+Se acepta una sola opción a la vez. Es lo que usa la extensión de GNOME y lo que podés asignar a un atajo de tu escritorio (por ejemplo en Wayland). `ceibo-shot` sin argumentos inicia la app, y si ya hay una instancia corriendo no hace nada. La extensión de GNOME agrega a `--capture-at` el nombre de la [imagen que ya sacó](how-it-works.md#captura-silenciosa-desde-la-extensión-de-gnome).
 
 ## En cada sistema
 

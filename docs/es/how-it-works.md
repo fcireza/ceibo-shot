@@ -35,7 +35,13 @@ Si la captura llega justo después de iniciar la app (la extensión de GNOME arr
 | macOS | `xcap` (CoreGraphics), con el permiso de Grabación de pantalla. Sin el permiso macOS solo entrega el fondo de pantalla, por eso se comprueba antes de cada captura. |
 | Windows | `xcap`. Cubre el monitor donde está el cursor, la barra de tareas incluida. Experimental. |
 | Linux X11 | `xcap` (xcb). La geometría de X11 se desescala (`Xft.dpi / 96`) para trabajar en píxeles físicos. |
-| Linux Wayland | El portal `xdg-desktop-portal` Screenshot, no interactivo (con un límite de 30 segundos, un diálogo de permiso incluido; en GNOME la app [guarda antes su propio permiso](#permiso-de-captura-en-gnome-wayland)): captura todo el escritorio de una vez y se recorta al monitor elegido. Si el portal la rechaza, se pide una vez más con la ventana de captura del escritorio (otros 30 segundos), donde hay que elegir la pantalla completa. La app borra el archivo que deja el portal. Si no hay portal, prueba las vías propias de `xcap` (GNOME Shell, wlroots). Experimental. |
+| Linux Wayland | Desde la extensión de GNOME, [la extensión saca la imagen ella misma](#captura-silenciosa-desde-la-extensión-de-gnome). Si no (bandeja, `ceibo-shot --capture`, o si eso falla): el portal `xdg-desktop-portal` Screenshot, no interactivo (con un límite de 30 segundos, un diálogo de permiso incluido; en GNOME la app [guarda antes su propio permiso](#permiso-de-captura-en-gnome-wayland)): captura todo el escritorio de una vez y se recorta al monitor elegido. Si el portal la rechaza, se pide una vez más con la ventana de captura del escritorio (otros 30 segundos), donde hay que elegir la pantalla completa. La app borra el archivo que deja el portal. Si no hay portal, prueba las vías propias de `xcap` (GNOME Shell, wlroots). Experimental. |
+
+### Captura silenciosa desde la extensión de GNOME
+
+Una captura iniciada desde la extensión (atajo o botón del panel) en una sesión Wayland no hace ruido ni destello y no usa el portal: la extensión saca la imagen del monitor bajo el puntero dentro de GNOME Shell y le pasa a la app el nombre del archivo. Desde la bandeja, o sin la extensión, se usa el portal y GNOME hace su sonido de captura y el destello; la app no lo puede apagar.
+
+La imagen es un PNG temporal en `$XDG_RUNTIME_DIR/ceibo-shot/`, con un nombre al azar y que solo vos podés leer (directorio 0700, archivo 0600). La app lo borra apenas lo lee, también si no lo puede usar o ignora el pedido (con un overlay ya abierto). La extensión lo borra si la app no se puede iniciar o termina con error. Si la imagen no se puede sacar o usar, la captura sigue por el portal.
 
 ### Permiso de captura en GNOME Wayland
 
@@ -43,7 +49,7 @@ Si la captura llega justo después de iniciar la app (la extensión de GNOME arr
 
 - El identificador es el que calcula `xdg-desktop-portal` a partir de la unidad de systemd del proceso: `Ceibo Shot` al abrirla desde la grilla de aplicaciones o al iniciar sesión (`ceibo-shot` con el tarball, el AUR o Homebrew). Iniciada desde otro programa (por ejemplo, ciertas terminales integradas), puede ser el identificador de ese programa: en ese caso no guarda nada.
 - Sin identificador no guarda nada: el identificador vacío lo comparten todas las apps sin sandbox.
-- Nunca pisa una entrada que ya exista, un `no` incluido. Si no puede leer o escribir el almacén, la captura sigue como antes.
+- Nunca pisa una entrada que ya exista, un `no` incluido, y un `no` en cualquiera de sus dos identificadores vale para ambos. Si no puede leer o escribir el almacén, la captura sigue como antes.
 
 Para revocarlo, guardá un `no` (borrar la entrada no alcanza: la app la vuelve a crear en la captura siguiente):
 
@@ -56,11 +62,11 @@ gdbus call --session --dest org.freedesktop.impl.portal.PermissionStore \
 
 Con el `no` guardado no hay captura silenciosa: se abre la ventana de captura de GNOME. Con el tarball, el AUR o Homebrew, poné `ceibo-shot` en lugar de `Ceibo Shot`.
 
-Un monitor que no se puede identificar en la captura es un error, nunca otra pantalla. Wayland no le dice a las apps dónde está el cursor ni les deja registrar atajos globales ni ubicar ventanas: de ahí la extensión de GNOME, que pasa el rectángulo del monitor bajo el puntero con `--capture-at=X,Y,W,H` (sin ese dato, o si no coincide con ningún monitor, el principal o el primero), y la pantalla completa del overlay, que se pide a GTK en el mismo monitor capturado. El recorte de la captura del portal usa la disposición del compositor (lógica, o en píxeles con el modo físico de mutter), así que también vale con monitores de distinta escala.
+Un monitor que no se puede identificar en la captura es un error, nunca otra pantalla. Wayland no le dice a las apps dónde está el cursor ni les deja registrar atajos globales ni ubicar ventanas: de ahí la extensión de GNOME, que pasa el rectángulo del monitor bajo el puntero con `--capture-at=X,Y,W,H[,NAME]` (sin ese dato, o si no coincide con ningún monitor, el principal o el primero), y la pantalla completa del overlay, que se pide a GTK en el mismo monitor capturado. El recorte de la captura del portal usa la disposición del compositor (lógica, o en píxeles con el modo físico de mutter), así que también vale con monitores de distinta escala.
 
 ## Una sola instancia
 
-`tauri-plugin-single-instance` es el primer plugin: un segundo `ceibo-shot` le pasa sus argumentos a la instancia que corre y sale con código 0. Si el argumento es `--capture` o `--capture-at=X,Y,W,H`, la instancia en marcha abre el overlay. Es lo que hace funcionar la extensión de GNOME y un atajo del escritorio que ejecute `ceibo-shot --capture`.
+`tauri-plugin-single-instance` es el primer plugin: un segundo `ceibo-shot` le pasa sus argumentos a la instancia que corre y sale con código 0. Si el argumento es `--capture` o `--capture-at=X,Y,W,H[,NAME]`, la instancia en marcha abre el overlay. Es lo que hace funcionar la extensión de GNOME y un atajo del escritorio que ejecute `ceibo-shot --capture`.
 
 ## El atajo y los ajustes
 
