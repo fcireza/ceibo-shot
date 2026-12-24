@@ -23,7 +23,7 @@ On GNOME Wayland the capture needed terminal commands (portal permission, GNOME 
 - [x] T1 (S3, S4) Pointer from the extension, overlay on the captured monitor (route: worker; commit: 91f3709)
 - [x] T2 (S1, S4) Own portal permission (route: worker, own commit, native review: security; commits: 5b16056, f1f061a)
 - [ ] T3 (S2, S4) Extension inside the packages, enabled once (route: worker; commit: )
-- [ ] T4 (S5, S3, S4) The extension takes the picture silently (route: worker, own commit, native review: private data; commit: )
+- [x] T4 (S5, S3, S4) The extension takes the picture silently (route: worker, own commit, native review: private data; commit: 8cb693c)
 - [ ] T5 (S6) Validation in headless GNOME Shell (route: verify)
 
 Order: T2, T4, T3, T5.
@@ -39,3 +39,4 @@ Y validemos porque no me marca la pantalla en donde tengo el mouse sino que me t
 - L5: "Sigue ademas valida. Porque sigue haciendo el ruido nativo. Y no deberia"
 - L6: Evidence: xdg-desktop-portal-gnome's silent screenshot always goes through GNOME Shell's own screenshot code, which plays `screen-capture` and flashes; the portal has no option for it. `Shell.Screenshot.screenshot`/`screenshot_area` (GNOME 45 to main) play nothing by themselves. Debt: a capture from the tray, or without the extension, still goes through the portal and makes the sound.
 - L7: T2 native review approved 5b16056 (risk, resilience, reliability); advisories R1-001 (a "no" under either own id) and R4-001 (log a skipped grant) fixed; R3-001 (the store adapter has no committed test: it was run against the real xdg-permission-store in a container) stays for T5.
+- L8: T4 native review approved 8cb693c; advisory R1-001 (the docs must say that a stored "no" covers only portal captures and that disabling the extension stops the silent ones) goes in T3. Noted, not fixed: no time limit on the Shell callback (R3-001, never seen to fail), the picture-or-portal choice has no unit test (R3-003); R3-002 (real Shell run) is T5.
