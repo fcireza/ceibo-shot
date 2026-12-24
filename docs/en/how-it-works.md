@@ -62,7 +62,7 @@ gdbus call --session --dest org.freedesktop.impl.portal.PermissionStore \
   screenshot true screenshot 'Ceibo Shot' "['no']"
 ```
 
-With a stored `no` there is no silent capture: GNOME's own capture window opens. With the tarball, the AUR package or Homebrew, use `ceibo-shot` instead of `Ceibo Shot`.
+That `no` covers only captures through the portal: with it, GNOME's own capture window opens instead of the silent capture. Captures started from the [extension](#silent-capture-from-the-gnome-extension) do not use this permission; disabling the extension is what stops them (`gnome-extensions disable ceibo-shot@fcireza.github.io`). With the tarball, the AUR package or Homebrew, use `ceibo-shot` instead of `Ceibo Shot`.
 
 The monitor is the one under the cursor. On Wayland: from the GNOME extension it is the monitor under the pointer; from the tray or on other Wayland desktops it is the primary or first one. The code never uses `unsafe` (the workspace forbids it); OS access goes through safe crates.
 

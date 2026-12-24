@@ -11,6 +11,14 @@ In a Wayland session the extension also takes the picture of that monitor itself
 
 GNOME only (Ubuntu, Fedora, Arch with GNOME). Installing the app: [Installation](../docs/en/install.md); problems: [Troubleshooting](../docs/en/troubleshooting.md#linux). macOS and Windows have no GNOME Shell; there the app's own menu bar / tray and global shortcut are used.
 
+## With the packages
+
+The `.deb`, the `.rpm` and the AUR package install the extension in `/usr/share/gnome-shell/extensions/ceibo-shot@fcireza.github.io`: nothing to install or run by hand. After installing, log out, log back in and open Ceibo Shot once. On GNOME Wayland the app enables it once, when GNOME Shell knows it; if you disable it later it stays disabled. It does not do so on X11 (see [two shortcuts](#x11-two-shortcuts)) or while user extensions are turned off.
+
+A copy in `~/.local/share/gnome-shell/extensions` takes precedence over the packaged one and is not updated with the package. Remove it with `gnome-extensions uninstall ceibo-shot@fcireza.github.io`, then log out and back in.
+
+The zip below is for the `.tar.gz` and Homebrew installs.
+
 ## Install from the release zip
 
 ```sh
@@ -35,6 +43,8 @@ Then log out/in and enable it as above. `pack.sh` uses `gnome-extensions pack` w
 ## Change the shortcut
 
 Open the extension's preferences (the panel menu's **Ajustes del atajo…**, or `gnome-extensions prefs ceibo-shot@fcireza.github.io`) and type an accelerator such as `<Control><Alt>s`; press Apply. Or from a terminal:
+
+With the packaged extension, the `--schemadir` below is `/usr/share/gnome-shell/extensions/ceibo-shot@fcireza.github.io/schemas`.
 
 ```sh
 gsettings --schemadir ~/.local/share/gnome-shell/extensions/ceibo-shot@fcireza.github.io/schemas \

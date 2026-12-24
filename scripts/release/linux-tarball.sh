@@ -1,11 +1,12 @@
 #!/bin/bash
-# Linux x86_64: packs the release binary, the icons and a .desktop file into
+# Linux x86_64: packs the release binary, the icons, a .desktop file and the GNOME extension into
 # ceibo-shot-<v>-linux-x86_64.tar.gz (the file the Homebrew formula installs), and renames the
 # Tauri .deb and .rpm to the release names. Usage: linux-tarball.sh <version> <out-dir> [target-dir]
 set -euo pipefail
 version="${1:?usage: linux-tarball.sh <version> <out-dir> [target-dir]}"
 out="${2:?usage: linux-tarball.sh <version> <out-dir> [target-dir]}"
 target="${3:-target/release}"
+here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 icons="crates/ceibo-shot-app/icons"
 [ -x "$target/ceibo-shot" ] || { echo "Missing $target/ceibo-shot" >&2; exit 1; }
 mkdir -p "$out"
@@ -30,6 +31,8 @@ Terminal=false
 StartupNotify=false
 DESKTOP
 cp LICENSE "$pkg/LICENSE"
+# The AUR package installs it system wide.
+"$here/stage-gnome-extension.sh" "$pkg/gnome-extension"
 tar -C "$stage" -czf "$out/ceibo-shot-$version-linux-x86_64.tar.gz" "ceibo-shot-$version-linux-x86_64"
 # Tauri names: "Ceibo Shot_<v>_amd64.deb" / ceibo-shot_<v>_amd64.deb and ceibo-shot-<v>-1.x86_64.rpm.
 deb="$(find "$target/bundle/deb" -maxdepth 1 -name '*.deb' | head -n 1)"

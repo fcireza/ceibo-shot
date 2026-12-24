@@ -3,6 +3,8 @@
 
 mod capture;
 mod frame;
+#[cfg(target_os = "linux")]
+mod gnome_extension;
 mod notify;
 mod output;
 mod overlay;
@@ -166,6 +168,8 @@ fn main() {
                 eprintln!("ceibo-shot: shortcut unavailable: {e}");
             }
             updates::init(app.handle(), updater_on);
+            #[cfg(target_os = "linux")]
+            gnome_extension::enable_once(app.handle());
             tray::build(app.handle())?;
             #[cfg(target_os = "macos")]
             app.set_activation_policy(tauri::ActivationPolicy::Accessory);

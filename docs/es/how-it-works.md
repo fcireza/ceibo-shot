@@ -60,7 +60,7 @@ gdbus call --session --dest org.freedesktop.impl.portal.PermissionStore \
   screenshot true screenshot 'Ceibo Shot' "['no']"
 ```
 
-Con el `no` guardado no hay captura silenciosa: se abre la ventana de captura de GNOME. Con el tarball, el AUR o Homebrew, poné `ceibo-shot` en lugar de `Ceibo Shot`.
+Ese `no` alcanza solo a las capturas por el portal: con él, en lugar de la captura silenciosa se abre la ventana de captura de GNOME. Las capturas iniciadas desde la [extensión](#captura-silenciosa-desde-la-extensión-de-gnome) no usan este permiso; lo que las detiene es desactivar la extensión (`gnome-extensions disable ceibo-shot@fcireza.github.io`). Con el tarball, el AUR o Homebrew, poné `ceibo-shot` en lugar de `Ceibo Shot`.
 
 Un monitor que no se puede identificar en la captura es un error, nunca otra pantalla. Wayland no le dice a las apps dónde está el cursor ni les deja registrar atajos globales ni ubicar ventanas: de ahí la extensión de GNOME, que pasa el rectángulo del monitor bajo el puntero con `--capture-at=X,Y,W,H[,NAME]` (sin ese dato, o si no coincide con ningún monitor, el principal o el primero), y la pantalla completa del overlay, que se pide a GTK en el mismo monitor capturado. El recorte de la captura del portal usa la disposición del compositor (lógica, o en píxeles con el modo físico de mutter), así que también vale con monitores de distinta escala.
 

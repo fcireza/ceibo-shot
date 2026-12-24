@@ -5,6 +5,7 @@ pub mod about;
 pub mod bmp;
 pub mod cli;
 pub mod desktop;
+pub mod gnome_extension;
 pub mod monitor;
 pub mod notice;
 pub mod output;

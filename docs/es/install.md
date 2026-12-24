@@ -77,7 +77,7 @@ Las bibliotecas del sistema no vienen con Homebrew: instalá `webkit2gtk-4.1`, `
 
 X11 captura directo. **Wayland es experimental:** usa el portal `xdg-desktop-portal` Screenshot (necesita `xdg-desktop-portal` y el backend de tu escritorio, que puede pedir permiso una vez; en GNOME la app [se concede sola el permiso de capturas](how-it-works.md#permiso-de-captura-en-gnome-wayland), y ahí se explica cómo revocarlo). En Wayland:
 
-- la app no puede registrar un atajo global: en GNOME instalá la [extensión](#extensión-de-gnome); en otros escritorios usá **Capturar área** en el menú de la bandeja o asigná `ceibo-shot --capture` a un atajo de tu escritorio;
+- la app no puede registrar un atajo global: en GNOME usá la [extensión](#extensión-de-gnome) (incluida en el `.deb`, el `.rpm` y el AUR); en otros escritorios usá **Capturar área** en el menú de la bandeja o asigná `ceibo-shot --capture` a un atajo de tu escritorio;
 - desde la extensión de GNOME la captura es del monitor que está bajo el puntero; desde la bandeja o en otros escritorios Wayland, del principal o el primero, porque Wayland no le dice a las apps dónde está el cursor.
 
 ## Windows (experimental)
@@ -92,6 +92,12 @@ El instalador y el `.exe` portable no están firmados, así que SmartScreen pued
 ## Extensión de GNOME
 
 GNOME en Wayland no deja que una app registre un atajo global. La extensión agrega un botón en el panel superior (clic: capturar; clic derecho: **Capturar área** y **Ajustes del atajo…**) y el atajo Ctrl+Alt+S, y ambos ejecutan `ceibo-shot --capture-at=X,Y,W,H[,NAME]` con el rectángulo del monitor que está bajo el puntero (sin ese dato, `--capture`). En Wayland la captura iniciada ahí es [silenciosa](how-it-works.md#captura-silenciosa-desde-la-extensión-de-gnome) (sin ruido ni destello, sin portal); desde la bandeja o sin la extensión GNOME hace su sonido y el destello, y la app no los puede apagar. Sirve para GNOME 45 a 51; la app tiene que estar instalada y `ceibo-shot` en el `PATH`.
+
+**Con el `.deb`, el `.rpm` o el paquete del AUR no hay que instalar ni ejecutar nada:** la extensión viene en el paquete. Después de instalar, cerrá sesión, volvé a entrar y abrí Ceibo Shot una vez. En GNOME Wayland la app la activa sola, una única vez: si después la desactivás, no la vuelve a activar (tampoco si tenés apagadas las extensiones de usuario). En GNOME X11 no la activa: ahí la app ya registra su atajo.
+
+Una copia instalada antes desde el zip, en `~/.local/share/gnome-shell/extensions`, tiene prioridad sobre la del paquete y no se actualiza con él. Quitala con `gnome-extensions uninstall ceibo-shot@fcireza.github.io`, cerrá sesión y volvé a entrar (si queda desactivada: `gnome-extensions enable ceibo-shot@fcireza.github.io`).
+
+**Con el `.tar.gz` o Homebrew** se instala a mano desde el zip:
 
 ```sh
 gnome-extensions install --force ceibo-shot-gnome-extension-<versión>.zip
@@ -112,7 +118,7 @@ Cómo se actualiza depende de cómo la instalaste. **Ajustes → Actualizaciones
 - **Se actualizan solas** (**Instalar y reiniciar** en Ajustes): macOS con el `.dmg` o el `.zip` (fuera de Homebrew) y Windows, con el instalador o el portable. La app baja la versión nueva, verifica su firma, la instala y te pide reiniciar.
 - **Muestran el comando:** Homebrew, `brew upgrade --cask ceibo-shot` (macOS) o `brew upgrade ceibo-shot` (Linux); y los paquetes `.deb`/`.rpm`, que no están en un repositorio: bajá el paquete nuevo de [Releases](https://github.com/fcireza/ceibo-shot/releases/latest) y `sudo apt install ./ceibo-shot-<versión>-linux-x86_64.deb` o `sudo dnf install ./ceibo-shot-<versión>-linux-x86_64.rpm`.
 - **Linux, `.tar.gz`:** la versión y el enlace a [Releases](https://github.com/fcireza/ceibo-shot/releases/latest); descargá el nuevo. El AUR se reconstruye con `makepkg`.
-- **GNOME:** volvé a instalar el `ceibo-shot-gnome-extension-<versión>.zip` nuevo; la extensión no se actualiza sola.
+- **GNOME:** con el `.deb`, el `.rpm` o el AUR la extensión se actualiza con el paquete (cerrá sesión y volvé a entrar). Instalada desde el zip, volvé a instalar el `ceibo-shot-gnome-extension-<versión>.zip` nuevo; no se actualiza sola.
 
 **Qué hace la app:** solo contacta a GitHub (`github.com`) para buscar una versión nueva, y solo si **Buscar al iniciar la app** está activado (una vez por arranque) o si apretás **Buscar actualizaciones**; con el ajuste apagado no consulta nada por su cuenta. No envía datos tuyos ni telemetría: pide el archivo público de la última versión. Una compilación sin la clave de firma de las actualizaciones dice *Las actualizaciones no están disponibles en esta compilación* y no contacta a nadie. Linux nunca busca por su cuenta.
 
@@ -120,4 +126,4 @@ Cómo se actualiza depende de cómo la instalaste. **Ajustes → Actualizaciones
 
 - **macOS:** `brew uninstall --cask --zap ceibo-shot`, o mové `Ceibo Shot.app` a la papelera. Tus capturas no se tocan.
 - **Linux y Windows:** desinstalá con el gestor de paquetes (`apt remove ceibo-shot`, `dnf remove ceibo-shot`), con **Aplicaciones instaladas** de Windows, o borrá el binario. Los ajustes quedan en la carpeta de configuración (ver [Cómo funciona](how-it-works.md#dónde-se-guardan-los-datos)).
-- **GNOME:** `gnome-extensions disable ceibo-shot@fcireza.github.io` y `gnome-extensions uninstall ceibo-shot@fcireza.github.io`.
+- **GNOME:** la extensión del paquete se quita con el paquete. La instalada desde el zip: `gnome-extensions disable ceibo-shot@fcireza.github.io` y `gnome-extensions uninstall ceibo-shot@fcireza.github.io`.

@@ -30,7 +30,7 @@ Pick your system and the way you prefer: Homebrew or the files on [GitHub Releas
 | **macOS** (Apple Silicon and Intel) | `brew tap fcireza/ceibo-shot https://github.com/fcireza/ceibo-shot`<br>`brew trust fcireza/ceibo-shot` (Homebrew 7+)<br>`brew install --cask ceibo-shot` | `macos-universal.dmg` or `.zip` |
 | **Linux** (x86_64, glibc 2.36+) | the same first two lines, then `brew install ceibo-shot` | `linux-x86_64.deb`, `.rpm` or `.tar.gz`; AUR (`ceibo-shot-bin`) |
 | **Windows** (experimental) | | `windows-x86_64-setup.exe` or `windows-x86_64.zip` (portable) |
-| **GNOME** (Wayland) | | `ceibo-shot-gnome-extension-<version>.zip` |
+| **GNOME** (Wayland) | | included in `.deb`, `.rpm` and AUR (log out, log back in and open Ceibo Shot); with `.tar.gz` or Homebrew, `ceibo-shot-gnome-extension-<version>.zip` |
 
 The steps, how to verify a download and what to do the first time on each system are in [Installation](docs/en/install.md).
 

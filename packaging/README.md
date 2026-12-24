@@ -29,6 +29,10 @@ yay -S ceibo-shot-bin    # or paru -S ceibo-shot-bin
 
 Dependencies: `webkit2gtk-4.1`, `gtk3`, `libpipewire`; optional `xdg-desktop-portal` for Wayland capture.
 
+## GNOME extension
+
+The `.deb`, the `.rpm`, the release tarball and the AUR package carry the extension with its compiled schema (`scripts/release/stage-gnome-extension.sh`); the packages install it in `/usr/share/gnome-shell/extensions/ceibo-shot@fcireza.github.io`. After installing, log out, log back in and open Ceibo Shot once: on GNOME Wayland the app enables it. Nothing is run by hand. The PKGBUILD installs it only when the tarball has it (releases before this change do not). A copy in `~/.local/share/gnome-shell/extensions` takes precedence: remove it with `gnome-extensions uninstall ceibo-shot@fcireza.github.io`. Homebrew does not touch the system directories: use the release zip.
+
 ## Files
 
 - `aur/PKGBUILD`, `aur/.SRCINFO`: `pkgver` and `sha256sums` are updated automatically after each release by `scripts/release/update-brew.sh` (PR from the Update brew workflow). Pushing to the AUR is manual: see [`docs/RELEASING.md`](../docs/RELEASING.md#publish-to-the-aur-manual).
