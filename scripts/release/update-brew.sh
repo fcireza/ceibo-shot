@@ -265,8 +265,8 @@ run() {
   branch="$base"; n=1
   while git ls-remote --exit-code --heads origin "$branch" >/dev/null 2>&1; do
     if ! spent "$branch"; then
-      open_pr "$branch" "$title" "$body"
-      exit 0
+      # This run did not write that branch, so its PR never merges itself.
+      open_pr "$branch" "$title" "$body" leftover
     fi
     n=$((n + 1)); branch="$base-$n"
   done
@@ -308,6 +308,10 @@ open_pr() {
   local url
   url="$(gh pr create --base main --head "$1" --title "$2" --body "$3")"
   echo "$url"
+  if [ "$maintainer" = 1 ] && [ "${4:-}" = leftover ]; then
+    echo "::error::$url comes from a branch of an earlier run: check it and merge it by hand."
+    exit 1
+  fi
   if [ "$maintainer" = 1 ]; then
     gh pr merge "$url" --auto --merge \
       || { echo "::error::$url will not merge by itself (is \"Allow auto-merge\" on in the repository settings?): merge it by hand."; exit 1; }

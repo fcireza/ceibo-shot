@@ -21,6 +21,7 @@ case "$1 $2" in
     a="$(printf 'a%.0s' $(seq 1 64))"
     printf '%s  ceibo-shot-9.8.7-macos-universal.dmg\n%s  ceibo-shot-9.8.7-linux-x86_64.tar.gz\n' "$a" "$a" > "$out" ;;
   "pr list" | "workflow run") ;;
+  "api repos/o/r/compare/main...brew/ceibo-shot-9.8.7") echo ahead ;;
   "pr create") echo "https://github.com/o/r/pull/7" ;;
   "pr merge") [ -z "${NO_AUTO_MERGE:-}" ] || { echo "Auto merge is not allowed" >&2; exit 1; } ;;
   *) echo "unexpected gh $*" >&2; exit 1 ;;
@@ -44,6 +45,7 @@ scenario() {
     git config commit.gpgsign false
     git remote add origin "$tmp/$name.git"
     git config "url.$tmp/$name.git.insteadOf" https://github.com/o/r.git
+    [ "$name" != leftover ] || git push -q origin main:brew/ceibo-shot-9.8.7
     env PATH="$tmp/bin:$PATH" GH_LOG="$tmp/$name.log" REPO=o/r GH_TOKEN=bot "$@" \
       "$repo/scripts/release/update-brew.sh" run
   ) > "$tmp/$name.out" 2>&1 || rc=$?
@@ -76,4 +78,10 @@ done
 # The PR exists but cannot merge itself: a red run too.
 scenario noauto 1 BREW_PR_TOKEN=mine NO_AUTO_MERGE=1
 says noauto "::error::"
+
+# A branch some earlier run left without a PR: this run did not write its content, so a person merges it.
+scenario leftover 1 BREW_PR_TOKEN=mine
+called leftover "mine pr create --base main --head brew/ceibo-shot-9.8.7"
+not_called leftover "pr merge"
+says leftover "::error::"
 echo "update-brew run: all tests passed"
