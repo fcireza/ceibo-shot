@@ -2,7 +2,6 @@
 //! GNOME Shell shows the portal's dialog only for the focused app and a tray app never is.
 //! The decisions are in [`ceibo_shot_core::portal_permission`].
 
-use std::collections::HashMap;
 use std::time::Duration;
 
 use ashpd::zbus::{Connection, Error, OwnedVariant, Proxy};
@@ -25,8 +24,11 @@ pub fn grant() {
         Err(e) => return eprintln!("ceibo-shot: cannot read the process's cgroup: {e}"),
     };
     let Some(app_id) = portal_permission::app_id(&cgroup) else {
-        return;
+        return eprintln!("ceibo-shot: no app id, so no screenshot permission is stored");
     };
+    if !portal_permission::is_own(&app_id) {
+        return eprintln!("ceibo-shot: running as {app_id:?}: no screenshot permission is stored");
+    }
     let timeout = Duration::from_millis(requirements::PROBE_CALL_TIMEOUT_MS);
     match requirements::block_on_until(store(&app_id), timeout) {
         Some(Ok(())) => {}
@@ -38,13 +40,10 @@ pub fn grant() {
 async fn store(app_id: &str) -> Result<(), Error> {
     let connection = Connection::session().await?;
     let proxy = Proxy::new(&connection, STORE, STORE_PATH, STORE).await?;
-    let lookup: Result<(HashMap<String, Vec<String>>, OwnedVariant), Error> =
+    let lookup: Result<(portal_permission::Entries, OwnedVariant), Error> =
         proxy.call("Lookup", &(SCREENSHOT, SCREENSHOT)).await;
     let allowed = match &lookup {
-        Ok((entries, _)) => {
-            let ids: Vec<&str> = entries.keys().map(String::as_str).collect();
-            portal_permission::may_store(app_id, Ok(&ids))
-        }
+        Ok((entries, _)) => portal_permission::may_store(app_id, Ok(entries)),
         Err(Error::MethodError(name, ..)) => {
             portal_permission::may_store(app_id, Err(name.as_str()))
         }
@@ -52,14 +51,7 @@ async fn store(app_id: &str) -> Result<(), Error> {
     };
     if !allowed {
         // An existing entry is left alone; any other lookup error is reported.
-        return match lookup {
-            Err(Error::MethodError(name, ..))
-                if name.as_str() == portal_permission::STORE_NOT_FOUND =>
-            {
-                Ok(())
-            }
-            other => other.map(drop),
-        };
+        return lookup.map(drop);
     }
     proxy
         .call(

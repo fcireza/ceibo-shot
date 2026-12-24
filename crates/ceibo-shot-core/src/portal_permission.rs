@@ -2,6 +2,9 @@
 //! dialog only for the focused app, so a tray app is refused with nothing stored; the app
 //! stores the permission itself. This module decides for which id, and whether it may.
 
+/// The store's `screenshot` entry: the permissions of each app id.
+pub type Entries = std::collections::HashMap<String, Vec<String>>;
+
 /// The permission store's error for a table or id that does not exist yet.
 pub const STORE_NOT_FOUND: &str = "org.freedesktop.portal.Error.NotFound";
 
@@ -17,12 +20,24 @@ pub fn app_id(cgroup: &str) -> Option<String> {
     app_id_of_unit(user_unit(cgroup)?)
 }
 
-/// Whether to store the permission for `app_id`. `lookup` is the store's answer for the
-/// `screenshot` entry: the app ids it holds, or the D-Bus name of the error.
-pub fn may_store(app_id: &str, lookup: Result<&[&str], &str>) -> bool {
+/// Whether `app_id` is one of Ceibo Shot's.
+pub fn is_own(app_id: &str) -> bool {
     OWN_IDS.contains(&app_id)
+}
+
+/// Whether to store the permission for `app_id`. `lookup` is the store's answer for the
+/// `screenshot` entry, or the D-Bus name of the error. A `no` under either of our ids counts.
+pub fn may_store(app_id: &str, lookup: Result<&Entries, &str>) -> bool {
+    is_own(app_id)
         && match lookup {
-            Ok(ids) => !ids.contains(&app_id),
+            Ok(entries) => {
+                let refused = |id: &&str| {
+                    entries
+                        .get(*id)
+                        .is_some_and(|stored| stored.iter().any(|p| p == "no"))
+                };
+                !entries.contains_key(app_id) && !OWN_IDS.iter().any(refused)
+            }
             Err(name) => name == STORE_NOT_FOUND,
         }
 }
@@ -213,13 +228,24 @@ mod tests {
         assert_eq!(app_id(text).as_deref(), Some("y"));
     }
 
+    fn entries(stored: &[(&str, &str)]) -> Entries {
+        stored
+            .iter()
+            .map(|(id, value)| (id.to_string(), vec![value.to_string()]))
+            .collect()
+    }
+
     #[test]
     fn it_stores_only_when_there_is_no_entry_for_the_app() {
         assert!(may_store("Ceibo Shot", Err(STORE_NOT_FOUND)));
-        assert!(may_store("Ceibo Shot", Ok(&[])));
-        assert!(may_store("Ceibo Shot", Ok(&["", "org.a.B"])));
-        // Any stored value, "no" included, is an entry.
-        assert!(!may_store("Ceibo Shot", Ok(&["Ceibo Shot"])));
+        assert!(may_store("Ceibo Shot", Ok(&entries(&[]))));
+        let others = entries(&[("", "no"), ("org.a.B", "no")]);
+        assert!(may_store("Ceibo Shot", Ok(&others)));
+        // Any stored value is an entry.
+        for value in ["yes", "no", "ask"] {
+            let own = entries(&[("Ceibo Shot", value)]);
+            assert!(!may_store("Ceibo Shot", Ok(&own)), "{value}");
+        }
         for error in [
             "org.freedesktop.DBus.Error.ServiceUnknown",
             "org.freedesktop.DBus.Error.AccessDenied",
@@ -230,17 +256,22 @@ mod tests {
     }
 
     #[test]
-    fn only_the_ids_of_ceibo_shot_are_stored() {
-        // Its launcher entry: the packages' and the tarball's.
-        assert!(may_store("ceibo-shot", Ok(&["Ceibo Shot"])));
-        // Started from another program without a unit of its own, the id is that program's.
-        assert!(!may_store("org.gnome.Terminal", Err(STORE_NOT_FOUND)));
-        assert!(!may_store("code", Ok(&[])));
+    fn a_no_under_either_own_id_refuses_both() {
+        let yes = entries(&[("Ceibo Shot", "yes")]);
+        assert!(may_store("ceibo-shot", Ok(&yes)));
+        let no = entries(&[("Ceibo Shot", "no")]);
+        assert!(!may_store("ceibo-shot", Ok(&no)));
+        let no = entries(&[("ceibo-shot", "no")]);
+        assert!(!may_store("Ceibo Shot", Ok(&no)));
     }
 
     #[test]
-    fn the_empty_id_is_never_stored() {
+    fn only_the_ids_of_ceibo_shot_are_stored() {
+        // Started from another program without a unit of its own, the id is that program's.
+        assert!(!may_store("org.gnome.Terminal", Err(STORE_NOT_FOUND)));
+        assert!(!may_store("code", Ok(&entries(&[]))));
+        // The empty id is shared by every unsandboxed app.
         assert!(!may_store("", Err(STORE_NOT_FOUND)));
-        assert!(!may_store("", Ok(&[])));
+        assert!(!may_store("", Ok(&entries(&[]))));
     }
 }
