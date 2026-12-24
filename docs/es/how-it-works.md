@@ -35,7 +35,7 @@ Si la captura llega justo después de iniciar la app (la extensión de GNOME arr
 | macOS | `xcap` (CoreGraphics), con el permiso de Grabación de pantalla. Sin el permiso macOS solo entrega el fondo de pantalla, por eso se comprueba antes de cada captura. |
 | Windows | `xcap`. Cubre el monitor donde está el cursor, la barra de tareas incluida. Experimental. |
 | Linux X11 | `xcap` (xcb). La geometría de X11 se desescala (`Xft.dpi / 96`) para trabajar en píxeles físicos. |
-| Linux Wayland | El portal `xdg-desktop-portal` Screenshot, no interactivo (con un límite de 30 segundos, un diálogo de permiso incluido): captura todo el escritorio de una vez y se recorta al monitor elegido. La app borra el archivo que deja el portal. Si no hay portal, prueba las vías propias de `xcap` (GNOME Shell, wlroots). Experimental. |
+| Linux Wayland | El portal `xdg-desktop-portal` Screenshot, no interactivo (con un límite de 30 segundos, un diálogo de permiso incluido): captura todo el escritorio de una vez y se recorta al monitor elegido. Si el portal la rechaza, se pide una vez más con la ventana de captura del escritorio (otros 30 segundos), donde hay que elegir la pantalla completa. La app borra el archivo que deja el portal. Si no hay portal, prueba las vías propias de `xcap` (GNOME Shell, wlroots). Experimental. |
 
 Un monitor que no se puede identificar es un error, nunca otra pantalla. Wayland no le dice a las apps dónde está el cursor ni les deja registrar atajos globales ni ubicar ventanas: de ahí el monitor principal fijo, la pantalla completa del overlay y la extensión de GNOME.
 

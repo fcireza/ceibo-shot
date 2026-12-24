@@ -36,7 +36,7 @@ Ceibo Shot allows one running instance. Starting it again hands its arguments to
 | --- | --- |
 | macOS | [xcap](https://crates.io/crates/xcap) (CoreGraphics); needs the Screen Recording permission. |
 | Linux X11 | xcap over xcb. The geometry xcap reports is un-scaled to physical pixels so fractional DPI settings do not break the monitor match. |
-| Linux Wayland | One non-interactive `xdg-desktop-portal` Screenshot request (30 s limit) of the whole desktop, cropped to the target monitor; the file the portal writes is deleted. Without a portal, xcap's own Wayland paths (GNOME Shell, wlroots) are tried. The app cannot register a global shortcut and does not know the cursor position, so it always uses the primary monitor. |
+| Linux Wayland | One non-interactive `xdg-desktop-portal` Screenshot request (30 s limit) of the whole desktop, cropped to the target monitor. If the portal refuses it, one more request opens the desktop's own capture window (another 30 s), where you pick the full screen. The file the portal writes is deleted. Without a portal, xcap's own Wayland paths (GNOME Shell, wlroots) are tried. The app cannot register a global shortcut and does not know the cursor position, so it always uses the primary monitor. |
 | Windows | xcap; physical pixels at each monitor's own scale; the overlay is borderless fullscreen (covers the taskbar). |
 
 The monitor is the one under the cursor (on Wayland, the primary one). The code never uses `unsafe` (the workspace forbids it); OS access goes through safe crates.
