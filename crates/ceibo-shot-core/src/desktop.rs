@@ -123,6 +123,23 @@ pub fn portal_crop(target: Target, monitors: &[Target], image: (u32, u32)) -> Re
     })
 }
 
+/// Where `target` sits in a screenshot taken with the desktop's own capture window, where the
+/// person may pick the whole desktop (see [`portal_crop`]) or one screen, which is used whole.
+/// An area or a window has another shape and would be stretched over the screen: an error.
+pub fn interactive_crop(
+    target: Target,
+    monitors: &[Target],
+    image: (u32, u32),
+) -> Result<Rect, String> {
+    portal_crop(target, monitors, image)
+        .or_else(|_| portal_crop(target, &[target], image))
+        .map_err(|_| {
+            "Elegí la pantalla completa, no un área ni una ventana, y probá de nuevo: el área \
+             se marca después en Ceibo Shot."
+                .to_string()
+        })
+}
+
 /// The local path of a `file://` URI (empty or `localhost` host), percent-decoded. `None` for
 /// any other scheme, a remote host or an invalid encoding.
 pub fn file_uri_path(uri: &str) -> Option<String> {
@@ -167,6 +184,11 @@ pub fn portal_missing(error: &str) -> bool {
 pub enum PortalFailure {
     /// The person (or the desktop's permission store) refused the screenshot.
     Denied,
+    /// The portal answered with its generic failure (response 2): a stored "no" for apps
+    /// without an id, a dismissed permission dialog, or a backend that failed.
+    Refused,
+    /// The person closed the desktop's own capture window.
+    Cancelled,
     /// No xdg-desktop-portal, or no backend that implements Screenshot.
     Missing,
     /// No reply in time (a permission dialog nobody answered, a hung backend).
@@ -183,6 +205,11 @@ impl PortalFailure {
                              capture la pantalla en los ajustes de privacidad de tu \
                              escritorio y probá de nuevo."
                 .to_string(),
+            Self::Refused => "El escritorio rechazó la captura, también con su propia ventana \
+                              de captura. Revisá el permiso de capturas de pantalla y que esté \
+                              instalado el backend de xdg-desktop-portal de tu escritorio."
+                .to_string(),
+            Self::Cancelled => "Se canceló la captura.".to_string(),
             Self::Missing => "Las capturas en Wayland necesitan xdg-desktop-portal y el \
                               backend de tu escritorio (por ejemplo xdg-desktop-portal-gnome \
                               o xdg-desktop-portal-kde)."
@@ -192,6 +219,21 @@ impl PortalFailure {
                 .to_string(),
             Self::Other(reason) => format!("no se pudo capturar la pantalla: {reason}"),
         }
+    }
+}
+
+/// Runs `request(false)`, a silent screenshot; when the portal refuses it, runs `request(true)`,
+/// which shows the desktop's own capture window and needs no stored permission. No other
+/// failure is retried.
+pub fn with_interactive_retry<T>(
+    mut request: impl FnMut(bool) -> Result<T, PortalFailure>,
+) -> Result<T, PortalFailure> {
+    match request(false) {
+        Err(PortalFailure::Refused) => request(true).map_err(|failure| match failure {
+            PortalFailure::Denied => PortalFailure::Cancelled,
+            other => other,
+        }),
+        other => other,
     }
 }
 
@@ -432,5 +474,81 @@ mod tests {
             PortalFailure::Other("timeout".into()).message(),
             "no se pudo capturar la pantalla: timeout"
         );
+    }
+
+    /// Runs the retry with scripted answers; returns the result and the requests it made.
+    fn retried(answers: &[Result<u8, PortalFailure>]) -> (Result<u8, PortalFailure>, Vec<bool>) {
+        let mut asked = Vec::new();
+        let result = with_interactive_retry(|interactive| {
+            asked.push(interactive);
+            answers[asked.len() - 1].clone()
+        });
+        (result, asked)
+    }
+
+    #[test]
+    fn only_a_refused_silent_request_is_retried_interactively() {
+        use PortalFailure::*;
+        assert_eq!(retried(&[Ok(1)]), (Ok(1), vec![false]));
+        assert_eq!(retried(&[Err(Refused), Ok(2)]), (Ok(2), vec![false, true]));
+        for failure in [Denied, Missing, NoAnswer, Other("x".into())] {
+            assert_eq!(
+                retried(&[Err(failure.clone())]),
+                (Err(failure), vec![false])
+            );
+        }
+        assert_eq!(
+            retried(&[Err(Refused), Err(Refused)]),
+            (Err(Refused), vec![false, true])
+        );
+        // Closing the desktop's own capture window is a cancel, not a missing permission.
+        assert_eq!(
+            retried(&[Err(Refused), Err(Denied)]),
+            (Err(Cancelled), vec![false, true])
+        );
+    }
+
+    #[test]
+    fn an_interactive_capture_may_be_the_desktop_or_one_screen() {
+        let left = mon(0, 0, 1920, 1080);
+        let right = mon(1920, 0, 1920, 1080);
+        let all = [left, right];
+        // The whole desktop is cropped as usual.
+        assert_eq!(
+            interactive_crop(right, &all, (3840, 1080)),
+            portal_crop(right, &all, (3840, 1080))
+        );
+        // One screen, at any scale, is used whole.
+        assert_eq!(
+            interactive_crop(right, &all, (2880, 1620)),
+            Ok(Rect {
+                x: 0,
+                y: 0,
+                width: 2880,
+                height: 1620
+            })
+        );
+        // An area or a window would be stretched over the screen.
+        for image in [(500, 500), (0, 1080), (1920, 0)] {
+            assert_eq!(
+                interactive_crop(right, &all, image),
+                Err(
+                    "Elegí la pantalla completa, no un área ni una ventana, y probá de nuevo: \
+                     el área se marca después en Ceibo Shot."
+                        .to_string()
+                )
+            );
+        }
+    }
+
+    #[test]
+    fn refused_and_cancelled_captures_have_their_own_messages() {
+        assert_eq!(
+            PortalFailure::Refused.message(),
+            "El escritorio rechazó la captura, también con su propia ventana de captura. Revisá \
+             el permiso de capturas de pantalla y que esté instalado el backend de \
+             xdg-desktop-portal de tu escritorio."
+        );
+        assert_eq!(PortalFailure::Cancelled.message(), "Se canceló la captura.");
     }
 }

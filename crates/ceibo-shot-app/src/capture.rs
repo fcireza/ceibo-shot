@@ -90,7 +90,8 @@ fn source(m: &xcap::Monitor) -> Source {
     }
 }
 
-/// Wayland: one non-interactive portal screenshot of the whole desktop, cropped to `target`.
+/// Wayland: a silent portal screenshot of the whole desktop, cropped to `target`; if the portal
+/// refuses it, one more taken with the desktop's own capture window.
 /// Without a portal, xcap's own Wayland paths (GNOME Shell, wlroots) are tried instead.
 #[cfg(target_os = "linux")]
 pub struct PortalCapturer;
@@ -98,10 +99,15 @@ pub struct PortalCapturer;
 #[cfg(target_os = "linux")]
 impl Capturer for PortalCapturer {
     fn capture(&self, target: Target, desktop: &[Target]) -> Result<RgbaImage, String> {
-        use ceibo_shot_core::desktop::{portal_crop, PortalFailure};
+        use ceibo_shot_core::desktop::{
+            interactive_crop, portal_crop, with_interactive_retry, PortalFailure,
+        };
 
-        let image = match portal_screenshot() {
-            Ok(image) => image,
+        let shot = with_interactive_retry(|interactive| {
+            portal_screenshot(interactive).map(|image| (image, interactive))
+        });
+        let (image, interactive) = match shot {
+            Ok(shot) => shot,
             Err(PortalFailure::Missing) => {
                 return XcapCapturer.capture(target, desktop).map_err(|e| {
                     format!(
@@ -112,12 +118,17 @@ impl Capturer for PortalCapturer {
             }
             Err(failure) => return Err(failure.message()),
         };
-        let rect = portal_crop(target, desktop, image.dimensions())?;
+        let crop = if interactive {
+            interactive_crop
+        } else {
+            portal_crop
+        };
+        let rect = crop(target, desktop, image.dimensions())?;
         Ok(image::imageops::crop_imm(&image, rect.x, rect.y, rect.width, rect.height).to_image())
     }
 }
 
-/// How long the portal may take, a first-time permission dialog included.
+/// How long each portal request may take, a first-time permission dialog included.
 #[cfg(target_os = "linux")]
 const PORTAL_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(30);
 
@@ -125,12 +136,14 @@ const PORTAL_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(30);
 /// answers must not hold the one-capture-at-a-time guard forever. A late answer is still read
 /// and its file deleted by the helper; only the result is dropped.
 #[cfg(target_os = "linux")]
-fn portal_screenshot() -> Result<RgbaImage, ceibo_shot_core::desktop::PortalFailure> {
+fn portal_screenshot(
+    interactive: bool,
+) -> Result<RgbaImage, ceibo_shot_core::desktop::PortalFailure> {
     use ceibo_shot_core::desktop::PortalFailure;
 
     let (tx, rx) = std::sync::mpsc::channel();
     std::thread::spawn(move || {
-        let _ = tx.send(portal_request());
+        let _ = tx.send(portal_request(interactive));
     });
     rx.recv_timeout(PORTAL_TIMEOUT)
         .unwrap_or(Err(PortalFailure::NoAnswer))
@@ -138,14 +151,14 @@ fn portal_screenshot() -> Result<RgbaImage, ceibo_shot_core::desktop::PortalFail
 
 /// Asks the portal for a screenshot, reads it and deletes the file the portal wrote.
 #[cfg(target_os = "linux")]
-fn portal_request() -> Result<RgbaImage, ceibo_shot_core::desktop::PortalFailure> {
+fn portal_request(interactive: bool) -> Result<RgbaImage, ceibo_shot_core::desktop::PortalFailure> {
     use ashpd::desktop::{screenshot::Screenshot, ResponseError};
     use ceibo_shot_core::desktop::{file_uri_path, portal_missing, PortalFailure};
 
     // Callers run on their own thread, never inside the async runtime.
     let reply = tauri::async_runtime::block_on(async {
         Screenshot::request()
-            .interactive(false)
+            .interactive(interactive)
             .modal(false)
             .send()
             .await?
@@ -154,11 +167,7 @@ fn portal_request() -> Result<RgbaImage, ceibo_shot_core::desktop::PortalFailure
     let uri = match reply {
         Ok(shot) => shot.uri().as_str().to_string(),
         Err(ashpd::Error::Response(ResponseError::Cancelled)) => return Err(PortalFailure::Denied),
-        Err(ashpd::Error::Response(ResponseError::Other)) => {
-            return Err(PortalFailure::Other(
-                "el portal de capturas informó una falla".to_string(),
-            ))
-        }
+        Err(ashpd::Error::Response(ResponseError::Other)) => return Err(PortalFailure::Refused),
         Err(ashpd::Error::PortalNotFound(_)) => return Err(PortalFailure::Missing),
         // Not running, no backend, or a backend without Screenshot: a D-Bus error, not
         // PortalNotFound.
