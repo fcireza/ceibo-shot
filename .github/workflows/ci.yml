@@ -300,6 +300,7 @@ jobs:
           ./scripts/release/test-check-release-assets.sh
           ./scripts/release/test-updater-signing.sh
           ./scripts/release/update-brew.sh self-test
+          ./scripts/release/test-update-brew-run.sh
 
   secrets-scan:
     name: secrets-scan

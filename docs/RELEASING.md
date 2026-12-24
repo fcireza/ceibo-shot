@@ -12,7 +12,7 @@ The other CI jobs (below) are not required checks, but a red one is a reason not
 - `package (macos-15)`, `package (linux, rust:1-bookworm)`, `package (windows-2025)`: build the installers exactly like the Release workflow, with the same scripts (`scripts/release/build-macos.sh`, `build-linux.sh`, `build-windows.sh`, `install-tauri-cli.sh`, `linux-build-deps.sh`), so a bundling failure shows up before a tag. Linux runs in the same digest-pinned `rust:1-bookworm` container as `build-linux` (the two digests must match; `workflows-lint` checks it). The files are kept 7 days as the `ci-dist-*` artifacts. `package (asset gate)` then runs the release gate (`check-release-assets.sh`) on them, so the file names stay in step with the release.
 - `gnome-extension (lint)`: ESLint with the GNOME Shell rules (`gnome-extension/eslint.config.mjs`, pinned `eslint` and `@eslint/js` in `gnome-extension/package.json` + `package-lock.json`, installed outside the checkout with `npm ci`).
 - `brew-formula (ubuntu-latest)`: copies `Formula/ceibo-shot.rb` into a local tap on the runner's Homebrew and runs `brew style`, `brew audit --strict`, `brew install` (downloads the released tarball named in the formula, 3 attempts) and `brew test`.
-- `workflows-lint`: `zizmor` 1.33.1 (security audit of the workflows; the wheel is installed with `--require-hashes`), that every workflow uses the same `rust:1-bookworm` digest, `bash -n` of the release scripts and their tests (`scripts/release/test-should-rerun-failed.sh`, `test-next-version.sh`, `test-release-notes.sh`, `test-release-decision.sh`, `test-make-latest-json.sh`, `test-check-release-assets.sh`, `update-brew.sh self-test`).
+- `workflows-lint`: `zizmor` 1.33.1 (security audit of the workflows; the wheel is installed with `--require-hashes`), that every workflow uses the same `rust:1-bookworm` digest, `bash -n` of the release scripts and their tests (`scripts/release/test-should-rerun-failed.sh`, `test-next-version.sh`, `test-release-notes.sh`, `test-release-decision.sh`, `test-make-latest-json.sh`, `test-check-release-assets.sh`, `update-brew.sh self-test`, `test-update-brew-run.sh`).
 - `secrets-scan`: `gitleaks` 8.30.1 over the full history (the binary is checked against a pinned SHA-256).
 - `.github/workflows/rerun-failed-runner-jobs.yml`: after a failed **CI** or **Release** run, reruns the failed jobs only when every failed or cancelled job never got a runner (GitHub cancels a job that waits about 15 minutes for one), at most 3 attempts in total. Real failures are never rerun. In **Release** runs and in the CI runs of the brew bot branches (`brew/*`: the `pull_request` run or the `workflow_dispatch` the automation starts) a job cancelled without a single started step also counts, even if a runner name was recorded. The decision is `scripts/release/should-rerun-failed.sh`, tested by `scripts/release/test-should-rerun-failed.sh`; the workflow runs the copy on `main`.
 - Bumping a pin: the container digest lives in `ci.yml` and `release.yml` (change both); the Tauri CLI version in `scripts/release/install-tauri-cli.sh`; zizmor and gitleaks versions and hashes in `ci.yml`. After the Formula changes (a release), `brew-formula` re-checks it.
@@ -41,7 +41,7 @@ PR merged to main ──► Release (release.yml): version, build, tag, publish 
 3. After every build is green, `publish` runs the asset gate, creates the tag `vX.Y.Z` at the pushed commit and
    publishes the GitHub Release with the notes (`scripts/release/release-notes.sh`, regenerated for the commits since the
    previous tag, plus a short Spanish footer) and the assets below. The tag exists only if the whole release succeeded.
-4. When Release succeeds, **Update brew** opens `chore(brew): ceibo-shot <v>` (next section) and you land it.
+4. When Release succeeds, **Update brew** opens `chore(brew): ceibo-shot <v>` (next section), which merges itself after CI.
 
 The release note is in Spanish: *Novedades* (feat), *Arreglos* (fix, perf, revert), *Otros cambios*
 (`refactor` and subjects that are not Conventional Commits), each line with the subject and the short SHA, and the compare link
@@ -65,7 +65,7 @@ Nothing for the release: merge your PR to main (title in Conventional Commits). 
 - **Force a release**: land at least one `fix` or `feat` commit (or a `!`/`BREAKING CHANGE:`).
 - **Try the build without releasing**: Actions → **Release** → *Run workflow* (dry run, below).
 - Watch Actions → **Release** (about 30-60 min). If a build job never got a runner, `rerun-failed-runner-jobs.yml` reruns it; otherwise use *Re-run failed jobs*. If the run fails, **Release failure** opens an issue (below).
-- Pull requests → **chore(brew): ceibo-shot X.Y.Z**: approve its CI run if it waits, approve the PR and merge (see the brew section).
+- Nothing for Homebrew either: its PR merges itself. If **Update brew** fails, see the brew section.
 - Only for Arch users: publish the AUR package by hand (below).
 
 ### Release assets
@@ -173,8 +173,10 @@ When a **Release** run succeeds (a Release run that did not publish is a no-op f
 opens a PR `brew/ceibo-shot-<v>` titled `chore(brew): ceibo-shot <v>`. It never moves a file backwards and skips a
 file whose asset is missing from `SHA256SUMS` with a warning.
 
-- Setting needed once: Settings → Actions → General → *Allow GitHub Actions to create and approve pull requests*.
-- The PR is opened by `github-actions`, so landing it needs a maintainer (seen on v0.1.0, PR #5): approve its `pull_request` CI run (Actions shows it as *approval required*), approve the PR (the `protect-main` ruleset requires approval for unattributed bot commits), then merge once the three `rust (...)` checks pass. The script also starts CI on the brew branch with `workflow_dispatch`; those checks pass on the commit but do not count for the PR.
+- **It lands by itself.** The PR is opened with the maintainer's token (secret `BREW_PR_TOKEN`), so CI runs on it, it needs no approval, and auto-merge lands it when the three `rust (...)` checks pass. Homebrew is up to date some 20 minutes after the release.
+- **Token, once and at every expiry:** a [fine-grained personal access token](https://github.com/settings/personal-access-tokens/new) with *Only select repositories* → `ceibo-shot` and the repository permissions *Contents: Read and write* and *Pull requests: Read and write*. Store it with `gh secret set BREW_PR_TOKEN --repo fcireza/ceibo-shot` (it asks for the value; never paste it in a command, an issue or a chat).
+- **Settings, once:** Settings → General → *Allow auto-merge*, and for the fallback below Settings → Actions → General → *Allow GitHub Actions to create and approve pull requests*.
+- **Without the token, or once it expired,** `github-actions` opens the PR and the **Update brew** run fails, so that GitHub notifies it. That PR needs a person: approve its `pull_request` CI run (Actions shows it as *approval required*), approve the PR (the `protect-main` ruleset requires approval for unattributed bot commits) and merge it.
 - The cask and formula start with placeholder `0.0.0` and zero hashes; the first release replaces them.
 - Run the update by hand from Actions → **Update brew** → *Run workflow*.
 - The PKGBUILD starts with placeholder `0.0.0` and a zero hash too.
