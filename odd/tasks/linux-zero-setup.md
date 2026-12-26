@@ -24,8 +24,8 @@ On GNOME Wayland the capture needed terminal commands (portal permission, GNOME 
 - [x] T2 (S1, S4) Own portal permission (route: worker, own commit, native review: security; commits: 5b16056, f1f061a)
 - [x] T3 (S2, S4) Extension inside the packages, enabled once (route: worker; commit: 2a2081f)
 - [x] T4 (S5, S3, S4) The extension takes the picture silently (route: worker, own commit, native review: private data; commit: 8cb693c)
-- [ ] T6 (S3) Overlay size and position on scaled Wayland monitors: D1, D2, P1 of L10 (route: worker; commit: )
-- [ ] T5 (S6) Validation in headless GNOME Shell (route: verify)
+- [x] T6 (S3) Overlay size and position on scaled Wayland monitors: D1, D2, P1 of L10 (route: worker; commit: the one that adds this line)
+- [x] T5 (S6) Validation in headless GNOME Shell (route: verify)
 
 Order: T2, T4, T3, T5.
 
@@ -43,3 +43,4 @@ Y validemos porque no me marca la pantalla en donde tengo el mouse sino que me t
 - L8: T4 native review approved 8cb693c; advisory R1-001 (the docs must say that a stored "no" covers only portal captures and that disabling the extension stops the silent ones) goes in T3. Noted, not fixed: no time limit on the Shell callback (R3-001, never seen to fail), the picture-or-portal choice has no unit test (R3-003); R3-002 (real Shell run) is T5.
 - L9: T3: the automatic enable is for GNOME Wayland only: on X11 the app registers Ctrl+Alt+S itself and the two would fight for it (S4). The marker of "enabled once" is a file beside settings.json, because Settings saves the whole object. The real .deb and .rpm (aarch64 container) carry the extension with its compiled schema.
 - L10: T5 first run (Ubuntu 24.04 arm64, GNOME 46, headless, packages of 2a2081f): S1, S2, S5 met; S3 met at 100% only. Defects with a monitor at 200%: D1 the overlay starts below the panel (this branch; ec9c271 starts at y=0), D2 mixed 200%/100% gives an overlay of the wrong size, sometimes on the other monitor, P1 (already in ec9c271) the overlay is oversized at 200%. Not shipped until fixed and validated again. Noted: an app first started by the extension runs in the Shell unit, has no app id, and its first tray capture shows the GNOME dialog.
+- L11: T6: a `resizable(false)` window keeps its last requested size (at least 800x600) as min and max size; when that does not fit the monitor, mutter drops the fullscreen state and places it like a normal window. Fix: free those limits on Wayland. Same GNOME 46 harness as L10, 13 scale layouts (100/150/200%, fractional scaling on and off, A-B-A and `--capture`): all exact with the fix, 7 layouts at 50% or less without it. S1, S2 and S5 keep their L10 verdict: the fix touches only the window size hints. Still unverified: physical monitors, x86_64, GNOME other than 46, KDE and wlroots; whether X11 has a related problem with monitors of different sizes was not checked (debt).

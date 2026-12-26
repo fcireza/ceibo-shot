@@ -35,7 +35,7 @@ pub struct Timings {
 }
 
 pub fn create(app: &AppHandle) -> tauri::Result<WebviewWindow> {
-    WebviewWindowBuilder::new(app, LABEL, WebviewUrl::App("overlay.html".into()))
+    let window = WebviewWindowBuilder::new(app, LABEL, WebviewUrl::App("overlay.html".into()))
         .title("Ceibo Shot")
         .visible(false)
         .decorations(false)
@@ -45,7 +45,46 @@ pub fn create(app: &AppHandle) -> tauri::Result<WebviewWindow> {
         .shadow(false)
         .accept_first_mouse(true)
         .visible_on_all_workspaces(true)
-        .build()
+        .build()?;
+    #[cfg(target_os = "linux")]
+    if crate::capture::wayland() {
+        unpin_size(&window)?;
+    }
+    Ok(window)
+}
+
+/// GTK pins a non-resizable window's minimum and maximum size to the size it last had, and the
+/// compositor then cannot make it cover a monitor of another size. A size request turns that
+/// off; the maximum must then be given, or it equals the minimum. The window stays
+/// non-resizable, so the edges of the overlay never start a resize drag.
+/// Main thread only (GTK).
+#[cfg(target_os = "linux")]
+fn unpin_size(window: &WebviewWindow) -> tauri::Result<()> {
+    use gtk::prelude::{GtkWindowExt, WidgetExt};
+
+    /// Larger than any monitor.
+    const UNBOUNDED: i32 = 32_767;
+
+    let gtk_window = window.gtk_window()?;
+    gtk_window.set_size_request(1, 1);
+    gtk_window.set_geometry_hints(
+        None::<&gtk::Window>,
+        Some(&gtk::gdk::Geometry::new(
+            -1,
+            -1,
+            UNBOUNDED,
+            UNBOUNDED,
+            0,
+            0,
+            0,
+            0,
+            0.0,
+            0.0,
+            gtk::gdk::Gravity::NorthWest,
+        )),
+        gtk::gdk::WindowHints::MAX_SIZE,
+    );
+    Ok(())
 }
 
 /// The window-system monitor under the cursor, or the primary one. Wayland does not tell
