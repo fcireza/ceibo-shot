@@ -43,6 +43,8 @@ mod tests {
 
     const NAME: &str = "0f8e1c2a-9b3d-4e5f-a6b7-c8d9e0f1a2b3.png";
 
+    // Only Linux has the runtime directory; its path is not absolute on Windows.
+    #[cfg(unix)]
     #[test]
     fn a_uuid_png_is_a_picture_in_the_runtime_directory() {
         let name = PictureName::parse(NAME).expect("valid name");
