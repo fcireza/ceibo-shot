@@ -1,7 +1,7 @@
 //! Installs a downloaded, already verified `.deb` or `.rpm` with the system's package manager,
 //! through `pkexec`. The updater plugin's own installer is not used: when `pkexec` fails it asks
 //! for the password itself (zenity, kdialog, `sudo -S`). The package is never written where the
-//! user can write: it is piped to a root script (see `package_install_args`).
+//! user can write: it is piped to the root helper of the package (see `package_install_args`).
 
 use std::io::Write;
 use std::process::{Command, Stdio};
@@ -36,7 +36,7 @@ pub fn install(mut pkexec: Command, kind: PackageKind, bytes: &[u8]) -> Result<(
     let output = std::thread::scope(|scope| {
         scope.spawn(move || {
             // A cancelled dialog closes the pipe unread: the exit code says what happened, and
-            // the script rejects anything but these exact bytes.
+            // the helper rejects anything but these exact bytes.
             if let Some(mut stdin) = stdin {
                 let _ = stdin.write_all(bytes);
             }
@@ -99,7 +99,7 @@ mod tests {
     }
 
     #[test]
-    fn the_verified_bytes_reach_the_root_script_through_its_standard_input_only() {
+    fn the_verified_bytes_reach_the_root_helper_through_its_standard_input_only() {
         for (kind, name) in [(PackageKind::Deb, "deb"), (PackageKind::Rpm, "rpm")] {
             let out = Records::new(name);
             let record = "printf '%s\\0' \"$@\" > \"$out/args\"\ncat > \"$out/stdin\"";

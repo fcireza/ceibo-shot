@@ -85,6 +85,10 @@ The Release job attaches exactly this list (an explicit list in `release.yml`, s
 published) after the asset gate (`scripts/release/check-release-assets.sh`) passes. The updater assets are
 optional but all-or-none (the two Linux signatures included): the gate fails on a half-signed set (and on any other stray file), and `SHA256SUMS` covers them when present.
 
+The `.deb` and `.rpm` also carry the root helper of the in-app update and its polkit action (`packaging/linux`, added by
+`build-linux.sh`); `check-linux-packages.sh` requires both, writable by root only. A plain `cargo tauri build` does not add
+them, so such a package cannot update itself.
+
 ### The updater signing key and `latest.json`
 
 The in-app updater (Settings → Actualizaciones: macOS app, Windows, and on Linux the `.deb` and `.rpm` installs) only installs

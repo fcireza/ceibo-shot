@@ -48,17 +48,19 @@ Muestra la versión instalada y un botón **Buscar actualizaciones** (búsqueda 
 | Estado | Qué se ve |
 | --- | --- |
 | No disponible | *Las actualizaciones no están disponibles en esta compilación*: la compilación no trae la clave de firma de las actualizaciones. No hay botón de búsqueda y la app no contacta a nadie |
+| Sin buscar | *Todavía no se buscaron actualizaciones*: no hubo ninguna búsqueda en este arranque (por ejemplo, con **Buscar al iniciar la app** apagado) |
 | Buscando | *Buscando actualizaciones…*; el botón queda desactivado |
 | Al día | *Ceibo Shot está al día* |
 | Hay una versión nueva | el número de la versión y sus notas. En una copia que se actualiza sola, **Instalar y reiniciar**; en las demás, solo los pasos para actualizar (abajo) |
 | Instalando | *Instalando la actualización…* |
 | Instalada | *Versión X instalada* y **Reiniciar ahora**: la app nunca se reinicia sola |
-| Error | el motivo y **Reintentar**. Un fallo solo se ve acá: no hay notificaciones ni diálogos |
+| Falló la búsqueda | *No se pudo buscar actualizaciones*, con el detalle técnico y **Reintentar** |
+| Falló la instalación | *No se pudo completar la actualización*, con el motivo y **Reintentar**. Los fallos solo se ven acá: no hay notificaciones ni diálogos |
 
 Qué muestra cada tipo de instalación (ver también [Instalación](install.md#actualizar)):
 
 - **macOS fuera de Homebrew y Windows** (instalador o portable): se actualizan solas con **Instalar y reiniciar**.
-- **Linux `.deb` / `.rpm`:** se actualizan solas con **Instalar y reiniciar**. La app baja el paquete, verifica su firma y lo instala con `apt-get` o `dnf`; la contraseña la pide la ventana del sistema (polkit), la app no la ve. Si cancelás, si no hay esa ventana o si la instalación falla, se ve el motivo, **Reintentar** y los comandos para hacerlo a mano. Después, **Reiniciar ahora**; en GNOME Wayland avisa además que la extensión nueva se carga al volver a iniciar sesión.
+- **Linux `.deb` / `.rpm`:** se actualizan solas con **Instalar y reiniciar**. La app baja el paquete, verifica su firma y lo instala con `apt-get` o `dnf`; la contraseña la pide la ventana del sistema (polkit), la app no la ve. La ventana dice *Ceibo Shot quiere instalar una actualización.* y pide la contraseña cada vez; al actualizar desde la 0.6.0 todavía se ve la ventana anterior, con el script, porque la abre la versión instalada. Si otro gestor de paquetes está trabajando, la instalación lo espera hasta 2 minutos. Si cancelás, si no hay esa ventana o si la instalación falla, se ve el motivo, **Reintentar** y los comandos para hacerlo a mano. Después, **Reiniciar ahora**; en GNOME Wayland avisa además que la extensión nueva se carga al volver a iniciar sesión.
 - **Homebrew:** solo la versión y el comando, `brew upgrade --cask ceibo-shot` (cask) o `brew upgrade ceibo-shot`, con **Copiar**.
 - **Linux `.tar.gz`** (o un binario suelto): la versión nueva y los comandos para bajarla y descomprimirla (`wget` y `tar`), y el enlace a Releases.
 - **AUR** (o cualquier copia en `/usr/bin` que no sea el `.deb` ni el `.rpm`): el comando para volver a armar el paquete del AUR.

@@ -458,10 +458,25 @@ test("Installed offers the restart and hides the manual check", () => {
   assert.equal(m.check.show, false);
 });
 
+test("before any check the card does not claim to be up to date", () => {
+  const m = S.updatePane(info({ state: { state: "not_checked" } }));
+  assert.deepEqual(m.card, { kind: "unchecked", role: null, title: "Todavía no se buscaron actualizaciones", detail: "" });
+  assert.deepEqual(m.check, { show: true, label: "Buscar actualizaciones", enabled: true });
+  assert.equal(m.action, null);
+});
+
+test("a failed check is titled as a failed check, keeps the detail and offers a retry", () => {
+  const message = "Probá de nuevo más tarde. Detalle técnico: dns error";
+  const m = S.updatePane(info({ state: { state: "check_failed", message } }));
+  assert.deepEqual(m.card, { kind: "err", role: "alert", title: "No se pudo buscar actualizaciones", detail: message });
+  assert.deepEqual(m.action, { id: "retry", label: "Reintentar", enabled: true, primary: false });
+});
+
 test("Error shows the message and a retry", () => {
-  const m = S.updatePane(info({ state: { state: "error", message: "No se pudo buscar actualizaciones (sin conexión). Probá de nuevo más tarde." } }));
+  const m = S.updatePane(info({ state: { state: "error", message: "No se pudo instalar la actualización (x). Probá de nuevo más tarde." } }));
   assert.equal(m.card.role, "alert");
-  assert.equal(m.card.detail, "No se pudo buscar actualizaciones (sin conexión). Probá de nuevo más tarde.");
+  assert.equal(m.card.title, "No se pudo completar la actualización");
+  assert.equal(m.card.detail, "No se pudo instalar la actualización (x). Probá de nuevo más tarde.");
   assert.deepEqual(m.action, { id: "retry", label: "Reintentar", enabled: true, primary: false });
 });
 
