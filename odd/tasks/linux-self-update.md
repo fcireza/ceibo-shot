@@ -13,6 +13,7 @@ Settings > Actualizaciones in Linux only shows a command that assumes the packag
 - S5 (parity): macOS and Windows keep their behavior.
 - S6 (0.6.1, the password dialog): "Después saco una 0.6.1 con el texto de la ventana arreglado, y la instalás desde Ajustes: es la prueba real del botón." The system's dialog says in plain words, in Spanish, that Ceibo Shot wants to install an update, instead of the raw script. Every guarantee of S1 stays: the password is asked every time, only the verified bytes are installed, and what runs as root is not writable by the user.
 - S7 (0.6.1, small defects seen in the validation, L7): the install also waits for the lock of apt's download folder; Settings does not say "Ceibo Shot está al día" before any check; a failed check is not titled as a failed update, and its text is in Spanish.
+- S8 (0.6.1, signature checked as root): "Que verifique la firma". The root helper itself verifies the release signature, against the public key that the package installed (writable by root only), before it installs anything. A package not signed with the Ceibo Shot key is refused even with the administrator password. A signed but not newer version is refused too, so that nobody can go back to an old signed release through this door. The guarantees of S1, S6 and S7 stay.
 
 ## Tasks
 
@@ -20,6 +21,7 @@ Settings > Actualizaciones in Linux only shows a command that assumes the packag
 - [x] T2 (S1, S2, S3, S5) App: check and install on Linux, docs (route: worker, own commit, native review: installs with privileges; commits: 5e623b4, 5738657)
 - [x] T3 (S1-S3) Validation: a real update of an installed `.deb` in a container, and a release dry run with signing (route: verify)
 - [x] T4 (S6, S7, S5) Dialog text and the small defects (route: worker, own commit, native review: what runs as root; commit: f5acdc5)
+- [ ] T5 (S8) The root helper verifies the signature and the version (route: worker, own commit, native review: what runs as root; commit: )
 
 ## Log
 
@@ -32,3 +34,4 @@ Settings > Actualizaciones in Linux only shows a command that assumes the packag
 - L7: T3 on Ubuntu 24.04 (GNOME 46) with real 0.6.0 and 0.7.0 packages, the app's own install function and the real polkit dialog: accept installs; cancel, no agent, truncated or swapped bytes install nothing; a busy apt is waited for; an app that quits does not break it; the restart opens the new version; the rpm script works on Fedora. Defects, all low: the dialog shows the raw script; the wait does not cover /var/cache/apt/archives/lock (fails in 1 s); "al día" before any check when the startup setting is off; a failed check is titled as a failed update with English text. NOT seen: the whole flow from Settings against an update server (the harness guard blocked the throwaway TLS key), so the first real run is the update to 0.6.1.
 - L8: PR #46 merged (7011b4c) and v0.6.0 published on 2026-12-28 with signed Linux packages; the user chose "Publicar la 0.6.0 ahora" knowing L7. The update from 0.6.0 to 0.6.1 still shows the old dialog, because the installed version opens it.
 - L9: T4: the helper is /usr/lib/ceibo-shot/install-update with the polkit action dev.fcireza.ceiboshot.install-update. The defaults are auth_admin for every session (not "no" for remote or inactive ones), as the stock pkexec action of 0.6.0, so that nobody loses the update. Known and stated in SECURITY.md: another process of the user can also ask for this dialog with its own package; it needs the administrator password every time, as with any pkexec command, but the text is friendlier than /bin/sh.
+- L10: "Que verifique la firma" (offered for a later version, asked for now, so it goes in 0.6.1). Native review approved f5acdc5; its advisory R1-001 is the same limit. R3-001 (no test runs the helper past the digest check) and R3-002 go in T5.
