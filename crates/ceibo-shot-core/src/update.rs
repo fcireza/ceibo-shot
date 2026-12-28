@@ -205,7 +205,8 @@ fn download_command(version: &str, file: &str) -> String {
 /// What `pkexec` runs as root with the package on its standard input. The package only ever
 /// exists in a folder that root created (`umask 077`), so what was verified is what gets
 /// installed: no process of the user can swap it while the dialog is open. `$1` is `deb` or
-/// `rpm` and `$2` the length in bytes. Its own failures never exit 126 or 127, which are
+/// `rpm` and `$2` the SHA-256 of the verified bytes, checked on root's own copy: until then a
+/// process of the same user could feed other bytes to the pipe. Its own failures never exit 126 or 127, which are
 /// `pkexec`'s; otherwise it ends with the package manager's code.
 const INSTALL_SCRIPT: &str = r#"
 umask 077
@@ -219,7 +220,7 @@ trap 'rm -rf "$directory"' EXIT
 trap 'exit 75' HUP INT TERM
 package=$directory/ceibo-shot.$1
 cat > "$package" || { echo "no se pudo guardar el paquete" >&2; exit 74; }
-[ "$(wc -c < "$package")" -eq "$2" ] || { echo "el paquete no llegó completo" >&2; exit 65; }
+echo "$2  $package" | /usr/bin/sha256sum --check --status || { echo "el paquete que llegó no es el verificado" >&2; exit 65; }
 case $1 in
 deb) tool=/usr/bin/apt-get ;;
 rpm) tool=/usr/bin/dnf ;;
@@ -236,10 +237,10 @@ esac
 exit "$status"
 "#;
 
-/// The arguments for `pkexec` that install a package of `length` bytes, piped to it, with the
+/// The arguments for `pkexec` that install the package with this `sha256` (hex), piped to it, with the
 /// package manager, which resolves new dependencies. `--disable-internal-agent` keeps pkexec
 /// from asking for the password on a terminal: without the system's dialog it just fails.
-pub fn package_install_args(kind: PackageKind, length: usize) -> Vec<String> {
+pub fn package_install_args(kind: PackageKind, sha256: &str) -> Vec<String> {
     let kind = match kind {
         PackageKind::Deb => "deb",
         PackageKind::Rpm => "rpm",
@@ -252,7 +253,7 @@ pub fn package_install_args(kind: PackageKind, length: usize) -> Vec<String> {
         // The script's `$0`.
         "ceibo-shot-install",
         kind,
-        &length.to_string(),
+        sha256,
     ]
     .map(str::to_string)
     .to_vec()
@@ -841,7 +842,7 @@ mod tests {
         let scripts: Vec<String> = [(PackageKind::Deb, "deb"), (PackageKind::Rpm, "rpm")]
             .into_iter()
             .map(|(kind, name)| {
-                let mut args = package_install_args(kind, 1234);
+                let mut args = package_install_args(kind, "digest");
                 let script = args.remove(3);
                 assert_eq!(
                     args,
@@ -851,7 +852,7 @@ mod tests {
                         "-c",
                         "ceibo-shot-install",
                         name,
-                        "1234"
+                        "digest"
                     ]
                 );
                 script
@@ -862,6 +863,7 @@ mod tests {
         for part in [
             "umask 077",
             "mktemp -d",
+            "/usr/bin/sha256sum --check",
             "DEBIAN_FRONTEND=noninteractive",
             "/usr/bin/apt-get install -y --no-remove \"$package\"",
             "/usr/bin/dnf install -y \"$package\"",
@@ -871,9 +873,9 @@ mod tests {
     }
 
     /// Only input the script must reject: it ends before any package manager runs.
-    #[cfg(unix)]
+    #[cfg(target_os = "linux")]
     #[test]
-    fn the_root_script_installs_nothing_from_a_short_pipe_or_an_unknown_kind() {
+    fn the_root_script_installs_only_the_verified_bytes_of_a_known_kind() {
         use std::io::Write;
         use std::process::{Command, Stdio};
         let run = |args: &[String], input: &[u8]| {
@@ -888,15 +890,20 @@ mod tests {
             let _ = child.stdin.take().unwrap().write_all(input);
             child.wait_with_output().unwrap()
         };
+        /// SHA-256 of `verified`.
+        const VERIFIED: &str = "1c34f88707b55e6104c4eb20e71ffa3d33e414b71ef689a15fad0640d0ac58cb";
         for kind in [PackageKind::Deb, PackageKind::Rpm] {
-            let output = run(&package_install_args(kind, 10), b"short");
-            assert_eq!(output.status.code(), Some(65));
-            assert_eq!(
-                String::from_utf8_lossy(&output.stderr),
-                "el paquete no llegó completo\n"
-            );
+            // Cut short, and swapped by other bytes of the same length.
+            for input in [b"verif".as_slice(), b"swapped!"] {
+                let output = run(&package_install_args(kind, VERIFIED), input);
+                assert_eq!(output.status.code(), Some(65));
+                assert_eq!(
+                    String::from_utf8_lossy(&output.stderr),
+                    "el paquete que llegó no es el verificado\n"
+                );
+            }
         }
-        let mut args = package_install_args(PackageKind::Deb, 5);
+        let mut args = package_install_args(PackageKind::Deb, VERIFIED);
         args[5] = "exe".into();
         assert_eq!(run(&args, b"short").status.code(), Some(64));
     }

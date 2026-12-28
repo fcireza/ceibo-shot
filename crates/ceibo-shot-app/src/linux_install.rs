@@ -7,16 +7,25 @@ use std::io::Write;
 use std::process::{Command, Stdio};
 
 use ceibo_shot_core::update::{package_install_args, package_install_failure, PackageKind};
+use sha2::{Digest, Sha256};
 
 /// A fixed path: `PATH` cannot swap in another program that asks for the password.
 pub const PKEXEC: &str = "/usr/bin/pkexec";
+
+/// Lowercase hex, as `sha256sum` prints it.
+fn sha256(bytes: &[u8]) -> String {
+    Sha256::digest(bytes)
+        .iter()
+        .map(|byte| format!("{byte:02x}"))
+        .collect()
+}
 
 /// Runs `pkexec` (the system's dialog asks for the password) with `bytes`, which the caller
 /// verified, on its standard input. Blocks until the dialog is answered and the install ends.
 pub fn install(mut pkexec: Command, kind: PackageKind, bytes: &[u8]) -> Result<(), String> {
     let run = |e: std::io::Error| format!("no se pudo ejecutar pkexec: {e}");
     let mut child = pkexec
-        .args(package_install_args(kind, bytes.len()))
+        .args(package_install_args(kind, &sha256(bytes)))
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
@@ -27,7 +36,7 @@ pub fn install(mut pkexec: Command, kind: PackageKind, bytes: &[u8]) -> Result<(
     let output = std::thread::scope(|scope| {
         scope.spawn(move || {
             // A cancelled dialog closes the pipe unread: the exit code says what happened, and
-            // the script rejects a package that did not arrive whole.
+            // the script rejects anything but these exact bytes.
             if let Some(mut stdin) = stdin {
                 let _ = stdin.write_all(bytes);
             }
@@ -100,11 +109,19 @@ mod tests {
                 .split(|b| *b == 0)
                 .map(|a| String::from_utf8(a.to_vec()).unwrap())
                 .collect();
-            let mut want = package_install_args(kind, package().len());
+            let mut want = package_install_args(kind, &sha256(&package()));
             want.push(String::new());
             assert_eq!(args, want);
             assert_eq!(out.read("stdin"), package());
         }
+    }
+
+    #[test]
+    fn the_digest_is_the_one_sha256sum_prints() {
+        assert_eq!(
+            sha256(b"abc"),
+            "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+        );
     }
 
     #[test]
