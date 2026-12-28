@@ -13,7 +13,7 @@ use std::sync::Mutex;
 use std::time::Duration;
 
 use ceibo_shot_core::shortcut::Platform;
-use ceibo_shot_core::update::{self, Info, InstallSource, UpdateState};
+use ceibo_shot_core::update::{self, Info, InstallSource, PackageKind, UpdateState};
 use serde::Deserialize;
 use tauri::{AppHandle, Emitter, Manager};
 use tauri_plugin_updater::{Update, UpdaterExt};
@@ -51,7 +51,17 @@ pub fn config_section(config: &tauri::Config) -> Option<&serde_json::Value> {
     config.plugins.0.get("updater")
 }
 
-/// Where this copy was installed from, from the executable's real path.
+/// The format of the package this binary was built into (tauri-cli marks each one), if any.
+fn package_mark() -> Option<PackageKind> {
+    use tauri::utils::config::BundleType;
+    match tauri::utils::platform::bundle_type() {
+        Some(BundleType::Deb) => Some(PackageKind::Deb),
+        Some(BundleType::Rpm) => Some(PackageKind::Rpm),
+        _ => None,
+    }
+}
+
+/// Where this copy was installed from, from the executable's real path and its package mark.
 fn detect_source(os: Platform) -> InstallSource {
     let exe: PathBuf = std::env::current_exe()
         .and_then(|p| p.canonicalize())
@@ -64,7 +74,9 @@ fn detect_source(os: Platform) -> InstallSource {
     ]
     .iter()
     .any(|p| std::path::Path::new(p).is_dir());
-    source.with_caskroom(os, caskroom)
+    source
+        .with_caskroom(os, caskroom)
+        .with_package(os, package_mark())
 }
 
 /// Manages the update state. `enabled` is [`configured`].
@@ -87,13 +99,38 @@ fn info(app: &AppHandle) -> Info {
         .lock()
         .map(|s| s.clone())
         .unwrap_or(UpdateState::Disabled);
-    Info::new(
+    let latest = state
+        .found
+        .lock()
+        .ok()
+        .and_then(|f| f.as_ref().map(|u| u.version.clone()));
+    let info = Info::new(
         env!("CARGO_PKG_VERSION"),
         state.source,
         Platform::current(),
         state.enabled,
         current,
-    )
+        latest.as_deref(),
+    );
+    with_installed_note(info, state.source)
+}
+
+#[cfg(target_os = "linux")]
+fn with_installed_note(info: Info, source: InstallSource) -> Info {
+    let desktop = std::env::var("XDG_CURRENT_DESKTOP").ok();
+    Info {
+        installed_note: update::installed_note(
+            source,
+            crate::capture::wayland(),
+            ceibo_shot_core::requirements::is_gnome(desktop.as_deref()),
+        ),
+        ..info
+    }
+}
+
+#[cfg(not(target_os = "linux"))]
+fn with_installed_note(info: Info, _source: InstallSource) -> Info {
+    info
 }
 
 /// The version of a release waiting to be installed, for the tray.
@@ -132,11 +169,12 @@ fn begin_check(app: &AppHandle) -> bool {
 
 /// Asks the update endpoint; the release found is kept for [`install_update`].
 async fn fetch(app: &AppHandle) -> Result<Option<(String, Option<String>)>, String> {
-    let updater = app
-        .updater_builder()
-        .timeout(CHECK_TIMEOUT)
-        .build()
-        .map_err(|e| e.to_string())?;
+    let mut builder = app.updater_builder().timeout(CHECK_TIMEOUT);
+    let source = app.state::<State>().source;
+    if let Some(target) = source.manifest_target(Platform::current()) {
+        builder = builder.target(target);
+    }
+    let updater = builder.build().map_err(|e| e.to_string())?;
     let found = updater.check().await.map_err(|e| e.to_string())?;
     let summary = found.as_ref().map(|u| (u.version.clone(), u.body.clone()));
     if let Ok(mut slot) = app.state::<State>().found.lock() {
@@ -218,6 +256,33 @@ impl Drop for InstallGuard<'_> {
     }
 }
 
+/// Downloads the release, verifies its signature against the key in the app and installs it.
+#[cfg(target_os = "linux")]
+async fn download_and_install(source: InstallSource, release: &Update) -> Result<(), String> {
+    let InstallSource::LinuxPackage(kind) = source else {
+        return Err("Esta copia no se actualiza sola.".into());
+    };
+    // `download` returns the bytes only once their signature verifies.
+    let bytes = release
+        .download(|_, _| {}, || {})
+        .await
+        .map_err(|e| e.to_string())?;
+    tauri::async_runtime::spawn_blocking(move || {
+        let pkexec = std::process::Command::new(crate::linux_install::PKEXEC);
+        crate::linux_install::install(pkexec, kind, &bytes)
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+#[cfg(not(target_os = "linux"))]
+async fn download_and_install(_source: InstallSource, release: &Update) -> Result<(), String> {
+    release
+        .download_and_install(|_, _| {}, || {})
+        .await
+        .map_err(|e| e.to_string())
+}
+
 /// "Instalar": download, verify and install the release found, for self-updating installs only.
 /// The app then asks for a restart; it never restarts by itself. The state moves to
 /// `Installing` in the same step that checks it, so a second click cannot start a second install.
@@ -251,10 +316,7 @@ pub async fn install_update(app: AppHandle) -> Result<Info, String> {
         finished: false,
     };
     set(&app, UpdateState::Installing);
-    let result = release
-        .download_and_install(|_, _| {}, || {})
-        .await
-        .map_err(|e| e.to_string());
+    let result = download_and_install(state.source, &release).await;
     set(&app, UpdateState::from_install(&release.version, result));
     interrupt.finished = true;
     Ok(info(&app))

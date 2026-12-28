@@ -1,7 +1,7 @@
 #!/bin/bash
 # Release gate: every expected asset is present and non-empty, and SHA256SUMS verifies.
 # The updater assets (signed releases only) are optional but all-or-none: the macOS .app.tar.gz and its .sig, the installer
-# .sig and latest.json. A half-signed set fails the gate.
+# .sig, the .deb and .rpm .sig and latest.json. A half-signed set fails the gate.
 # Usage: check-release-assets.sh <dist-dir> <version>
 set -euo pipefail
 dir="${1:?usage: check-release-assets.sh <dist-dir> <version>}"
@@ -22,6 +22,8 @@ signed=(
   "ceibo-shot-$v-macos-universal.app.tar.gz.sig"
   "ceibo-shot-$v-windows-x86_64-setup.exe.sig"
   latest.json
+  "ceibo-shot-$v-linux-x86_64.deb.sig"
+  "ceibo-shot-$v-linux-x86_64.rpm.sig"
 )
 missing=0
 present=0

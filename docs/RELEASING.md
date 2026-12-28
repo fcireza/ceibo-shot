@@ -79,16 +79,16 @@ Exactly these files, no AppImage, no `.msi` and no per-file `.sha256`:
 | Windows x64 | `ceibo-shot-<v>-windows-x86_64.zip` (portable `.exe`), `ceibo-shot-<v>-windows-x86_64-setup.exe` (NSIS) |
 | GNOME Shell (Linux) | `ceibo-shot-gnome-extension-<v>.zip` |
 | All | `SHA256SUMS` |
-| Updater (**only when the release is signed**, see below) | `ceibo-shot-<v>-macos-universal.app.tar.gz` and `.app.tar.gz.sig`, `ceibo-shot-<v>-windows-x86_64-setup.exe.sig`, `latest.json` |
+| Updater (**only when the release is signed**, see below) | `ceibo-shot-<v>-macos-universal.app.tar.gz` and `.app.tar.gz.sig`, `ceibo-shot-<v>-windows-x86_64-setup.exe.sig`, `ceibo-shot-<v>-linux-x86_64.deb.sig` and `.rpm.sig`, `latest.json` |
 
 The Release job attaches exactly this list (an explicit list in `release.yml`, so a stray file in `dist/` is never
-published) after the asset gate (`scripts/release/check-release-assets.sh`) passes. The four updater assets are
-optional but all-or-none: the gate fails on a half-signed set (and on any other stray file), and `SHA256SUMS` covers them when present.
+published) after the asset gate (`scripts/release/check-release-assets.sh`) passes. The updater assets are
+optional but all-or-none (the two Linux signatures included): the gate fails on a half-signed set (and on any other stray file), and `SHA256SUMS` covers them when present.
 
 ### The updater signing key and `latest.json`
 
-The in-app updater (Settings → Actualizaciones, macOS app and Windows installer only; Linux has no self-update) only installs
-archives signed with the **updater key**, a minisign-style key pair made with `cargo tauri signer generate` (this is not the Apple
+The in-app updater (Settings → Actualizaciones: macOS app, Windows, and on Linux the `.deb` and `.rpm` installs) only installs
+files signed with the **updater key**, a minisign-style key pair made with `cargo tauri signer generate` (this is not the Apple
 or Windows code signing: the app stays ad-hoc signed and the installer unsigned).
 
 - **Public key**: committed in `crates/ceibo-shot-app/tauri.conf.json` → `plugins.updater.pubkey` (the only place). While it is
@@ -96,12 +96,13 @@ or Windows code signing: the app stays ad-hoc signed and the installer unsigned)
   `https://github.com/fcireza/ceibo-shot/releases/latest/download/latest.json`.
 - **Private key**: never in the repository. Two repository secrets (Settings → Secrets and variables → Actions):
   `TAURI_SIGNING_PRIVATE_KEY` (the content of the generated key file, not its path) and `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`.
-  `release.yml` passes them through `env:` to the `build-macos` and `build-windows` build steps only (no other job or step sees them).
+  `release.yml` passes them through `env:` to the `build-macos`, `build-linux` and `build-windows` build steps only (no other job or step sees them).
   Keep an offline backup of the key and its password: if they are lost, installed apps can never be updated again, because their
   embedded public key will not match anything you sign.
 - **What the build does when the key exists**: `build-macos.sh` packs the final app (after the `Info.plist` edit and the ad-hoc
   signature) as `ceibo-shot-<v>-macos-universal.app.tar.gz` and signs it with `cargo tauri signer sign --app-version <v>`;
-  `build-windows.sh` signs the NSIS installer the same way. Each signature is a `.sig` file next to its asset. The bundler's own
+  `build-windows.sh` signs the NSIS installer the same way, and `build-linux.sh` the final `.deb` and `.rpm` (after the `.deb` is
+  repacked and both are renamed). Each signature is a `.sig` file next to its asset. The bundler's own
   updater output (`bundle.createUpdaterArtifacts`) is not used: it archives the app before the `Info.plist` edit and the ad-hoc signature.
 - **Both halves are needed**: `scripts/release/updater-signing.sh` (tested by `test-updater-signing.sh`) says to sign only when the secret is set
   AND `plugins.updater.pubkey` in `crates/ceibo-shot-app/tauri.conf.json` is not empty. With only the secret set, the build warns and signs nothing: a release
@@ -111,8 +112,9 @@ or Windows code signing: the app stays ad-hoc signed and the installer unsigned)
   nothing is signed, no `.sig` and no `latest.json` exist, and the release has exactly the assets of the table above.
 - **`latest.json`**: in `publish`, `scripts/release/make-latest-json.sh <version> <notes> dist <repo-url>` (tested offline by
   `test-make-latest-json.sh`) builds it from the `.sig` files: `version`, `notes` (the release notes), `pub_date` (UTC, `$PUB_DATE` or now) and
-  `platforms` `darwin-aarch64` and `darwin-x86_64` (both the universal `.app.tar.gz`) and `windows-x86_64` (the setup `.exe`), each with
-  `url` and `signature`. With no `.sig` it prints nothing and writes nothing; with a half-signed or malformed set it exits 1 and the release stops.
+  `platforms` `darwin-aarch64` and `darwin-x86_64` (both the universal `.app.tar.gz`) `windows-x86_64` (the setup `.exe`), and `linux-x86_64-deb` and `linux-x86_64-rpm`, each with
+  `url` and `signature`. There is no bare `linux-x86_64` entry. Linux installs without their own package (tarball, Homebrew, AUR)
+  read the `-deb` entry only to learn the newest version. With no `.sig` it prints nothing and writes nothing; with a half-signed or malformed set it exits 1 and the release stops.
 - **Rotate the key**: `cargo tauri signer generate -w <file>` (choose a password), replace both secrets, and put the new public key in
   `plugins.updater.pubkey`. Apps already installed trust only the old key, so they cannot update to a build signed with the new one:
   ship the first release with the new key as a manual download (users reinstall once); from then on updates work again.
@@ -149,7 +151,7 @@ Preview the next version and note locally (read-only):
 - `prepare`: full checkout, computes the next version (`next-version.sh`) and the latest tag and calls `scripts/release/release-decision.sh` (tested offline by `test-release-decision.sh`): on a push to `main` it releases only when there is a next version newer than the latest `vX.Y.Z` tag; on a tag push the version is the tag's (the workflow also requires the tag commit to be on `main`); a manual run is a dry run that always builds.
 - Each build job: `bump-version.sh "$VERSION"` + `check-version.sh "$VERSION"` right after the checkout, then the build below.
 - `build-macos` (macos-15): installs the Tauri CLI in CI (`scripts/release/install-tauri-cli.sh`: `cargo install tauri-cli --version "=2.13.0" --locked`), builds a universal (arm64 + x86_64) app, adds `NSScreenCaptureUsageDescription` to its `Info.plist`, signs it ad hoc and packs the `.zip` and `.dmg` (`scripts/release/build-macos.sh`, which runs `macos-dmg.sh`). Not notarized. With the updater key it also produces the signed `.app.tar.gz` (above).
-- `build-linux` (container `rust:1-bookworm`, glibc 2.36; Ubuntu 22.04 cannot build it: libspa needs a newer PipeWire than its 0.3.48): `.deb`, `.rpm` (Fedora; runtime deps `webkit2gtk4.1`, `gtk3`, `xdg-desktop-portal` recommended, from `bundle.linux.rpm` in `tauri.conf.json`) and a `.tar.gz` with the binary, icons and `.desktop` (`scripts/release/build-linux.sh`, which runs `linux-tarball.sh`; libraries from `linux-build-deps.sh`). The `.deb`, `.rpm` and `.tar.gz` carry the extension laid out for a system wide install, with its compiled schema (`stage-gnome-extension.sh`; the packages get it through a `--config` overlay in `build-linux.sh`, so a plain `cargo tauri build` does not include it), and `check-linux-packages.sh` fails the build if the `.deb` or `.rpm` lacks it. It also packs the GNOME Shell extension with `gnome-extension/pack.sh` (needs `zip` and `libglib2.0-bin`, installed in that job; `pack-gnome-extension.sh`) as `ceibo-shot-gnome-extension-<v>.zip`.
+- `build-linux` (container `rust:1-bookworm`, glibc 2.36; Ubuntu 22.04 cannot build it: libspa needs a newer PipeWire than its 0.3.48): `.deb`, `.rpm` (Fedora; runtime deps `webkit2gtk4.1`, `gtk3`, `xdg-desktop-portal` recommended, from `bundle.linux.rpm` in `tauri.conf.json`) and a `.tar.gz` with the binary, icons and `.desktop` (`scripts/release/build-linux.sh`, which runs `linux-tarball.sh`; libraries from `linux-build-deps.sh`; with the updater key the final `.deb` and `.rpm` also get their `.sig`). The `.deb`, `.rpm` and `.tar.gz` carry the extension laid out for a system wide install, with its compiled schema (`stage-gnome-extension.sh`; the packages get it through a `--config` overlay in `build-linux.sh`, so a plain `cargo tauri build` does not include it), and `check-linux-packages.sh` fails the build if the `.deb` or `.rpm` lacks it. It also packs the GNOME Shell extension with `gnome-extension/pack.sh` (needs `zip` and `libglib2.0-bin`, installed in that job; `pack-gnome-extension.sh`) as `ceibo-shot-gnome-extension-<v>.zip`.
 - `build-windows` (windows-2025, experimental): the portable `.zip` and the NSIS `-setup.exe` (retried up to 3 times because the bundler downloads NSIS, `scripts/release/build-windows.sh`; per-user NSIS install, WebView2 bootstrapper from `tauri.conf.json`). Not code-signed: SmartScreen warns. With the updater key the installer also gets its `.sig` (above).
 - `publish`: writes the release notes, builds `latest.json` when the build jobs signed (`make-latest-json.sh`), writes `SHA256SUMS`, checks that every expected asset exists and the sums verify (`scripts/release/check-release-assets.sh`), and, on a push, writes the notes (`release-notes.sh`) and creates the tag and the published GitHub Release with `gh release create` (`--target <pushed sha>`; `--verify-tag` when the tag was pushed by hand); the tag is created only here, after every build is green.
 - Concurrency: one group `release-main`, runs serialized and never cancelled (see *Serialization*).

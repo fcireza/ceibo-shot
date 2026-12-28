@@ -2,6 +2,7 @@
 # Builds latest.json (the Tauri updater manifest) in <assets-dir> from the .sig files the signed build jobs produced:
 #   ceibo-shot-<v>-macos-universal.app.tar.gz(.sig)   -> darwin-aarch64 and darwin-x86_64 (same universal archive)
 #   ceibo-shot-<v>-windows-x86_64-setup.exe(.sig)     -> windows-x86_64
+#   ceibo-shot-<v>-linux-x86_64.deb(.sig), .rpm(.sig) -> linux-x86_64-deb and linux-x86_64-rpm (both or neither)
 # No .sig file at all (an unsigned release): prints nothing, writes nothing, exits 0.
 # A half-signed or malformed set (one pair missing, a .sig without its asset, an empty .sig): error on stderr, exit 1.
 # pub_date comes from $PUB_DATE (RFC 3339, UTC) or, when unset, the current time.
@@ -22,7 +23,10 @@ import json, os, sys
 version, notes_path, directory, repo_url, pub_date = sys.argv[1:6]
 mac = f"ceibo-shot-{version}-macos-universal.app.tar.gz"
 win = f"ceibo-shot-{version}-windows-x86_64-setup.exe"
+linux = {kind: f"ceibo-shot-{version}-linux-x86_64.{kind}" for kind in ("deb", "rpm")}
 pairs = {"mac": mac, "win": win}
+if any(os.path.isfile(os.path.join(directory, a + ".sig")) for a in linux.values()):
+    pairs.update(linux)
 
 if not any(name.endswith(".sig") for name in os.listdir(directory)):
     sys.exit(0)  # unsigned release: no manifest
@@ -69,6 +73,10 @@ manifest = {
         "windows-x86_64": {"signature": sigs["win"], "url": f"{base}/{win}"},
     },
 }
+# No bare linux-x86_64: the updater would fall back to it for a copy that is neither package.
+for kind, asset in linux.items():
+    if kind in sigs:
+        manifest["platforms"][f"linux-x86_64-{kind}"] = {"signature": sigs[kind], "url": f"{base}/{asset}"}
 out = os.path.join(directory, "latest.json")
 with open(out, "w", encoding="utf-8") as f:
     json.dump(manifest, f, ensure_ascii=False, indent=2)

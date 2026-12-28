@@ -78,7 +78,7 @@ The keys of `settings.json` and what happens to an unreadable file are in [Setti
 
 ## Privacy
 
-Everything happens on your machine. Ceibo Shot uploads nothing, asks for no account, has no telemetry and makes no link. The only network connection it makes is a check for a new version on GitHub (macOS and Windows; only if **Buscar al iniciar la app** is on or when you press **Buscar actualizaciones**; it sends nothing about you), see [Install](install.md#update). Captures live in memory until you copy or save them. The only permission it asks for is Screen Recording on macOS (and, on Wayland, whatever your desktop asks for the portal; on GNOME Wayland it [grants itself the screenshot permission](#screenshot-permission-on-gnome-wayland)); it also sends system notifications if you leave them on.
+Everything happens on your machine. Ceibo Shot uploads nothing, asks for no account, has no telemetry and makes no link. The only network connection it makes is with GitHub, for updates (a check for a new version, only if **Buscar al iniciar la app** is on or when you press **Buscar actualizaciones**, and its download when you press **Instalar y reiniciar**; it sends nothing about you), see [Install](install.md#update). Captures live in memory until you copy or save them. The only permission it asks for is Screen Recording on macOS (and, on Wayland, whatever your desktop asks for the portal; on GNOME Wayland it [grants itself the screenshot permission](#screenshot-permission-on-gnome-wayland)); it also sends system notifications if you leave them on.
 
 ## Identifiers worth knowing
 

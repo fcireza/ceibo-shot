@@ -10,16 +10,21 @@ repo_url="https://github.com/acme/widget"
 v="1.2.3"
 mac="ceibo-shot-$v-macos-universal.app.tar.gz"
 win="ceibo-shot-$v-windows-x86_64-setup.exe"
+deb="ceibo-shot-$v-linux-x86_64.deb"
+rpm="ceibo-shot-$v-linux-x86_64.rpm"
 
 fail() { echo "FAIL $*" >&2; exit 1; }
 # fresh <name>: a dist dir with the unsigned assets (and the notes file) in $tmp/<name>.
 fresh() {
   d="$tmp/$1"; mkdir -p "$d"
   printf 'app' > "$d/$mac"; printf 'exe' > "$d/$win"
+  printf 'deb' > "$d/$deb"; printf 'rpm' > "$d/$rpm"
   printf 'zip' > "$d/ceibo-shot-$v-macos-universal.zip"; printf 'sums' > "$d/SHA256SUMS"
 }
 sign_mac() { printf 'MACSIG==\n' > "$d/$mac.sig"; }
 sign_win() { printf 'WINSIG==\n' > "$d/$win.sig"; }
+sign_deb() { printf 'DEBSIG==\n' > "$d/$deb.sig"; }
+sign_rpm() { printf 'RPMSIG==\n' > "$d/$rpm.sig"; }
 notes() { printf '%s' "$1" > "$tmp/notes.md"; }
 # run <name> <expected-exit>: runs the script on $tmp/<name>, checks exit code and silence on success.
 run() {
@@ -84,7 +89,31 @@ j = json.load(open(sys.argv[1], encoding="utf-8"))
 assert j["notes"] == open(sys.argv[2], encoding="utf-8").read(), j["notes"]
 PY
 
-# 6. usage errors.
+# 6. Linux: the signed .deb and .rpm get their own keys; no bare linux-x86_64 entry (the plugin would fall back to it for
+# a copy that is neither).
+fresh linux; sign_mac; sign_win; sign_deb; sign_rpm; notes 'x'
+run linux 0
+jsoncheck linux "sorted(j['platforms'])==['darwin-aarch64','darwin-x86_64','linux-x86_64-deb','linux-x86_64-rpm','windows-x86_64']"
+jsoncheck linux "j['platforms']['linux-x86_64-deb']=={'signature':'DEBSIG==','url':'$repo_url/releases/download/v$v/$deb'}"
+jsoncheck linux "j['platforms']['linux-x86_64-rpm']=={'signature':'RPMSIG==','url':'$repo_url/releases/download/v$v/$rpm'}"
+jsoncheck linux "j['platforms']['darwin-aarch64']=={'signature':'MACSIG==','url':'$mac_url'}"
+
+# 7. half-signed Linux (one of the two), a signature without its package, Linux without macOS/Windows: error, nothing written.
+fresh norpm; sign_mac; sign_win; sign_deb
+run norpm 1
+grep -Fq "$rpm.sig" "$tmp/err" || fail "norpm: the missing signature is not named"
+[ ! -e "$tmp/norpm/latest.json" ] || fail "norpm: latest.json written"
+fresh nodeb; sign_mac; sign_win; sign_rpm
+run nodeb 1
+[ ! -e "$tmp/nodeb/latest.json" ] || fail "nodeb: latest.json written"
+fresh orphandeb; sign_mac; sign_win; sign_deb; sign_rpm; rm "$d/$deb"
+run orphandeb 1
+[ ! -e "$tmp/orphandeb/latest.json" ] || fail "orphandeb: latest.json written"
+fresh onlylinux; sign_deb; sign_rpm
+run onlylinux 1
+[ ! -e "$tmp/onlylinux/latest.json" ] || fail "onlylinux: latest.json written"
+
+# 8. usage errors.
 rc=0; "$here/make-latest-json.sh" "$v" "$tmp/notes.md" >/dev/null 2>&1 || rc=$?
 [ "$rc" != 0 ] || fail "missing args accepted"
 rc=0; "$here/make-latest-json.sh" "$v" "$tmp/nonexistent.md" "$tmp/signed" "$repo_url" >/dev/null 2>&1 || rc=$?

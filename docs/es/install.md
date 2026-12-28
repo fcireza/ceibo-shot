@@ -115,12 +115,26 @@ Ver [Desarrollo](development.md).
 
 Cómo se actualiza depende de cómo la instalaste. **Ajustes → Actualizaciones** (ver [Ajustes](settings.md#actualizaciones)) muestra lo que corresponde a tu copia:
 
-- **Se actualizan solas** (**Instalar y reiniciar** en Ajustes): macOS con el `.dmg` o el `.zip` (fuera de Homebrew) y Windows, con el instalador o el portable. La app baja la versión nueva, verifica su firma, la instala y te pide reiniciar.
-- **Muestran el comando:** Homebrew, `brew upgrade --cask ceibo-shot` (macOS) o `brew upgrade ceibo-shot` (Linux); y los paquetes `.deb`/`.rpm`, que no están en un repositorio: bajá el paquete nuevo de [Releases](https://github.com/fcireza/ceibo-shot/releases/latest) y `sudo apt install ./ceibo-shot-<versión>-linux-x86_64.deb` o `sudo dnf install ./ceibo-shot-<versión>-linux-x86_64.rpm`.
-- **Linux, `.tar.gz`:** la versión y el enlace a [Releases](https://github.com/fcireza/ceibo-shot/releases/latest); descargá el nuevo. El AUR se reconstruye con `makepkg`.
+- **Se actualizan solas** (**Instalar y reiniciar** en Ajustes): macOS con el `.dmg` o el `.zip` (fuera de Homebrew), Windows, con el instalador o el portable, y Linux con el `.deb` o el `.rpm`. La app baja la versión nueva, verifica su firma, la instala y te pide reiniciar. En Linux la instala con `apt-get` o `dnf` y la contraseña la pide la ventana del sistema (polkit): la app nunca la ve; si cancelás o no hay ventana, queda la versión que tenías y Ajustes muestra cómo actualizar a mano.
+- **Muestran el comando:** Homebrew, `brew upgrade --cask ceibo-shot` (macOS) o `brew upgrade ceibo-shot` (Linux).
+- **Linux, `.tar.gz` y AUR:** no se instalan solos. Ajustes muestra los comandos: con el `.tar.gz`, bajar y descomprimir la versión nueva; con el AUR, volver a armar el paquete con `makepkg`.
 - **GNOME:** con el `.deb`, el `.rpm` o el AUR la extensión se actualiza con el paquete (cerrá sesión y volvé a entrar). Instalada desde el zip, volvé a instalar el `ceibo-shot-gnome-extension-<versión>.zip` nuevo; no se actualiza sola.
 
-**Qué hace la app:** solo contacta a GitHub (`github.com`) para buscar una versión nueva, y solo si **Buscar al iniciar la app** está activado (una vez por arranque) o si apretás **Buscar actualizaciones**; con el ajuste apagado no consulta nada por su cuenta. No envía datos tuyos ni telemetría: pide el archivo público de la última versión. Una compilación sin la clave de firma de las actualizaciones dice *Las actualizaciones no están disponibles en esta compilación* y no contacta a nadie. Linux nunca busca por su cuenta.
+**Desde la 0.5.0 o anterior en Linux, una vez a mano.** Esas versiones no saben actualizarse: instalá la 0.6.0 así y de ahí en más se hace desde Ajustes.
+
+```sh
+wget https://github.com/fcireza/ceibo-shot/releases/download/v0.6.0/ceibo-shot-0.6.0-linux-x86_64.deb
+sudo apt install ./ceibo-shot-0.6.0-linux-x86_64.deb
+```
+
+En Fedora:
+
+```sh
+wget https://github.com/fcireza/ceibo-shot/releases/download/v0.6.0/ceibo-shot-0.6.0-linux-x86_64.rpm
+sudo dnf install ./ceibo-shot-0.6.0-linux-x86_64.rpm
+```
+
+**Qué hace la app:** solo contacta a GitHub (`github.com`) para buscar una versión nueva, y solo si **Buscar al iniciar la app** está activado (una vez por arranque) o si apretás **Buscar actualizaciones**; con el ajuste apagado no consulta nada por su cuenta. No envía datos tuyos ni telemetría: pide el archivo público de la última versión. Una compilación sin la clave de firma de las actualizaciones dice *Las actualizaciones no están disponibles en esta compilación* y no contacta a nadie. Esto vale igual en macOS, Windows y Linux.
 
 ## Quitar
 

@@ -490,3 +490,10 @@ test("before the app answers the pane draws nothing", () => {
   assert.equal(m.check.show, false);
   assert.equal(m.action, null);
 });
+
+test("the installed card adds the note of the app (GNOME Wayland) after the restart request", () => {
+  const state = { state: "installed", version: "0.6.0" };
+  const note = "Cerrá sesión y volvé a entrar para cargar la extensión de GNOME nueva.";
+  assert.equal(S.updatePane(info({ state, installed_note: note })).card.detail, "Reiniciá Ceibo Shot para usarla. " + note);
+  assert.equal(S.updatePane(info({ state, installed_note: null })).card.detail, "Reiniciá Ceibo Shot para usarla.");
+});

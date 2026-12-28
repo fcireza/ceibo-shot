@@ -11,14 +11,24 @@ use crate::shortcut::Platform;
 /// What the pane says while this build has no usable signing key (S1).
 pub const DISABLED_MESSAGE: &str = "Las actualizaciones no están disponibles en esta compilación";
 
+/// A Linux package format the app installs updates of.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+pub enum PackageKind {
+    Deb,
+    Rpm,
+}
+
 /// How this copy of the app was installed. Decided from the executable's real path only (no
 /// `dpkg`, `rpm` or `brew` is run).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 pub enum InstallSource {
     /// Under a Homebrew prefix, Caskroom or Cellar. `cask` is true for a macOS cask.
     Homebrew { cask: bool },
-    /// A `.deb` or `.rpm`: the binary is in `/usr/bin` or `/usr/lib/ceibo-shot`.
+    /// A binary in `/usr/bin` or `/usr/lib/ceibo-shot` without a package mark: the AUR package,
+    /// or any other system wide copy that is not our `.deb` or `.rpm`.
     DistroPackage,
+    /// Our `.deb` or `.rpm`: the app installs the update through the package manager.
+    LinuxPackage(PackageKind),
     /// A macOS `.app` outside Homebrew, or Windows (installer or portable): the Tauri updater
     /// replaces it.
     SelfUpdating,
@@ -84,6 +94,7 @@ impl InstallSource {
             InstallSource::Homebrew { cask: true } => "homebrew-cask",
             InstallSource::Homebrew { cask: false } => "homebrew",
             InstallSource::DistroPackage => "distro",
+            InstallSource::LinuxPackage(_) => "package",
             InstallSource::SelfUpdating => "self",
             InstallSource::Tarball => "tarball",
         }
@@ -91,22 +102,43 @@ impl InstallSource {
 
     /// Only these installs download and install an update themselves.
     pub fn self_updates(self) -> bool {
-        self == InstallSource::SelfUpdating
+        matches!(
+            self,
+            InstallSource::SelfUpdating | InstallSource::LinuxPackage(_)
+        )
     }
 
-    /// Whether the app may ask the update endpoint for the latest version. The `latest.json`
-    /// has macOS and Windows entries only, so Linux (Homebrew included) never asks; installs
-    /// that are not a known one (a bare binary) do not either.
+    /// Whether the app may ask the update endpoint for the latest version: every Linux copy, and
+    /// on macOS and Windows the self-updating and Homebrew ones (not a bare binary).
     pub fn can_check(self, os: Platform) -> bool {
-        os != Platform::Linux
-            && matches!(
+        os == Platform::Linux
+            || matches!(
                 self,
                 InstallSource::SelfUpdating | InstallSource::Homebrew { .. }
             )
     }
 
-    /// What to tell the person instead of "Instalar"; `None` for a self-updating install.
-    pub fn hint(self) -> Option<Hint> {
+    /// Only the `.deb` and `.rpm` builds carry a mark in the binary (the tarball, which Homebrew
+    /// and the AUR install, is the unmarked one), so a system wide copy is a package only with
+    /// its `mark`.
+    pub fn with_package(self, os: Platform, mark: Option<PackageKind>) -> InstallSource {
+        match mark {
+            Some(kind) if os == Platform::Linux && self == InstallSource::DistroPackage => {
+                InstallSource::LinuxPackage(kind)
+            }
+            _ => self,
+        }
+    }
+
+    /// The `latest.json` entry to ask for, when the updater's own choice would find none: a Linux
+    /// copy that is not our package reads the `.deb` one, only to learn the newest version.
+    pub fn manifest_target(self, os: Platform) -> Option<&'static str> {
+        (os == Platform::Linux && !self.self_updates()).then_some("linux-x86_64-deb")
+    }
+
+    /// What to tell the person about updating by hand; `latest` is the release the last check
+    /// found, which the commands of a downloaded file need to work as pasted.
+    pub fn hint(self, os: Platform, latest: Option<&str>) -> Option<Hint> {
         let releases = Some("releases");
         match self {
             InstallSource::SelfUpdating => None,
@@ -119,21 +151,142 @@ impl InstallSource {
                 }],
                 link: None,
             }),
+            InstallSource::LinuxPackage(kind) => latest.map(|version| {
+                let (extension, tool) = match kind {
+                    PackageKind::Deb => ("deb", "apt"),
+                    PackageKind::Rpm => ("rpm", "dnf"),
+                };
+                let file = release_file(version, extension);
+                Hint {
+                    text: "Para actualizar a mano, ejecutá en una terminal:".into(),
+                    commands: vec![
+                        download_command(version, &file),
+                        format!("sudo {tool} install ./{file}"),
+                    ],
+                    link: releases,
+                }
+            }),
             InstallSource::DistroPackage => Some(Hint {
-                text: "Esta copia se instaló desde un paquete .deb o .rpm, que no está en un repositorio. Bajá el paquete nuevo de Releases e instalalo:".into(),
-                commands: vec![
-                    "sudo apt install ./ceibo-shot-<versión>-linux-x86_64.deb".into(),
-                    "sudo dnf install ./ceibo-shot-<versión>-linux-x86_64.rpm".into(),
-                ],
+                text: "Esta copia no se actualiza sola. Si la instalaste desde el AUR (Arch), actualizala con:".into(),
+                commands: vec![format!(
+                    "cd \"$(mktemp -d)\" && git clone --depth 1 {} && cd ceibo-shot/packaging/aur && makepkg -si",
+                    Link::Repository.url()
+                )],
                 link: releases,
             }),
-            InstallSource::Tarball => Some(Hint {
-                text: "Bajá la versión nueva de Releases.".into(),
-                commands: Vec::new(),
-                link: releases,
+            InstallSource::Tarball => Some(match latest {
+                Some(version) if os == Platform::Linux => {
+                    let file = release_file(version, "tar.gz");
+                    Hint {
+                        text: "Bajá y descomprimí la versión nueva, y reemplazá tu copia de ceibo-shot por la de esa carpeta:".into(),
+                        commands: vec![download_command(version, &file), format!("tar -xzf {file}")],
+                        link: releases,
+                    }
+                }
+                _ => Hint {
+                    text: "Bajá la versión nueva de Releases.".into(),
+                    commands: Vec::new(),
+                    link: releases,
+                },
             }),
         }
     }
+}
+
+/// The name of a Linux asset of release `version`.
+fn release_file(version: &str, extension: &str) -> String {
+    format!("ceibo-shot-{version}-linux-x86_64.{extension}")
+}
+
+fn download_command(version: &str, file: &str) -> String {
+    format!("wget {}/download/v{version}/{file}", releases_url())
+}
+
+/// What `pkexec` runs as root with the package on its standard input. The package only ever
+/// exists in a folder that root created (`umask 077`), so what was verified is what gets
+/// installed: no process of the user can swap it while the dialog is open. `$1` is `deb` or
+/// `rpm` and `$2` the SHA-256 of the verified bytes, checked on root's own copy: until then a
+/// process of the same user could feed other bytes to the pipe. The package manager waits for
+/// another one that holds the lock, and writes to a file: the app may quit in the middle. Its own failures never exit 126 or 127, which are
+/// `pkexec`'s; otherwise it ends with the package manager's code.
+const INSTALL_SCRIPT: &str = r#"
+umask 077
+export DEBIAN_FRONTEND=noninteractive
+case $1 in
+deb | rpm) ;;
+*) exit 64 ;;
+esac
+directory=$(mktemp -d /tmp/ceibo-shot-update.XXXXXXXX) || exit 73
+trap 'rm -rf "$directory"' EXIT
+trap 'exit 75' HUP INT TERM
+package=$directory/ceibo-shot.$1
+cat > "$package" || { echo "no se pudo guardar el paquete" >&2; exit 74; }
+echo "$2  $package" | /usr/bin/sha256sum --check --status || { echo "el paquete que llegó no es el verificado" >&2; exit 65; }
+umask 022
+case $1 in
+deb) tool=/usr/bin/apt-get ;;
+rpm) tool=/usr/bin/dnf ;;
+esac
+[ -x "$tool" ] || { echo "falta $tool" >&2; exit 69; }
+case $1 in
+deb) /usr/bin/apt-get -o DPkg::Lock::Timeout=120 install -y --no-remove "$package" ;;
+rpm) /usr/bin/dnf install -y "$package" ;;
+esac < /dev/null > "$directory/log" 2>&1
+status=$?
+cat "$directory/log" >&2
+case $status in
+126 | 127) exit 70 ;;
+esac
+exit "$status"
+"#;
+
+/// The arguments for `pkexec` that install the package with this `sha256` (hex), piped to it, with the
+/// package manager, which resolves new dependencies. `--disable-internal-agent` keeps pkexec
+/// from asking for the password on a terminal: without the system's dialog it just fails.
+pub fn package_install_args(kind: PackageKind, sha256: &str) -> Vec<String> {
+    let kind = match kind {
+        PackageKind::Deb => "deb",
+        PackageKind::Rpm => "rpm",
+    };
+    [
+        "--disable-internal-agent",
+        "/bin/sh",
+        "-c",
+        INSTALL_SCRIPT,
+        // The script's `$0`.
+        "ceibo-shot-install",
+        kind,
+        sha256,
+    ]
+    .map(str::to_string)
+    .to_vec()
+}
+
+/// Why `pkexec` (or the script it ran) did not end well: `code` is its exit code,
+/// `stderr` what it printed. 126 and 127 are pkexec's own.
+pub fn package_install_failure(code: Option<i32>, stderr: &str) -> String {
+    match code {
+        Some(126) => "cancelaste el pedido de contraseña".into(),
+        Some(127) => {
+            "no hubo autorización: hace falta la ventana de contraseña del sistema (polkit)".into()
+        }
+        Some(code) => {
+            let last = stderr.lines().map(str::trim).rfind(|l| !l.is_empty());
+            let base = format!("la instalación terminó con código {code}");
+            match last {
+                Some(line) => format!("{base}: {line}"),
+                None => base,
+            }
+        }
+        None => "la instalación se interrumpió".into(),
+    }
+}
+
+/// What the installed state adds: GNOME Shell on Wayland loads the package's new extension only
+/// at the next login.
+pub fn installed_note(source: InstallSource, wayland: bool, gnome: bool) -> Option<&'static str> {
+    (matches!(source, InstallSource::LinuxPackage(_)) && wayland && gnome)
+        .then_some("Cerrá sesión y volvé a entrar para cargar la extensión de GNOME nueva.")
 }
 
 /// Where Releases lives, for the docs and the tests: the same URL as `about::Link`.
@@ -323,6 +476,8 @@ pub struct Info {
     /// [`InstallSource::id`].
     pub source: &'static str,
     pub hint: Option<Hint>,
+    /// [`installed_note`], set by the app.
+    pub installed_note: Option<&'static str>,
     /// This build has a usable signing key.
     pub enabled: bool,
     /// "Buscar actualizaciones" works.
@@ -340,11 +495,16 @@ impl Info {
         os: Platform,
         enabled: bool,
         state: UpdateState,
+        latest: Option<&str>,
     ) -> Info {
+        // A package installs by itself: the manual commands are for when that failed.
+        let manual = !matches!(source, InstallSource::LinuxPackage(_))
+            || matches!(state, UpdateState::Error { .. });
         Info {
             version: version.to_string(),
             source: source.id(),
-            hint: source.hint(),
+            hint: manual.then(|| source.hint(os, latest)).flatten(),
+            installed_note: None,
             enabled,
             can_check: enabled && source.can_check(os),
             can_install: enabled && source.self_updates(),
@@ -550,53 +710,268 @@ mod tests {
         );
     }
 
+    const DEB: InstallSource = InstallSource::LinuxPackage(PackageKind::Deb);
+    const RPM: InstallSource = InstallSource::LinuxPackage(PackageKind::Rpm);
+    const ALL: [InstallSource; 7] = [
+        InstallSource::Homebrew { cask: true },
+        InstallSource::Homebrew { cask: false },
+        InstallSource::DistroPackage,
+        DEB,
+        RPM,
+        InstallSource::SelfUpdating,
+        InstallSource::Tarball,
+    ];
+
     #[test]
-    fn only_self_updating_installs_install_and_only_macos_and_windows_check() {
-        let all = [
-            InstallSource::Homebrew { cask: true },
-            InstallSource::Homebrew { cask: false },
-            InstallSource::DistroPackage,
-            InstallSource::SelfUpdating,
-            InstallSource::Tarball,
-        ];
-        for s in all {
-            assert_eq!(s.self_updates(), s == InstallSource::SelfUpdating, "{s:?}");
-            assert!(!s.can_check(Linux), "{s:?}");
+    fn only_a_marked_binary_in_the_system_folders_is_a_deb_or_rpm_install() {
+        let system = InstallSource::DistroPackage;
+        assert_eq!(system.with_package(Linux, Some(PackageKind::Deb)), DEB);
+        assert_eq!(system.with_package(Linux, Some(PackageKind::Rpm)), RPM);
+        // An AUR copy lives in /usr/bin too, with the unmarked binary of the tarball.
+        assert_eq!(system.with_package(Linux, None), system);
+        // A marked binary anywhere else (or in Homebrew) is not the installed package.
+        for s in ALL.into_iter().filter(|s| *s != system) {
+            assert_eq!(s.with_package(Linux, Some(PackageKind::Deb)), s, "{s:?}");
         }
-        assert!(InstallSource::SelfUpdating.can_check(MacOs));
-        assert!(InstallSource::SelfUpdating.can_check(Windows));
-        assert!(InstallSource::Homebrew { cask: true }.can_check(MacOs));
-        assert!(!InstallSource::Tarball.can_check(MacOs));
-        assert!(!InstallSource::DistroPackage.can_check(Windows));
+        assert_eq!(system.with_package(Windows, Some(PackageKind::Deb)), system);
+        assert_eq!(system.with_package(MacOs, Some(PackageKind::Deb)), system);
     }
 
     #[test]
-    fn the_hints_are_the_commands_and_the_releases_link() {
-        assert_eq!(InstallSource::SelfUpdating.hint(), None);
-        let cask = InstallSource::Homebrew { cask: true }.hint().unwrap();
-        assert_eq!(cask.commands, ["brew upgrade --cask ceibo-shot"]);
-        assert_eq!(cask.link, None);
-        let formula = InstallSource::Homebrew { cask: false }.hint().unwrap();
-        assert_eq!(formula.commands, ["brew upgrade ceibo-shot"]);
-        let distro = InstallSource::DistroPackage.hint().unwrap();
+    fn packages_and_self_updating_installs_install_and_every_linux_copy_checks() {
+        for s in ALL {
+            assert_eq!(
+                s.self_updates(),
+                [InstallSource::SelfUpdating, DEB, RPM].contains(&s),
+                "{s:?}"
+            );
+            assert!(s.can_check(Linux), "{s:?}");
+        }
+        for os in [MacOs, Windows] {
+            assert!(InstallSource::SelfUpdating.can_check(os));
+            assert!(InstallSource::Homebrew { cask: true }.can_check(os));
+            assert!(!InstallSource::Tarball.can_check(os));
+            assert!(!InstallSource::DistroPackage.can_check(os));
+        }
+    }
+
+    #[test]
+    fn linux_copies_without_their_own_package_read_the_deb_entry_to_learn_the_version() {
+        for s in ALL {
+            let want = (!s.self_updates()).then_some("linux-x86_64-deb");
+            assert_eq!(s.manifest_target(Linux), want, "{s:?}");
+            // macOS and Windows keep the updater's own lookup.
+            assert_eq!(s.manifest_target(MacOs), None, "{s:?}");
+            assert_eq!(s.manifest_target(Windows), None, "{s:?}");
+        }
+    }
+
+    const DL: &str = "https://github.com/fcireza/ceibo-shot/releases/download/v0.6.0";
+
+    #[test]
+    fn a_deb_or_rpm_hint_downloads_the_real_file_and_installs_it() {
+        for (s, ext, tool) in [(DEB, "deb", "apt"), (RPM, "rpm", "dnf")] {
+            let hint = s.hint(Linux, Some("0.6.0")).unwrap();
+            let file = format!("ceibo-shot-0.6.0-linux-x86_64.{ext}");
+            assert_eq!(
+                hint.commands,
+                [
+                    format!("wget {DL}/{file}"),
+                    format!("sudo {tool} install ./{file}")
+                ]
+            );
+            assert_eq!(hint.link, Some("releases"));
+            // Without a known version there is nothing that would work as pasted.
+            assert_eq!(s.hint(Linux, None), None);
+        }
+    }
+
+    #[test]
+    fn a_linux_tarball_hint_downloads_and_unpacks_the_real_file() {
+        let hint = InstallSource::Tarball.hint(Linux, Some("0.6.0")).unwrap();
         assert_eq!(
-            distro.commands,
+            hint.commands,
             [
-                "sudo apt install ./ceibo-shot-<versión>-linux-x86_64.deb",
-                "sudo dnf install ./ceibo-shot-<versión>-linux-x86_64.rpm"
+                format!("wget {DL}/ceibo-shot-0.6.0-linux-x86_64.tar.gz"),
+                "tar -xzf ceibo-shot-0.6.0-linux-x86_64.tar.gz".to_string()
             ]
         );
-        assert_eq!(distro.link, Some("releases"));
-        assert!(distro.text.contains("Releases"));
-        let tar = InstallSource::Tarball.hint().unwrap();
+        assert_eq!(hint.link, Some("releases"));
+        let unknown = InstallSource::Tarball.hint(Linux, None).unwrap();
+        assert!(unknown.commands.is_empty());
+        assert_eq!(unknown.link, Some("releases"));
+    }
+
+    #[test]
+    fn a_system_copy_without_a_package_mark_is_told_how_to_rebuild_the_aur_package() {
+        for latest in [None, Some("0.6.0")] {
+            let hint = InstallSource::DistroPackage.hint(Linux, latest).unwrap();
+            assert_eq!(
+                hint.commands,
+                ["cd \"$(mktemp -d)\" && git clone --depth 1 https://github.com/fcireza/ceibo-shot && cd ceibo-shot/packaging/aur && makepkg -si"]
+            );
+            assert!(hint.text.contains("AUR"));
+            assert_eq!(hint.link, Some("releases"));
+        }
+    }
+
+    #[test]
+    fn the_homebrew_and_macos_hints_stay_as_they_were() {
+        for os in [MacOs, Linux] {
+            assert_eq!(InstallSource::SelfUpdating.hint(os, Some("0.6.0")), None);
+            let cask = InstallSource::Homebrew { cask: true }
+                .hint(os, Some("0.6.0"))
+                .unwrap();
+            assert_eq!(cask.commands, ["brew upgrade --cask ceibo-shot"]);
+            assert_eq!(cask.link, None);
+            let formula = InstallSource::Homebrew { cask: false }
+                .hint(os, None)
+                .unwrap();
+            assert_eq!(formula.commands, ["brew upgrade ceibo-shot"]);
+        }
+        let tar = InstallSource::Tarball.hint(MacOs, Some("0.6.0")).unwrap();
+        assert_eq!(tar.text, "Bajá la versión nueva de Releases.");
         assert!(tar.commands.is_empty());
-        assert_eq!(tar.link, Some("releases"));
         // The link id is one the app can open.
         assert_eq!(Link::from_id("releases"), Some(Link::Releases));
         assert_eq!(
             releases_url(),
             "https://github.com/fcireza/ceibo-shot/releases"
         );
+    }
+
+    #[test]
+    fn a_package_is_piped_to_a_fixed_root_script_through_polkit_only() {
+        let scripts: Vec<String> = [(PackageKind::Deb, "deb"), (PackageKind::Rpm, "rpm")]
+            .into_iter()
+            .map(|(kind, name)| {
+                let mut args = package_install_args(kind, "digest");
+                let script = args.remove(3);
+                assert_eq!(
+                    args,
+                    [
+                        "--disable-internal-agent",
+                        "/bin/sh",
+                        "-c",
+                        "ceibo-shot-install",
+                        name,
+                        "digest"
+                    ]
+                );
+                script
+            })
+            .collect();
+        // One constant: only the two arguments change.
+        assert_eq!(scripts[0], scripts[1]);
+        for part in [
+            "umask 077",
+            "umask 022",
+            "mktemp -d",
+            "/usr/bin/sha256sum --check",
+            "DEBIAN_FRONTEND=noninteractive",
+            "/usr/bin/apt-get -o DPkg::Lock::Timeout=120 install -y --no-remove \"$package\"",
+            "> \"$directory/log\" 2>&1",
+            "/usr/bin/dnf install -y \"$package\"",
+        ] {
+            assert!(scripts[0].contains(part), "{part}");
+        }
+    }
+
+    /// Only input the script must reject: it ends before any package manager runs.
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn the_root_script_installs_only_the_verified_bytes_of_a_known_kind() {
+        use std::io::Write;
+        use std::process::{Command, Stdio};
+        let run = |args: &[String], input: &[u8]| {
+            let mut child = Command::new(&args[1])
+                .args(&args[2..])
+                .stdin(Stdio::piped())
+                .stdout(Stdio::piped())
+                .stderr(Stdio::piped())
+                .spawn()
+                .unwrap();
+            // An unknown kind ends without reading.
+            let _ = child.stdin.take().unwrap().write_all(input);
+            child.wait_with_output().unwrap()
+        };
+        /// SHA-256 of `verified`.
+        const VERIFIED: &str = "1c34f88707b55e6104c4eb20e71ffa3d33e414b71ef689a15fad0640d0ac58cb";
+        for kind in [PackageKind::Deb, PackageKind::Rpm] {
+            // Cut short, and swapped by other bytes of the same length.
+            for input in [b"verif".as_slice(), b"swapped!"] {
+                let output = run(&package_install_args(kind, VERIFIED), input);
+                assert_eq!(output.status.code(), Some(65));
+                assert_eq!(
+                    String::from_utf8_lossy(&output.stderr),
+                    "el paquete que llegó no es el verificado\n"
+                );
+            }
+        }
+        let mut args = package_install_args(PackageKind::Deb, VERIFIED);
+        args[5] = "exe".into();
+        assert_eq!(run(&args, b"short").status.code(), Some(64));
+    }
+
+    #[test]
+    fn a_failed_package_install_says_what_happened() {
+        assert_eq!(
+            package_install_failure(Some(126), ""),
+            "cancelaste el pedido de contraseña"
+        );
+        assert_eq!(
+            package_install_failure(Some(127), "Error getting authority"),
+            "no hubo autorización: hace falta la ventana de contraseña del sistema (polkit)"
+        );
+        assert_eq!(
+            package_install_failure(Some(100), "Reading...\nE: Could not get lock\n\n"),
+            "la instalación terminó con código 100: E: Could not get lock"
+        );
+        assert_eq!(
+            package_install_failure(Some(1), ""),
+            "la instalación terminó con código 1"
+        );
+        assert_eq!(
+            package_install_failure(None, ""),
+            "la instalación se interrumpió"
+        );
+    }
+
+    #[test]
+    fn only_a_package_update_on_gnome_wayland_asks_to_log_in_again() {
+        for s in ALL {
+            let want = [DEB, RPM].contains(&s).then_some(
+                "Cerrá sesión y volvé a entrar para cargar la extensión de GNOME nueva.",
+            );
+            assert_eq!(installed_note(s, true, true), want, "{s:?}");
+            assert_eq!(installed_note(s, false, true), None, "{s:?}");
+            assert_eq!(installed_note(s, true, false), None, "{s:?}");
+        }
+    }
+
+    #[test]
+    fn a_package_shows_the_manual_commands_only_after_an_error() {
+        let info = |state| Info::new("0.5.0", DEB, Linux, true, state, Some("0.6.0"));
+        let available = info(UpdateState::Available {
+            version: "0.6.0".into(),
+            notes: None,
+        });
+        assert!(available.can_check && available.can_install);
+        assert_eq!(available.hint, None);
+        for state in [
+            UpdateState::UpToDate,
+            UpdateState::Checking,
+            UpdateState::Installing,
+            UpdateState::Installed {
+                version: "0.6.0".into(),
+            },
+        ] {
+            assert_eq!(info(state).hint, None);
+        }
+        let failed = info(UpdateState::Error {
+            message: "x".into(),
+        });
+        assert_eq!(failed.hint, DEB.hint(Linux, Some("0.6.0")));
     }
 
     #[test]
@@ -831,15 +1206,11 @@ mod tests {
         let s = InstallSource::SelfUpdating;
         assert_eq!(initial_state(false, s, MacOs), UpdateState::Disabled);
         assert_eq!(initial_state(true, s, MacOs), UpdateState::UpToDate);
-        assert_eq!(
-            initial_state(true, InstallSource::Tarball, Linux),
-            UpdateState::Disabled
-        );
-        assert_eq!(
-            initial_state(true, InstallSource::DistroPackage, Linux),
-            UpdateState::Disabled
-        );
-        let info = Info::new("0.2.0", s, MacOs, false, UpdateState::Disabled);
+        for linux in ALL {
+            assert_eq!(initial_state(true, linux, Linux), UpdateState::UpToDate);
+            assert_eq!(initial_state(false, linux, Linux), UpdateState::Disabled);
+        }
+        let info = Info::new("0.2.0", s, MacOs, false, UpdateState::Disabled, None);
         assert!(!info.enabled && !info.can_check && !info.can_install);
         assert_eq!(
             info.disabled_message,
@@ -857,6 +1228,7 @@ mod tests {
             MacOs,
             true,
             up.clone(),
+            None,
         );
         assert!(app.can_check && app.can_install);
         assert_eq!((app.source, app.hint), ("self", None));
@@ -866,12 +1238,13 @@ mod tests {
             MacOs,
             true,
             up.clone(),
+            None,
         );
         assert!(brew.can_check && !brew.can_install);
         assert_eq!(brew.source, "homebrew-cask");
         assert!(brew.hint.is_some());
-        let deb = Info::new("0.2.0", InstallSource::DistroPackage, Linux, true, up);
-        assert!(!deb.can_check && !deb.can_install);
+        let deb = Info::new("0.2.0", InstallSource::DistroPackage, Linux, true, up, None);
+        assert!(deb.can_check && !deb.can_install);
         assert_eq!(deb.version, "0.2.0");
     }
 
@@ -889,20 +1262,16 @@ mod tests {
         assert!(!startup_check_due(false, true, s, MacOs, false));
         assert!(!startup_check_due(true, false, s, MacOs, false));
         assert!(!startup_check_due(true, true, s, MacOs, true));
-        assert!(!startup_check_due(
-            true,
-            true,
-            InstallSource::DistroPackage,
-            Linux,
-            false
-        ));
-        assert!(!startup_check_due(
-            true,
-            true,
-            InstallSource::Tarball,
-            Linux,
-            false
-        ));
+        for linux in ALL {
+            assert!(
+                startup_check_due(true, true, linux, Linux, false),
+                "{linux:?}"
+            );
+            assert!(
+                !startup_check_due(false, true, linux, Linux, false),
+                "{linux:?}"
+            );
+        }
     }
 
     #[test]

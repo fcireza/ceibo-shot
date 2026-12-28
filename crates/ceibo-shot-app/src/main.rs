@@ -5,6 +5,8 @@ mod capture;
 mod frame;
 #[cfg(target_os = "linux")]
 mod gnome_extension;
+#[cfg(target_os = "linux")]
+mod linux_install;
 mod notify;
 mod output;
 mod overlay;
