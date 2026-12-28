@@ -17,7 +17,8 @@ name: Release
 # ceibo-shot-<v>-windows-x86_64.zip, ceibo-shot-<v>-windows-x86_64-setup.exe, ceibo-shot-gnome-extension-<v>.zip
 # and SHA256SUMS. Windows is experimental (the capture is not tried on a real machine yet).
 # Updater assets, only when the repository secrets TAURI_SIGNING_PRIVATE_KEY (+ _PASSWORD) exist: the macOS
-# .app.tar.gz and its .sig, the installer's .sig and latest.json. Without them the release is exactly the list above.
+# .app.tar.gz and its .sig, the installer's .sig, the .deb and .rpm .sig and latest.json. Without them the release is exactly
+# the list above.
 
 on:
   push:
@@ -137,9 +138,11 @@ jobs:
         run: rustup toolchain install stable --profile minimal
       - name: Tauri CLI
         run: ./scripts/release/install-tauri-cli.sh
-      - name: Build the .deb, .rpm, .tar.gz and the GNOME extension zip
+      - name: Build the .deb, .rpm, .tar.gz and the GNOME extension zip (and sign the packages when the key exists)
         env:
           VERSION: ${{ needs.prepare.outputs.version }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         run: ./scripts/release/build-linux.sh "$VERSION" dist
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -261,7 +264,8 @@ jobs:
           )
           # Updater assets: present only when the build jobs signed (the gate made them all-or-none).
           for f in "ceibo-shot-$VERSION-macos-universal.app.tar.gz" "ceibo-shot-$VERSION-macos-universal.app.tar.gz.sig" \
-                   "ceibo-shot-$VERSION-windows-x86_64-setup.exe.sig" latest.json; do
+                   "ceibo-shot-$VERSION-windows-x86_64-setup.exe.sig" \
+                   "ceibo-shot-$VERSION-linux-x86_64.deb.sig" "ceibo-shot-$VERSION-linux-x86_64.rpm.sig" latest.json; do
             if [ -e "dist/$f" ]; then assets+=("dist/$f"); fi
           done
           if [ "$REF_TYPE" = tag ]; then

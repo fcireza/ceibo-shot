@@ -15,6 +15,7 @@ signed=(
   "ceibo-shot-$v-macos-universal.app.tar.gz" "ceibo-shot-$v-macos-universal.app.tar.gz.sig"
   "ceibo-shot-$v-windows-x86_64-setup.exe.sig" latest.json
 )
+linux=("ceibo-shot-$v-linux-x86_64.deb.sig" "ceibo-shot-$v-linux-x86_64.rpm.sig")
 fail() { echo "FAIL $*" >&2; exit 1; }
 # fixture <name> [extra files...]: base assets + extras, with a matching SHA256SUMS.
 fixture() {
@@ -43,4 +44,9 @@ fixture emptysig "${signed[@]}"; : > "$tmp/emptysig/latest.json"; "$here/release
 expect emptysig 1 "Missing or empty asset: latest.json"
 fixture badsum "${signed[@]}"; printf 'tampered' > "$tmp/badsum/latest.json"; expect badsum 1 "FAILED"
 fixture nosums;  rm "$tmp/nosums/SHA256SUMS"; expect nosums 1 "Missing or empty asset: SHA256SUMS"
+# Linux signatures: both or none, and only in a signed release (they need latest.json).
+fixture linuxsigned "${signed[@]}" "${linux[@]}"; expect linuxsigned 0
+fixture onlydeb "${signed[@]}" "${linux[0]}"; expect onlydeb 1 "Missing or empty asset: ${linux[1]}"
+fixture onlyrpm "${signed[@]}" "${linux[1]}"; expect onlyrpm 1 "Missing or empty asset: ${linux[0]}"
+fixture linuxalone "${linux[@]}"; expect linuxalone 1 "Missing or empty asset: latest.json"
 echo "check-release-assets: all tests passed"

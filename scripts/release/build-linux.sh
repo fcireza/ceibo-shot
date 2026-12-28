@@ -3,6 +3,8 @@
 # does (.tar.gz included) and adds the GNOME Shell extension zip. The packages and the tarball also carry
 # the extension, laid out for a system wide install. Run from the repository root, with the
 # Tauri CLI, the system libraries (linux-build-deps.sh) and the Rust toolchain in place.
+# With the updater key (same environment and rule as build-macos.sh, see updater-signing.sh) the final .deb and .rpm are
+# also signed for the updater (.sig next to each); without it nothing else is produced.
 # Usage: build-linux.sh <version> <out-dir>
 set -euo pipefail
 version="${1:?usage: build-linux.sh <version> <out-dir>}"
@@ -26,3 +28,13 @@ done
 "$here/linux-tarball.sh" "$version" "$out"
 "$here/pack-gnome-extension.sh" "$version" "$out"
 "$here/check-linux-packages.sh" "$out/ceibo-shot-$version-linux-x86_64.deb" "$out/ceibo-shot-$version-linux-x86_64.rpm"
+# Last, so that the signed bytes are the published ones: the .deb was repacked and both renamed above.
+# Assigned on its own so that set -e stops the build if the helper fails (a missing config must not mean "no signing").
+sign_updater="$("$here/updater-signing.sh")"
+if [ "$sign_updater" = yes ]; then
+  for kind in deb rpm; do
+    package="$out/ceibo-shot-$version-linux-x86_64.$kind"
+    cargo tauri signer sign --app-version "$version" "$package" > /dev/null
+    [ -s "$package.sig" ] || { echo "::error::missing $package.sig"; exit 1; }
+  done
+fi
