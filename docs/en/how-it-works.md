@@ -8,7 +8,7 @@ crates/ceibo-shot-core/        pure, tested logic: shortcuts, settings, file nam
 crates/ceibo-shot-app/         Tauri 2 app: tray, capture, overlay, Settings, clipboard, notices
   src/                         Rust: capture.rs, overlay.rs, output.rs, tray.rs, shortcut.rs, ...
   ui/                          the overlay and Settings pages (plain HTML, CSS and JS)
-gnome-extension/               GNOME Shell extension (panel button + shortcut, runs `ceibo-shot --capture`)
+gnome-extension/               GNOME Shell extension (panel button + shortcut, runs `ceibo-shot --capture-at=X,Y,W,H`)
 ```
 
 One Rust + Tauri 2 stack on every system (no per-OS native split). Anything that only exists on one system is gated with `cfg`; platform-independent logic lives in `ceibo-shot-core` with unit tests ([Development](development.md)).
@@ -28,7 +28,7 @@ A capture right after launch (the GNOME extension starting the app with `--captu
 
 ### Single instance
 
-Ceibo Shot allows one running instance. Starting it again hands its arguments to the first one and exits with code 0; with `--capture` the running instance opens the overlay. That is what makes `ceibo-shot --capture` work from a launcher, a shortcut or the GNOME extension.
+Ceibo Shot allows one running instance. Starting it again hands its arguments to the first one and exits with code 0; with `--capture` or `--capture-at=X,Y,W,H[,NAME]` the running instance opens the overlay. That is what makes `ceibo-shot --capture` work from a launcher, a shortcut or the GNOME extension.
 
 ## Capture per system
 
@@ -36,10 +36,35 @@ Ceibo Shot allows one running instance. Starting it again hands its arguments to
 | --- | --- |
 | macOS | [xcap](https://crates.io/crates/xcap) (CoreGraphics); needs the Screen Recording permission. |
 | Linux X11 | xcap over xcb. The geometry xcap reports is un-scaled to physical pixels so fractional DPI settings do not break the monitor match. |
-| Linux Wayland | One non-interactive `xdg-desktop-portal` Screenshot request (30 s limit) of the whole desktop, cropped to the target monitor. If the portal refuses it, one more request opens the desktop's own capture window (another 30 s), where you pick the full screen. The file the portal writes is deleted. Without a portal, xcap's own Wayland paths (GNOME Shell, wlroots) are tried. The app cannot register a global shortcut and does not know the cursor position, so it always uses the primary monitor. |
+| Linux Wayland | From the GNOME extension, [the extension takes the picture itself](#silent-capture-from-the-gnome-extension). Otherwise (tray, `ceibo-shot --capture`, or if that fails): one non-interactive `xdg-desktop-portal` Screenshot request (30 s limit) of the whole desktop, cropped to the target monitor. On GNOME the app first [stores its own permission](#screenshot-permission-on-gnome-wayland). If the portal refuses it, one more request opens the desktop's own capture window (another 30 s), where you pick the full screen. The file the portal writes is deleted. Without a portal, xcap's own Wayland paths (GNOME Shell, wlroots) are tried. The app cannot register a global shortcut and does not know the cursor position: the GNOME extension passes the rectangle of the monitor under the pointer (`--capture-at=X,Y,W,H[,NAME]`), and the overlay is put fullscreen on the captured monitor through GTK. The crop follows the compositor's layout (logical, or pixels in mutter's physical mode), so monitors with different scales work. |
 | Windows | xcap; physical pixels at each monitor's own scale; the overlay is borderless fullscreen (covers the taskbar). |
 
-The monitor is the one under the cursor (on Wayland, the primary one). The code never uses `unsafe` (the workspace forbids it); OS access goes through safe crates.
+### Silent capture from the GNOME extension
+
+A capture started from the extension (shortcut or panel button) in a Wayland session makes no sound and no flash and does not use the portal: the extension takes the picture of the monitor under the pointer inside GNOME Shell and hands the app its file name. From the tray, or without the extension, the portal is used and GNOME plays its screenshot sound and flashes the screen; the app cannot turn that off.
+
+The picture is a temporary PNG in `$XDG_RUNTIME_DIR/ceibo-shot/`, with a random name, readable only by you (directory 0700, file 0600). The app deletes it as soon as it reads it, also when it cannot use it or ignores the request (an overlay already open). The extension deletes it if the app cannot be started or exits with an error. If the picture cannot be taken or used, the capture goes on through the portal.
+
+### Screenshot permission on GNOME Wayland
+
+**On GNOME Wayland, Ceibo Shot grants itself the screenshot permission.** GNOME shows the portal's permission dialog only to the focused app, and a tray app never has the focus: the silent capture was refused without asking anything. So right before requesting it, the app stores `yes` for its own app id in the desktop's permission store (`org.freedesktop.impl.portal.PermissionStore`, table `screenshot`, entry `screenshot`).
+
+- The app id is the one `xdg-desktop-portal` computes from the process's systemd unit: `Ceibo Shot` when opened from the app grid or at login (`ceibo-shot` with the tarball, the AUR package or Homebrew). Started from another program (for example, some built-in terminals), it can be that program's id: then nothing is stored.
+- Without an app id nothing is stored: the empty id is shared by every unsandboxed app.
+- An existing entry, a `no` included, is never overwritten, and a `no` for either of its two ids counts for both. If the store cannot be read or written, the capture goes on as before.
+
+To revoke it, store a `no` (deleting the entry is not enough: the app creates it again on the next capture):
+
+```sh
+gdbus call --session --dest org.freedesktop.impl.portal.PermissionStore \
+  --object-path /org/freedesktop/impl/portal/PermissionStore \
+  --method org.freedesktop.impl.portal.PermissionStore.SetPermission \
+  screenshot true screenshot 'Ceibo Shot' "['no']"
+```
+
+That `no` covers only captures through the portal: with it, GNOME's own capture window opens instead of the silent capture. Captures started from the [extension](#silent-capture-from-the-gnome-extension) do not use this permission; disabling the extension is what stops them (`gnome-extensions disable ceibo-shot@fcireza.github.io`). With the tarball, the AUR package or Homebrew, use `ceibo-shot` instead of `Ceibo Shot`.
+
+The monitor is the one under the cursor. On Wayland: from the GNOME extension it is the monitor under the pointer; from the tray or on other Wayland desktops it is the primary or first one. The code never uses `unsafe` (the workspace forbids it); OS access goes through safe crates.
 
 ## Where data is stored
 
@@ -53,7 +78,7 @@ The keys of `settings.json` and what happens to an unreadable file are in [Setti
 
 ## Privacy
 
-Everything happens on your machine. Ceibo Shot uploads nothing, asks for no account, has no telemetry and makes no link. The only network connection it makes is a check for a new version on GitHub (macOS and Windows; only if **Buscar al iniciar la app** is on or when you press **Buscar actualizaciones**; it sends nothing about you), see [Install](install.md#update). Captures live in memory until you copy or save them. The only permission it asks for is Screen Recording on macOS (and, on Wayland, whatever your desktop asks for the portal); it also sends system notifications if you leave them on.
+Everything happens on your machine. Ceibo Shot uploads nothing, asks for no account, has no telemetry and makes no link. The only network connection it makes is a check for a new version on GitHub (macOS and Windows; only if **Buscar al iniciar la app** is on or when you press **Buscar actualizaciones**; it sends nothing about you), see [Install](install.md#update). Captures live in memory until you copy or save them. The only permission it asks for is Screen Recording on macOS (and, on Wayland, whatever your desktop asks for the portal; on GNOME Wayland it [grants itself the screenshot permission](#screenshot-permission-on-gnome-wayland)); it also sends system notifications if you leave them on.
 
 ## Identifiers worth knowing
 

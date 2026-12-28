@@ -90,6 +90,8 @@ fn probe(session: Session) -> Probes {
         screen_recording: None,
         portal: wait(portal),
         gnome_extension: wait(extension),
+        extension_packaged: std::path::Path::new(requirements::PACKAGED_EXTENSION_METADATA)
+            .is_file(),
     }
 }
 
@@ -130,10 +132,16 @@ mod linux {
         Some(activatable.iter().any(|n| n.as_str() == PORTAL_NAME))
     }
 
-    /// Whether GNOME Shell reports the Ceibo Shot extension as enabled. A Shell that does not
-    /// know the uuid answers an empty dictionary: not installed (or installed after login).
+    /// Whether GNOME Shell reports the Ceibo Shot extension as enabled.
     pub async fn extension_enabled() -> Option<bool> {
         let connection = Connection::session().await.ok()?;
+        let state = extension_state(&connection).await?;
+        Some(ceibo_shot_core::requirements::extension_enabled(state))
+    }
+
+    /// The extension's `GetExtensionInfo` state. A Shell that does not know the uuid answers an
+    /// empty dictionary (inner `None`): not installed, or installed after login.
+    pub async fn extension_state(connection: &Connection) -> Option<Option<f64>> {
         let reply = connection
             .call_method(
                 Some("org.gnome.Shell"),
@@ -145,10 +153,12 @@ mod linux {
             .await
             .ok()?;
         let info: HashMap<String, OwnedVariant> = reply.body().deserialize().ok()?;
-        let state = info.get("state").and_then(|v| f64::try_from(v).ok());
-        Some(ceibo_shot_core::requirements::extension_enabled(state))
+        Some(info.get("state").and_then(|v| f64::try_from(v).ok()))
     }
 }
+
+#[cfg(target_os = "linux")]
+pub use linux::extension_state;
 
 /// The block to show now, or `None` when nothing is missing. Settings asks when it opens and
 /// whenever its window regains focus. Probes are bounded in time; a refresh that finds another

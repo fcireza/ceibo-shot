@@ -5,16 +5,16 @@ Ceibo Shot is one Rust + Tauri 2 app on every system, with a GNOME Shell extensi
 | | macOS | Windows | Linux X11 | Linux Wayland | GNOME |
 |---|---|---|---|---|---|
 | App | Tauri 2, menu bar | Tauri 2, tray | Tauri 2, tray | Tauri 2, tray | Shell extension (panel button) |
-| Capture | `xcap` (CoreGraphics), Screen Recording permission | `xcap` | `xcap` (xcb) | xdg-desktop-portal Screenshot, cropped to the monitor | same as the session it runs in (it runs `ceibo-shot --capture`) |
+| Capture | `xcap` (CoreGraphics), Screen Recording permission | `xcap` | `xcap` (xcb) | xdg-desktop-portal Screenshot, cropped to the monitor | same as the session it runs in (it runs `ceibo-shot --capture-at=X,Y,W,H[,NAME]`); on Wayland the extension takes the picture itself, silently and without the portal |
 | Global shortcut | yes, ⌥⌘S | yes, Ctrl+Alt+S | yes, Ctrl+Alt+S | no (Wayland forbids it); use the GNOME extension, the tray item or a desktop shortcut for `ceibo-shot --capture` | Ctrl+Alt+S, set in the extension preferences |
-| Monitor captured | the one under the cursor | the one under the cursor | the one under the cursor | always the primary one | follows the session |
+| Monitor captured | the one under the cursor | the one under the cursor | the one under the cursor | under the pointer from the GNOME extension, else the primary or first one | follows the session |
 | Selection, annotations, copy, save | yes | yes | yes | yes | n/a (opens the same overlay) |
 | Settings window, tray menu | yes | yes | yes | yes | n/a |
 | Missing permissions / requirements block | Screen Recording (`Faltan permisos`) | none | none | `xdg-desktop-portal`, GNOME extension on GNOME (`Faltan requisitos`) | n/a |
 | In-app updates (Settings → Actualizaciones) | self-update outside Homebrew; Homebrew cask: shows `brew upgrade --cask ceibo-shot` | self-update (installer and portable) | no check; shows the command (`.deb`/`.rpm`, Homebrew) or the Releases link (tarball) | same as X11 | n/a |
 | Open at login | LaunchAgent | `Run` registry key | `~/.config/autostart/` entry | `~/.config/autostart/` entry | n/a |
 | Show the folder after saving | Finder, file selected | Explorer, file selected | file manager, folder | file manager, folder | n/a |
-| Installers | `.dmg` and `.zip` (universal), Homebrew cask | NSIS `-setup.exe`, portable `.zip` | `.deb`, `.rpm`, `.tar.gz`, AUR, Homebrew formula | same as X11 | `.zip` |
+| Installers | `.dmg` and `.zip` (universal), Homebrew cask | NSIS `-setup.exe`, portable `.zip` | `.deb`, `.rpm`, `.tar.gz`, AUR, Homebrew formula | same as X11 | `.zip`; included in the `.deb`, `.rpm` and AUR packages and enabled once by the app on GNOME Wayland |
 | Verified | tried by hand on a real Mac (v0.1.0, Homebrew install); built and tested in CI | built and tested in CI only | end to end under Xvfb (96 and 144 dpi); built and tested in CI; not tried on a real desktop | experimental: portal code covered by unit tests and real zbus errors in a container, never run in a real session | experimental: syntax, schema, lint and unit tests only; never loaded in a real GNOME Shell |
 
 Linux baseline: glibc 2.36 or newer (Debian 12+, Ubuntu 24.04+, current Fedora and Arch). Ubuntu 22.04 is not supported: the release is built in `rust:1-bookworm` and `libspa` needs a newer PipeWire than 22.04 ships.
@@ -27,11 +27,12 @@ Linux baseline: glibc 2.36 or newer (Debian 12+, Ubuntu 24.04+, current Fedora a
 
 ## Known gaps and technical debt
 
-- **Wayland captures the primary monitor only.** Wayland does not tell apps where the cursor is (tao reports 0,0), so the overlay always opens on the primary monitor; the portal returns the whole desktop and the app crops it.
+- **Wayland picks the monitor under the pointer only from the GNOME extension.** Wayland does not tell apps where the cursor is (tao reports 0,0), so the extension passes the GNOME Shell rectangle of that monitor (`--capture-at=X,Y,W,H[,NAME]`) and GTK puts the overlay fullscreen on it. From the tray or on other Wayland desktops it is the primary or first monitor. The portal returns the whole desktop and the app crops it. Not verified in a real Wayland session.
+- **Wayland capture is silent only from the GNOME extension.** The extension takes the picture inside GNOME Shell (temporary file in `$XDG_RUNTIME_DIR/ceibo-shot/`, deleted when read). From the tray or without the extension the portal is used, and GNOME plays its sound and flashes, which the app cannot turn off. Not verified in a real GNOME Shell.
 - **Wayland has no global shortcut of its own.** Registration "succeeds" but only fires while an X11 window has focus, so the app reports it as unavailable. GNOME has the extension; other desktops need a custom shortcut that runs `ceibo-shot --capture` (or the tray item).
-- **The Wayland portal was never run in a real session.** The first-use permission dialog, the 30 s portal timeout and the fallback to `xcap`'s GNOME Shell / wlroots paths are untested for real. The portal writes the screenshot to a file (often in Pictures) that the app removes after reading it.
+- **The Wayland portal was never run in a real session.** On GNOME the app stores its own screenshot permission (see [How it works](en/how-it-works.md#screenshot-permission-on-gnome-wayland)). That grant, the first-use permission dialog on other desktops, the 30 s portal timeout and the fallback to `xcap`'s GNOME Shell / wlroots paths are untested for real. The portal writes the screenshot to a file (often in Pictures) that the app removes after reading it.
 - **Windows was never run on a real PC.** The overlay uses borderless fullscreen on the monitor it was moved to (it covers the taskbar); the fullscreen runs while the window is hidden, so check on a real machine that it lands on the target monitor. The installer and the portable `.exe` are not code-signed (SmartScreen warns) and the WebView2 bootstrapper is downloaded at install time; NSIS is downloaded at build time (the build is retried up to 3 times).
-- **GNOME extension:** never loaded in a real GNOME Shell. It targets GNOME 45 to 51 (X11 sessions exist up to GNOME 49; GNOME 50 and newer are Wayland only). On X11 both the app and the extension register Ctrl+Alt+S, so one of them has to be left off.
+- **GNOME extension:** never loaded in a real GNOME Shell, and the packaged install and the one-time enable by the app were never tried in one either. It targets GNOME 45 to 51 (X11 sessions exist up to GNOME 49; GNOME 50 and newer are Wayland only). On X11 both the app and the extension register Ctrl+Alt+S, so one of them has to be left off.
 - **macOS signing:** the app is signed ad hoc and not notarized; macOS may ask for Screen Recording again after an update, and a `.dmg` needs the first-open approval (the Homebrew cask removes the quarantine flag).
 - **Linux is x86_64 only:** the Linux packages and the Homebrew formula are x86_64; there is no aarch64 build. The macOS `.dmg` is universal (arm64 + x86_64).
 - **Not tried on real machines:** a real Fedora install of the `.rpm` and a real Arch install of the AUR package.

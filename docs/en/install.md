@@ -48,7 +48,7 @@ The Linux packages are x86_64 and need glibc 2.36 or newer: Debian 12+, Ubuntu 2
 - **Arch Linux (AUR, `ceibo-shot-bin`):** from a clone of this repository, `cd packaging/aur && makepkg -si` (built from the release `tar.gz`); once published on the AUR, `yay -S ceibo-shot-bin`.
 - **tar.gz:** `ceibo-shot-<version>-linux-x86_64.tar.gz` holds the binary, the icons and the `.desktop` file.
 
-X11 captures directly. **Wayland is experimental:** capture goes through `xdg-desktop-portal` (and your desktop's backend; the desktop may ask once for permission), and the app cannot register a global shortcut there: install the [GNOME extension](#gnome-extension), use **Capturar área** in the tray menu, or bind `ceibo-shot --capture` in your desktop's settings. Settings shows **Faltan requisitos** (Missing requirements) rows for what is missing ([Settings](settings.md#faltan-requisitos-missing-requirements-linux)). Fedora and Arch notes: [Packaging](../../packaging/README.md).
+X11 captures directly. **Wayland is experimental:** capture goes through `xdg-desktop-portal` (and your desktop's backend; the desktop may ask once for permission; on GNOME the app [grants itself the screenshot permission](how-it-works.md#screenshot-permission-on-gnome-wayland), where revoking it is explained), and the app cannot register a global shortcut there: use the [GNOME extension](#gnome-extension) (included in the `.deb`, `.rpm` and AUR packages), use **Capturar área** in the tray menu, or bind `ceibo-shot --capture` in your desktop's settings. On Wayland: from the GNOME extension it is the monitor under the pointer; from the tray or on other Wayland desktops it is the primary or first one. Settings shows **Faltan requisitos** (Missing requirements) rows for what is missing ([Settings](settings.md#faltan-requisitos-missing-requirements-linux)). Fedora and Arch notes: [Packaging](../../packaging/README.md).
 
 The tray icon is a StatusNotifierItem, so it needs a desktop with a tray host. Plain GNOME has none: use the GNOME extension below, which adds its own panel button, or an AppIndicator extension.
 
@@ -65,13 +65,19 @@ Verify the file against `SHA256SUMS` (`Get-FileHash <file>` in PowerShell). The 
 
 For Ubuntu, Fedora, Arch and others with GNOME 45 to 51. The app must be installed and `ceibo-shot` must be in your `PATH`.
 
+**With the `.deb`, the `.rpm` or the AUR package there is nothing to install or run by hand:** the extension comes in the package. After installing, log out, log back in and open Ceibo Shot once. On GNOME Wayland the app enables it by itself, only once: if you disable it later, it stays disabled (and nothing changes if you have user extensions turned off). On GNOME X11 the app does not enable it: there the app already registers its shortcut.
+
+A copy installed earlier from the zip, in `~/.local/share/gnome-shell/extensions`, takes precedence over the packaged one and is not updated with it. Remove it with `gnome-extensions uninstall ceibo-shot@fcireza.github.io`, then log out and back in (if it ends up disabled: `gnome-extensions enable ceibo-shot@fcireza.github.io`).
+
+**With the `.tar.gz` or Homebrew** install it by hand from the zip:
+
 ```sh
 gnome-extensions install --force ceibo-shot-gnome-extension-<version>.zip
 # log out and back in (Wayland), then:
 gnome-extensions enable ceibo-shot@fcireza.github.io
 ```
 
-It adds a top-panel button and the global shortcut Ctrl+Alt+S (changeable in the extension's preferences). On X11 the app registers its own shortcut too: keep only one. macOS and Windows do not need it. Details: [GNOME extension README](../../gnome-extension/README.md).
+It adds a top-panel button and the global shortcut Ctrl+Alt+S (changeable in the extension's preferences). On Wayland a capture started from them is [silent](how-it-works.md#silent-capture-from-the-gnome-extension) (no sound or flash, no portal); from the tray or without the extension GNOME plays its sound and flashes, which the app cannot turn off. On X11 the app registers its own shortcut too: keep only one. macOS and Windows do not need it. Details: [GNOME extension README](../../gnome-extension/README.md).
 
 ## Update
 
@@ -80,7 +86,7 @@ How a copy updates depends on how it was installed. **Ajustes → Actualizacione
 - **Update themselves** (**Instalar y reiniciar**, Install and restart, in Settings): macOS from the `.dmg` or `.zip` (outside Homebrew) and Windows, from the installer or the portable `.exe`. The app downloads the new version, verifies its signature, installs it and asks you to restart. Ad-hoc signed: macOS may ask for the Screen Recording permission again.
 - **Show the command:** Homebrew, `brew upgrade --cask ceibo-shot` (macOS) or `brew upgrade ceibo-shot` (Linux); and the `.deb`/`.rpm` packages, which are not in a repository: download the new package from [Releases](https://github.com/fcireza/ceibo-shot/releases/latest) and run `sudo apt install ./ceibo-shot-<version>-linux-x86_64.deb` or `sudo dnf install ./ceibo-shot-<version>-linux-x86_64.rpm`.
 - **Linux `.tar.gz`:** the version and the link to [Releases](https://github.com/fcireza/ceibo-shot/releases/latest); download the new one. The AUR package is rebuilt with `makepkg`.
-- **GNOME:** install the new `ceibo-shot-gnome-extension-<version>.zip` again; the extension does not update itself.
+- **GNOME:** with the `.deb`, the `.rpm` or the AUR package the extension updates with the package (log out and back in). Installed from the zip, install the new `ceibo-shot-gnome-extension-<version>.zip` again; it does not update itself.
 
 **What the app does:** it contacts GitHub (`github.com`) only to look for a new version, and only if **Buscar al iniciar la app** (Check at startup) is on (once per launch) or when you press **Buscar actualizaciones**; with the setting off it asks nothing on its own. It sends nothing about you and has no telemetry: it fetches the public file describing the latest release. A build without the update signing key says *Las actualizaciones no están disponibles en esta compilación* and contacts nobody. Linux never checks on its own.
 
@@ -89,4 +95,4 @@ How a copy updates depends on how it was installed. **Ajustes → Actualizacione
 - **macOS:** `brew uninstall --cask ceibo-shot`, or move `Ceibo Shot.app` to the Trash. Settings stay in `~/Library/Application Support/dev.fcireza.ceiboshot/` (see [How it works](how-it-works.md#where-data-is-stored)); your screenshots are not touched.
 - **Linux:** `brew uninstall ceibo-shot`, or remove the package with `apt`, `dnf` or `pacman`, or delete the extracted `.tar.gz`.
 - **Windows:** uninstall **Ceibo Shot** from Settings > Apps.
-- **GNOME:** `gnome-extensions disable ceibo-shot@fcireza.github.io` and `gnome-extensions uninstall ceibo-shot@fcireza.github.io`.
+- **GNOME:** the packaged extension is removed with the package. The one installed from the zip: `gnome-extensions disable ceibo-shot@fcireza.github.io` and `gnome-extensions uninstall ceibo-shot@fcireza.github.io`.

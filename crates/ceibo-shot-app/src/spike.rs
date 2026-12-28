@@ -62,7 +62,7 @@ fn measure(app: &AppHandle, runs: usize) -> Result<(), String> {
     let mut totals = Vec::with_capacity(runs);
     for run in 1..=runs {
         let start = Instant::now();
-        let (ready, t) = crate::overlay::open_unchecked(app)?;
+        let (ready, t) = crate::overlay::open_unchecked(app, None, None)?;
         loop {
             let id = rx
                 .recv_timeout(Duration::from_secs(5))

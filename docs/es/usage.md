@@ -2,7 +2,7 @@
 
 ## Capturar
 
-1. **Apretá el atajo**: **⌥⌘S** en macOS y **Ctrl+Alt+S** en Windows y Linux (se cambia en [Ajustes](settings.md)). La pantalla donde está el cursor se congela y se abre el overlay de captura. También podés usar el menú del ícono (**Capturar área**) o `ceibo-shot --capture`.
+1. **Apretá el atajo**: **⌥⌘S** en macOS y **Ctrl+Alt+S** en Windows y Linux (se cambia en [Ajustes](settings.md)). La pantalla donde está el cursor se congela y se abre el overlay de captura. También podés usar el menú del ícono (**Capturar área**) o `ceibo-shot --capture`. En Wayland: desde la extensión de GNOME es el monitor bajo el puntero; desde la bandeja o en otros escritorios Wayland, el principal o el primero.
 2. **Arrastrá** el área que querés. Una insignia muestra las medidas. Una selección más chica que 4 píxeles se descarta.
 3. **Ajustá** la selección: arrastrala desde adentro para moverla, o tomá una de las ocho manijas (esquinas y lados) para cambiarle el tamaño. Si arrastrás desde afuera, empezás una selección nueva.
 4. **Anotá** con la barra de herramientas (abajo).
@@ -56,11 +56,12 @@ Cerrar la ventana de Ajustes no cierra la app: sigue en la barra o la bandeja. E
 
 ```sh
 ceibo-shot --capture    # abre el overlay (si la app ya corre, en esa instancia; si no, la inicia y captura)
+ceibo-shot --capture-at=1920,0,2560,1440   # como --capture, del monitor con ese rectángulo de GNOME Shell (solo Wayland lo usa)
 ceibo-shot --help       # el uso, en inglés
 ceibo-shot --version
 ```
 
-Se acepta una sola opción a la vez. Es lo que usa la extensión de GNOME y lo que podés asignar a un atajo de tu escritorio (por ejemplo en Wayland). `ceibo-shot` sin argumentos inicia la app, y si ya hay una instancia corriendo no hace nada.
+Se acepta una sola opción a la vez. Es lo que usa la extensión de GNOME y lo que podés asignar a un atajo de tu escritorio (por ejemplo en Wayland). `ceibo-shot` sin argumentos inicia la app, y si ya hay una instancia corriendo no hace nada. La extensión de GNOME agrega a `--capture-at` el nombre de la [imagen que ya sacó](how-it-works.md#captura-silenciosa-desde-la-extensión-de-gnome).
 
 ## En cada sistema
 
@@ -68,7 +69,7 @@ Se acepta una sola opción a la vez. Es lo que usa la extensión de GNOME y lo q
 | --- | --- | --- | --- | --- |
 | Atajo | ⌥⌘S | Ctrl+Alt+S | Ctrl+Alt+S | no hay atajo propio: la [extensión de GNOME](install.md#extensión-de-gnome), **Capturar área** o `ceibo-shot --capture` |
 | Qué pantalla se captura | la del cursor | la del cursor | la del cursor | siempre la principal |
-| Permiso | Grabación de pantalla | ninguno | ninguno | el portal puede pedir permiso una vez |
+| Permiso | Grabación de pantalla | ninguno | ninguno | el portal puede pedir permiso una vez; en GNOME la app [se lo concede sola](how-it-works.md#permiso-de-captura-en-gnome-wayland) |
 
 Windows y Wayland son experimentales (ver [Estado por sistema](../PLATFORMS.md)).
 

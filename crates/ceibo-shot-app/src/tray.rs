@@ -82,7 +82,7 @@ pub(crate) fn activate(app: &AppHandle, id: &str) {
             // block the event loop.
             let app = app.clone();
             std::thread::spawn(move || {
-                if let Err(e) = crate::overlay::open(&app) {
+                if let Err(e) = crate::overlay::open(&app, None, None) {
                     crate::notify::failure(&app, &e);
                 }
                 // The attempt may have changed the permission (macOS item).

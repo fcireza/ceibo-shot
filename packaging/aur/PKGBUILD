@@ -28,4 +28,11 @@ package() {
     install -Dm644 "icons/$size.png" "$pkgdir/usr/share/icons/hicolor/$size/apps/ceibo-shot.png"
   done
   install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+  # The GNOME extension, with its compiled schema. Older release tarballs do not carry it.
+  if [[ -d gnome-extension ]]; then
+    local file
+    while IFS= read -r -d '' file; do
+      install -Dm644 "$file" "$pkgdir/usr/share/gnome-shell/extensions/${file#gnome-extension/}"
+    done < <(find gnome-extension -type f -print0)
+  fi
 }

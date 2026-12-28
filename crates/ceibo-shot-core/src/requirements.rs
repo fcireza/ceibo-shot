@@ -9,6 +9,10 @@ use crate::shortcut::Platform;
 /// The GNOME Shell extension's uuid (`gnome-extension/*/metadata.json`).
 pub const GNOME_EXTENSION_UUID: &str = "ceibo-shot@fcireza.github.io";
 
+/// Where the `.deb`, `.rpm` and AUR packages put the extension.
+pub const PACKAGED_EXTENSION_METADATA: &str =
+    "/usr/share/gnome-shell/extensions/ceibo-shot@fcireza.github.io/metadata.json";
+
 /// The Linux session the app runs in. Meaningless on macOS and Windows.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub struct Session {
@@ -142,6 +146,8 @@ pub struct Probes {
     pub portal: Option<bool>,
     /// GNOME Wayland: the Ceibo Shot extension is installed and enabled.
     pub gnome_extension: Option<bool>,
+    /// Linux: a package installed the extension system wide ([`PACKAGED_EXTENSION_METADATA`]).
+    pub extension_packaged: bool,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
@@ -207,7 +213,7 @@ pub fn missing(platform: Platform, session: Session, probes: Probes) -> Option<B
                 rows.push(portal(session));
             }
             if session.wayland && session.gnome && probes.gnome_extension == Some(false) {
-                rows.push(gnome_extension());
+                rows.push(gnome_extension(probes.extension_packaged));
             }
             (Kind::Requirements, "Faltan requisitos", rows)
         }
@@ -248,7 +254,17 @@ fn portal(session: Session) -> Row {
     }
 }
 
-fn gnome_extension() -> Row {
+fn gnome_extension(packaged: bool) -> Row {
+    let enable = format!("gnome-extensions enable {GNOME_EXTENSION_UUID}");
+    if packaged {
+        return Row {
+            id: "gnome-extension",
+            title: "Extensión de GNOME para el atajo",
+            help: "Vino con el paquete: cerrá sesión, volvé a entrar y abrí Ceibo Shot. Si la desactivaste, activala:",
+            commands: vec![enable],
+            action: None,
+        };
+    }
     Row {
         id: "gnome-extension",
         title: "Extensión de GNOME para el atajo",
@@ -258,7 +274,7 @@ fn gnome_extension() -> Row {
                 "gnome-extensions install --force ceibo-shot-gnome-extension-{}.zip",
                 env!("CARGO_PKG_VERSION")
             ),
-            format!("gnome-extensions enable {GNOME_EXTENSION_UUID}"),
+            enable,
         ],
         action: None,
     }
@@ -307,6 +323,7 @@ mod tests {
             screen_recording: Some(false),
             portal: Some(false),
             gnome_extension: Some(false),
+            extension_packaged: false,
         }
     }
 
@@ -315,6 +332,7 @@ mod tests {
             screen_recording: Some(true),
             portal: Some(true),
             gnome_extension: Some(true),
+            extension_packaged: false,
         }
     }
 
@@ -505,7 +523,8 @@ mod tests {
                 Probes {
                     portal: bounded(None),
                     gnome_extension: bounded(None),
-                    screen_recording: None
+                    screen_recording: None,
+                    extension_packaged: false,
                 }
             ),
             None
@@ -586,6 +605,7 @@ mod tests {
             screen_recording: Some(true),
             portal: Some(false),
             gnome_extension: Some(false),
+            extension_packaged: false,
         };
         assert_eq!(missing(MacOs, X11, probes), None);
         assert_eq!(missing(MacOs, GNOME_WAYLAND, probes), None);
@@ -613,6 +633,32 @@ mod tests {
                 "gnome-extensions enable ceibo-shot@fcireza.github.io".to_string(),
             ]
         );
+    }
+
+    #[test]
+    fn a_packaged_extension_asks_to_log_in_again_instead_of_installing_the_zip() {
+        let packaged = Probes {
+            portal: Some(true),
+            extension_packaged: true,
+            ..all_missing()
+        };
+        let block = missing(Linux, GNOME_WAYLAND, packaged).unwrap();
+        assert_eq!(ids(&Some(block.clone())), vec!["gnome-extension"]);
+        assert_eq!(block.rows[0].title, "Extensión de GNOME para el atajo");
+        assert_eq!(
+            block.rows[0].help,
+            "Vino con el paquete: cerrá sesión, volvé a entrar y abrí Ceibo Shot. Si la desactivaste, activala:"
+        );
+        assert_eq!(
+            block.rows[0].commands,
+            vec!["gnome-extensions enable ceibo-shot@fcireza.github.io"]
+        );
+        assert!(PACKAGED_EXTENSION_METADATA.contains(GNOME_EXTENSION_UUID));
+        let enabled = Probes {
+            gnome_extension: Some(true),
+            ..packaged
+        };
+        assert_eq!(missing(Linux, GNOME_WAYLAND, enabled), None);
     }
 
     #[test]

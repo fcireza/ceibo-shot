@@ -58,6 +58,7 @@ jobs:
           set -euo pipefail
           node --test gnome-extension/ceibo-shot@fcireza.github.io/capture.test.js
           glib-compile-schemas --strict --dry-run gnome-extension/ceibo-shot@fcireza.github.io/schemas
+          ./scripts/release/test-linux-packages.sh
       - name: Format
         run: cargo fmt --all --check
       - name: Clippy

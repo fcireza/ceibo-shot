@@ -30,7 +30,7 @@ Elegí tu sistema y la forma que prefieras: Homebrew o los archivos de [GitHub R
 | **macOS** (Apple Silicon e Intel) | `brew tap fcireza/ceibo-shot https://github.com/fcireza/ceibo-shot`<br>`brew trust fcireza/ceibo-shot` (Homebrew 7+)<br>`brew install --cask ceibo-shot` | `macos-universal.dmg` o `.zip` |
 | **Linux** (x86_64, glibc 2.36+) | las mismas dos primeras líneas y `brew install ceibo-shot` | `linux-x86_64.deb`, `.rpm` o `.tar.gz`; AUR (`ceibo-shot-bin`) |
 | **Windows** (experimental) | | `windows-x86_64-setup.exe` o `windows-x86_64.zip` (portable) |
-| **GNOME** (Wayland) | | `ceibo-shot-gnome-extension-<versión>.zip` |
+| **GNOME** (Wayland) | | incluida en `.deb`, `.rpm` y AUR (cerrá sesión, volvé a entrar y abrí Ceibo Shot); con `.tar.gz` o Homebrew, `ceibo-shot-gnome-extension-<versión>.zip` |
 
 Los pasos, la verificación de la descarga y qué hacer la primera vez en cada sistema están en [Instalación](docs/es/install.md).
 
@@ -61,7 +61,7 @@ Cada ajuste está explicado en [Ajustes](docs/es/settings.md).
 - **macOS 13+** (Apple Silicon e Intel): la más completa, verificada en una Mac real.
 - **Linux X11**: probada de punta a punta en Xvfb; necesita glibc 2.36 o más nuevo.
 - **Linux Wayland** y **Windows**: experimentales, sin probar en máquinas reales.
-- **GNOME**: una extensión agrega el botón en el panel y el atajo, también en Wayland.
+- **GNOME**: una extensión agrega el botón en el panel y el atajo, también en Wayland, donde captura el monitor que está bajo el puntero (desde la bandeja o en otros escritorios Wayland, el principal o el primero).
 
 El detalle y la deuda técnica están en [Estado por sistema](docs/PLATFORMS.md).
 
