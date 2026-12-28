@@ -27,7 +27,7 @@ tauri-plugin-global-shortcut = "2"
 tauri-plugin-notification = "2"
 tauri-plugin-single-instance = "2"
 tauri-plugin-updater = "2"
-xcap = "0.9"
+xcap = "0.10"
 
 # Tauri's tray (macOS, Windows). Linux has its own StatusNotifierItem tray (src/sni.rs), so the
 # `tray-icon` feature, which pulls libayatana-appindicator, stays off there.
