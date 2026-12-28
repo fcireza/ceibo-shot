@@ -14,11 +14,13 @@ Settings > Actualizaciones in Linux only shows a command that assumes the packag
 
 ## Tasks
 
-- [ ] T1 (S4) Pipeline: signed Linux packages in `latest.json` (route: worker, own commit, native review: delivery; commit: )
-- [ ] T2 (S1, S2, S3, S5) App: check and install on Linux, docs (route: worker, own commit, native review: installs with privileges; commit: )
+- [x] T1 (S4) Pipeline: signed Linux packages in `latest.json` (route: worker, own commit, native review: delivery; commit: df624fe)
+- [x] T2 (S1, S2, S3, S5) App: check and install on Linux, docs (route: worker, own commit, native review: installs with privileges; commits: 5e623b4, 5738657)
 - [ ] T3 (S1-S3) Validation: a real update of an installed `.deb` in a container, and a release dry run with signing (route: verify)
 
 ## Log
 
 - L1: "fede@fede-ubuntu:~$ sudo apt install ./ceibo-shot-0.5.0-linux-x86_64.deb / Error: Se ha suministrado el fichero no admitido ./ceibo-shot-0.5.0-linux-x86_64.deb en la línea de órdenes"
 - L2: "podemos subir un fix para mejorar la forma de actualizacion? desde la Setting?" Answers: "Botón Instalar (recomendado)" (offered against a better command and an apt repository) and "Sí, al iniciar (recomendado)".
+- L3: The updater plugin's own Linux installer is not used: when `pkexec` fails (cancel included) it asks for the password itself with zenity or kdialog and runs `sudo -S`, which S1 forbids. The app pipes the verified bytes to a fixed root script run by `pkexec`.
+- L4: Native review of T1+T2 required one correction (R1-001, critical): the script compared only the length, so a process of the same user could feed other bytes through the pipe while the dialog was open. Reproduced in a container (the old script installed the swapped package) and fixed with the SHA-256 of the verified bytes (5738657). Also from the review: the Linux signatures are now required in a signed release, and the package manager runs with the normal umask. Noted, not fixed: no check of the package mark in the built binaries (R3-002), an `.rpm` system without dnf fails only after the password (R3-004), a failed install shows only the last error line (R4-001).

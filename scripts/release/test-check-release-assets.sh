@@ -14,8 +14,8 @@ base=(
 signed=(
   "ceibo-shot-$v-macos-universal.app.tar.gz" "ceibo-shot-$v-macos-universal.app.tar.gz.sig"
   "ceibo-shot-$v-windows-x86_64-setup.exe.sig" latest.json
+  "ceibo-shot-$v-linux-x86_64.deb.sig" "ceibo-shot-$v-linux-x86_64.rpm.sig"
 )
-linux=("ceibo-shot-$v-linux-x86_64.deb.sig" "ceibo-shot-$v-linux-x86_64.rpm.sig")
 fail() { echo "FAIL $*" >&2; exit 1; }
 # fixture <name> [extra files...]: base assets + extras, with a matching SHA256SUMS.
 fixture() {
@@ -34,8 +34,8 @@ expect() { # <name> <0|1> [stderr substring]
 
 fixture unsigned;                 expect unsigned 0
 fixture signed "${signed[@]}";    expect signed 0
-for i in 0 1 2 3; do              # every single missing updater asset fails, naming it
-  rest=(); for j in 0 1 2 3; do [ "$j" = "$i" ] || rest+=("${signed[$j]}"); done
+for i in "${!signed[@]}"; do              # every single missing updater asset fails, naming it
+  rest=(); for j in "${!signed[@]}"; do [ "$j" = "$i" ] || rest+=("${signed[$j]}"); done
   fixture "half$i" "${rest[@]}";  expect "half$i" 1 "Missing or empty asset: ${signed[$i]}"
 done
 fixture stray "${signed[@]}" "ceibo-shot-$v-linux-x86_64.AppImage"; expect stray 1 "Unexpected asset: ceibo-shot-$v-linux-x86_64.AppImage"
@@ -44,9 +44,6 @@ fixture emptysig "${signed[@]}"; : > "$tmp/emptysig/latest.json"; "$here/release
 expect emptysig 1 "Missing or empty asset: latest.json"
 fixture badsum "${signed[@]}"; printf 'tampered' > "$tmp/badsum/latest.json"; expect badsum 1 "FAILED"
 fixture nosums;  rm "$tmp/nosums/SHA256SUMS"; expect nosums 1 "Missing or empty asset: SHA256SUMS"
-# Linux signatures: both or none, and only in a signed release (they need latest.json).
-fixture linuxsigned "${signed[@]}" "${linux[@]}"; expect linuxsigned 0
-fixture onlydeb "${signed[@]}" "${linux[0]}"; expect onlydeb 1 "Missing or empty asset: ${linux[1]}"
-fixture onlyrpm "${signed[@]}" "${linux[1]}"; expect onlyrpm 1 "Missing or empty asset: ${linux[0]}"
-fixture linuxalone "${linux[@]}"; expect linuxalone 1 "Missing or empty asset: latest.json"
+# A signed release without the Linux signatures would leave the Linux copies with nothing to check or install.
+fixture nolinux "${signed[@]:0:4}"; expect nolinux 1 "Missing or empty asset: ${signed[4]}"
 echo "check-release-assets: all tests passed"

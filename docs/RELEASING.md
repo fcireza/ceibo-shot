@@ -83,7 +83,7 @@ Exactly these files, no AppImage, no `.msi` and no per-file `.sha256`:
 
 The Release job attaches exactly this list (an explicit list in `release.yml`, so a stray file in `dist/` is never
 published) after the asset gate (`scripts/release/check-release-assets.sh`) passes. The updater assets are
-optional but all-or-none (the two Linux signatures are both or neither, and a signed release without them passes): the gate fails on a half-signed set (and on any other stray file), and `SHA256SUMS` covers them when present.
+optional but all-or-none (the two Linux signatures included): the gate fails on a half-signed set (and on any other stray file), and `SHA256SUMS` covers them when present.
 
 ### The updater signing key and `latest.json`
 

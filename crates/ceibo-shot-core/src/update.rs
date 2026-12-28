@@ -221,6 +221,7 @@ trap 'exit 75' HUP INT TERM
 package=$directory/ceibo-shot.$1
 cat > "$package" || { echo "no se pudo guardar el paquete" >&2; exit 74; }
 echo "$2  $package" | /usr/bin/sha256sum --check --status || { echo "el paquete que llegó no es el verificado" >&2; exit 65; }
+umask 022
 case $1 in
 deb) tool=/usr/bin/apt-get ;;
 rpm) tool=/usr/bin/dnf ;;
@@ -862,6 +863,7 @@ mod tests {
         assert_eq!(scripts[0], scripts[1]);
         for part in [
             "umask 077",
+            "umask 022",
             "mktemp -d",
             "/usr/bin/sha256sum --check",
             "DEBIAN_FRONTEND=noninteractive",
