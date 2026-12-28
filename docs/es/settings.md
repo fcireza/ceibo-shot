@@ -58,9 +58,10 @@ Muestra la versión instalada y un botón **Buscar actualizaciones** (búsqueda 
 Qué muestra cada tipo de instalación (ver también [Instalación](install.md#actualizar)):
 
 - **macOS fuera de Homebrew y Windows** (instalador o portable): se actualizan solas con **Instalar y reiniciar**.
+- **Linux `.deb` / `.rpm`:** se actualizan solas con **Instalar y reiniciar**. La app baja el paquete, verifica su firma y lo instala con `apt-get` o `dnf`; la contraseña la pide la ventana del sistema (polkit), la app no la ve. Si cancelás, si no hay esa ventana o si la instalación falla, se ve el motivo, **Reintentar** y los comandos para hacerlo a mano. Después, **Reiniciar ahora**; en GNOME Wayland avisa además que la extensión nueva se carga al volver a iniciar sesión.
 - **Homebrew:** solo la versión y el comando, `brew upgrade --cask ceibo-shot` (cask) o `brew upgrade ceibo-shot`, con **Copiar**.
-- **`.deb` / `.rpm`:** no están en un repositorio. Se indica bajar el paquete nuevo de Releases, con los comandos `sudo apt install ./ceibo-shot-<versión>-linux-x86_64.deb` y `sudo dnf install ./ceibo-shot-<versión>-linux-x86_64.rpm` (cada uno con **Copiar**) y un enlace a Releases.
-- **Linux `.tar.gz`** (o un binario suelto): la versión y el enlace a Releases. Linux nunca busca por su cuenta.
+- **Linux `.tar.gz`** (o un binario suelto): la versión nueva y los comandos para bajarla y descomprimirla (`wget` y `tar`), y el enlace a Releases.
+- **AUR** (o cualquier copia en `/usr/bin` que no sea el `.deb` ni el `.rpm`): el comando para volver a armar el paquete del AUR.
 
 El enlace a Releases se abre en tu navegador (la app solo abre direcciones fijas). Cuando hay una versión nueva, la entrada **Actualizaciones** de la barra lateral lleva la marca **Nueva** y el menú de la bandeja muestra una fila que abre esta sección.
 

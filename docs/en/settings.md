@@ -60,9 +60,10 @@ Shows the installed version and a **Buscar actualizaciones** (Check for updates)
 What each kind of install shows (see also [Install](install.md#update)):
 
 - **macOS outside Homebrew, and Windows** (installer or portable): update themselves with **Instalar y reiniciar**.
+- **Linux `.deb` / `.rpm`:** update themselves with **Instalar y reiniciar**. The app downloads the package, verifies its signature and installs it with `apt-get` or `dnf`; the system's dialog (polkit) asks for your password, the app never sees it. If you cancel, if there is no such dialog or if the install fails, you see why, **Reintentar** and the commands to do it by hand. Then **Reiniciar ahora**; on GNOME Wayland it also says that the new extension loads at the next login.
 - **Homebrew:** only the version and the command, `brew upgrade --cask ceibo-shot` (cask) or `brew upgrade ceibo-shot`, with **Copiar** (Copy).
-- **`.deb` / `.rpm`:** not in a repository. It says to download the new package from Releases, with the commands `sudo apt install ./ceibo-shot-<version>-linux-x86_64.deb` and `sudo dnf install ./ceibo-shot-<version>-linux-x86_64.rpm` (each with **Copiar**) and a link to Releases.
-- **Linux `.tar.gz`** (or a bare binary): the version and the Releases link. Linux never checks on its own.
+- **Linux `.tar.gz`** (or a bare binary): the new version, the commands to download and unpack it (`wget` and `tar`) and the Releases link.
+- **AUR** (or any copy in `/usr/bin` that is not the `.deb` or `.rpm`): the command that rebuilds the AUR package.
 
 The Releases link opens in your browser (the app only opens fixed addresses). When a new version is available, the **Actualizaciones** sidebar entry carries the **Nueva** badge and the tray menu shows a row that opens this section.
 

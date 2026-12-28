@@ -83,12 +83,26 @@ It adds a top-panel button and the global shortcut Ctrl+Alt+S (changeable in the
 
 How a copy updates depends on how it was installed. **Ajustes → Actualizaciones** (Settings → Updates; see [Settings](settings.md#actualizaciones-updates)) shows what applies to your copy:
 
-- **Update themselves** (**Instalar y reiniciar**, Install and restart, in Settings): macOS from the `.dmg` or `.zip` (outside Homebrew) and Windows, from the installer or the portable `.exe`. The app downloads the new version, verifies its signature, installs it and asks you to restart. Ad-hoc signed: macOS may ask for the Screen Recording permission again.
-- **Show the command:** Homebrew, `brew upgrade --cask ceibo-shot` (macOS) or `brew upgrade ceibo-shot` (Linux); and the `.deb`/`.rpm` packages, which are not in a repository: download the new package from [Releases](https://github.com/fcireza/ceibo-shot/releases/latest) and run `sudo apt install ./ceibo-shot-<version>-linux-x86_64.deb` or `sudo dnf install ./ceibo-shot-<version>-linux-x86_64.rpm`.
-- **Linux `.tar.gz`:** the version and the link to [Releases](https://github.com/fcireza/ceibo-shot/releases/latest); download the new one. The AUR package is rebuilt with `makepkg`.
+- **Update themselves** (**Instalar y reiniciar**, Install and restart, in Settings): macOS from the `.dmg` or `.zip` (outside Homebrew), Windows, from the installer or the portable `.exe`, and Linux from the `.deb` or `.rpm`. The app downloads the new version, verifies its signature, installs it and asks you to restart. Ad-hoc signed: macOS may ask for the Screen Recording permission again. On Linux it installs with `apt-get` or `dnf` and the system's dialog (polkit) asks for the password: the app never sees it; if you cancel or there is no dialog, the version you had stays and Settings shows how to update by hand.
+- **Show the command:** Homebrew, `brew upgrade --cask ceibo-shot` (macOS) or `brew upgrade ceibo-shot` (Linux).
+- **Linux `.tar.gz` and AUR:** they do not install by themselves. Settings shows the commands: for the `.tar.gz`, download and unpack the new version; for the AUR, rebuild the package with `makepkg`.
 - **GNOME:** with the `.deb`, the `.rpm` or the AUR package the extension updates with the package (log out and back in). Installed from the zip, install the new `ceibo-shot-gnome-extension-<version>.zip` again; it does not update itself.
 
-**What the app does:** it contacts GitHub (`github.com`) only to look for a new version, and only if **Buscar al iniciar la app** (Check at startup) is on (once per launch) or when you press **Buscar actualizaciones**; with the setting off it asks nothing on its own. It sends nothing about you and has no telemetry: it fetches the public file describing the latest release. A build without the update signing key says *Las actualizaciones no están disponibles en esta compilación* and contacts nobody. Linux never checks on its own.
+**From 0.5.0 or older on Linux, once by hand.** Those versions cannot update themselves: install 0.6.0 like this, and from then on do it from Settings.
+
+```sh
+wget https://github.com/fcireza/ceibo-shot/releases/download/v0.6.0/ceibo-shot-0.6.0-linux-x86_64.deb
+sudo apt install ./ceibo-shot-0.6.0-linux-x86_64.deb
+```
+
+On Fedora:
+
+```sh
+wget https://github.com/fcireza/ceibo-shot/releases/download/v0.6.0/ceibo-shot-0.6.0-linux-x86_64.rpm
+sudo dnf install ./ceibo-shot-0.6.0-linux-x86_64.rpm
+```
+
+**What the app does:** it contacts GitHub (`github.com`) only to look for a new version, and only if **Buscar al iniciar la app** (Check at startup) is on (once per launch) or when you press **Buscar actualizaciones**; with the setting off it asks nothing on its own. It sends nothing about you and has no telemetry: it fetches the public file describing the latest release. A build without the update signing key says *Las actualizaciones no están disponibles en esta compilación* and contacts nobody. The same on macOS, Windows and Linux.
 
 ## Remove
 

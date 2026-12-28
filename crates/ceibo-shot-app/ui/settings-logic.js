@@ -322,7 +322,7 @@
         if (info.can_install) action = { id: "install", label: "Instalando…", enabled: false, primary: true };
         break;
       case "installed":
-        card = { kind: "installed", role: "status", title: "Versión " + st.version + " instalada", detail: "Reiniciá Ceibo Shot para usarla." };
+        card = { kind: "installed", role: "status", title: "Versión " + st.version + " instalada", detail: ["Reiniciá Ceibo Shot para usarla.", info.installed_note].filter(Boolean).join(" ") };
         action = { id: "restart", label: "Reiniciar ahora", enabled: true, primary: true };
         break;
       case "error":

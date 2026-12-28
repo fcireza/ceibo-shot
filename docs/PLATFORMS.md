@@ -11,7 +11,7 @@ Ceibo Shot is one Rust + Tauri 2 app on every system, with a GNOME Shell extensi
 | Selection, annotations, copy, save | yes | yes | yes | yes | n/a (opens the same overlay) |
 | Settings window, tray menu | yes | yes | yes | yes | n/a |
 | Missing permissions / requirements block | Screen Recording (`Faltan permisos`) | none | none | `xdg-desktop-portal`, GNOME extension on GNOME (`Faltan requisitos`) | n/a |
-| In-app updates (Settings → Actualizaciones) | self-update outside Homebrew; Homebrew cask: shows `brew upgrade --cask ceibo-shot` | self-update (installer and portable) | no check; shows the command (`.deb`/`.rpm`, Homebrew) or the Releases link (tarball) | same as X11 | n/a |
+| In-app updates (Settings → Actualizaciones) | self-update outside Homebrew; Homebrew cask: shows `brew upgrade --cask ceibo-shot` | self-update (installer and portable) | checks; `.deb`/`.rpm` self-update through `pkexec` + `apt-get`/`dnf`; Homebrew, AUR and tarball show the commands | same as X11 (on GNOME the new extension loads at the next login) | n/a |
 | Open at login | LaunchAgent | `Run` registry key | `~/.config/autostart/` entry | `~/.config/autostart/` entry | n/a |
 | Show the folder after saving | Finder, file selected | Explorer, file selected | file manager, folder | file manager, folder | n/a |
 | Installers | `.dmg` and `.zip` (universal), Homebrew cask | NSIS `-setup.exe`, portable `.zip` | `.deb`, `.rpm`, `.tar.gz`, AUR, Homebrew formula | same as X11 | `.zip`; included in the `.deb`, `.rpm` and AUR packages and enabled once by the app on GNOME Wayland |
@@ -35,6 +35,7 @@ Linux baseline: glibc 2.36 or newer (Debian 12+, Ubuntu 24.04+, current Fedora a
 - **GNOME extension:** never loaded in a real GNOME Shell, and the packaged install and the one-time enable by the app were never tried in one either. It targets GNOME 45 to 51 (X11 sessions exist up to GNOME 49; GNOME 50 and newer are Wayland only). On X11 both the app and the extension register Ctrl+Alt+S, so one of them has to be left off.
 - **macOS signing:** the app is signed ad hoc and not notarized; macOS may ask for Screen Recording again after an update, and a `.dmg` needs the first-open approval (the Homebrew cask removes the quarantine flag).
 - **Linux is x86_64 only:** the Linux packages and the Homebrew formula are x86_64; there is no aarch64 build. The macOS `.dmg` is universal (arm64 + x86_64).
+- **Linux self-update not tried on a real desktop:** the polkit dialog, a real update of an installed `.deb` and the whole `.rpm` path are untested on real machines; openSUSE and other systems without `dnf` can only update the `.rpm` by hand.
 - **Not tried on real machines:** a real Fedora install of the `.rpm` and a real Arch install of the AUR package.
 - **Multi-monitor and mixed DPI** are covered by unit tests of the monitor matching (`ceibo-shot-core`); on X11, `xcap`'s global scale is undone to recover physical pixels, which is unverified on a real multi-monitor setup.
 
