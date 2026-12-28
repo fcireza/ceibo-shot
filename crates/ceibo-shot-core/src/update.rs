@@ -206,7 +206,8 @@ fn download_command(version: &str, file: &str) -> String {
 /// exists in a folder that root created (`umask 077`), so what was verified is what gets
 /// installed: no process of the user can swap it while the dialog is open. `$1` is `deb` or
 /// `rpm` and `$2` the SHA-256 of the verified bytes, checked on root's own copy: until then a
-/// process of the same user could feed other bytes to the pipe. Its own failures never exit 126 or 127, which are
+/// process of the same user could feed other bytes to the pipe. The package manager waits for
+/// another one that holds the lock, and writes to a file: the app may quit in the middle. Its own failures never exit 126 or 127, which are
 /// `pkexec`'s; otherwise it ends with the package manager's code.
 const INSTALL_SCRIPT: &str = r#"
 umask 077
@@ -228,10 +229,11 @@ rpm) tool=/usr/bin/dnf ;;
 esac
 [ -x "$tool" ] || { echo "falta $tool" >&2; exit 69; }
 case $1 in
-deb) /usr/bin/apt-get install -y --no-remove "$package" < /dev/null ;;
-rpm) /usr/bin/dnf install -y "$package" < /dev/null ;;
-esac
+deb) /usr/bin/apt-get -o DPkg::Lock::Timeout=120 install -y --no-remove "$package" ;;
+rpm) /usr/bin/dnf install -y "$package" ;;
+esac < /dev/null > "$directory/log" 2>&1
 status=$?
+cat "$directory/log" >&2
 case $status in
 126 | 127) exit 70 ;;
 esac
@@ -867,7 +869,8 @@ mod tests {
             "mktemp -d",
             "/usr/bin/sha256sum --check",
             "DEBIAN_FRONTEND=noninteractive",
-            "/usr/bin/apt-get install -y --no-remove \"$package\"",
+            "/usr/bin/apt-get -o DPkg::Lock::Timeout=120 install -y --no-remove \"$package\"",
+            "> \"$directory/log\" 2>&1",
             "/usr/bin/dnf install -y \"$package\"",
         ] {
             assert!(scripts[0].contains(part), "{part}");
