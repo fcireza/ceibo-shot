@@ -59,6 +59,21 @@ where
     }
 }
 
+/// The GNOME extension's answer to the app: the monitor and the name of its picture, checked
+/// like `--capture-at=X,Y,W,H,NAME`.
+pub fn answered(
+    x: i32,
+    y: i32,
+    width: i32,
+    height: i32,
+    name: &str,
+) -> Option<(Area, PictureName)> {
+    match capture_at(&format!("{x},{y},{width},{height},{name}")) {
+        Some(Action::CaptureAt(area, Some(picture))) => Some((area, picture)),
+        _ => None,
+    }
+}
+
 /// `X,Y,W,H[,NAME]`: a signed origin, a non-zero size and maybe the name of a picture.
 fn capture_at(value: &str) -> Option<Action> {
     let mut parts = value.split(',');
@@ -157,6 +172,33 @@ mod tests {
             "--capture-at=0,0,1920,1080,".to_string(),
         ] {
             assert_eq!(parse([bad.as_str()]), Action::Unknown(bad.clone()), "{bad}");
+        }
+    }
+
+    #[test]
+    fn the_extensions_answer_is_checked_like_capture_at() {
+        let name = "0f8e1c2a-9b3d-4e5f-a6b7-c8d9e0f1a2b3.png";
+        let area = Area {
+            x: -1920,
+            y: 0,
+            width: 1920,
+            height: 1080,
+        };
+        assert_eq!(
+            answered(-1920, 0, 1920, 1080, name),
+            PictureName::parse(name).map(|picture| (area, picture))
+        );
+        for (width, height) in [(0, 1080), (1920, 0), (-1920, 1080), (1920, -1)] {
+            assert_eq!(answered(0, 0, width, height, name), None);
+        }
+        for bad in [
+            String::new(),
+            format!("/tmp/{name}"),
+            format!("../{name}"),
+            format!("{name},{name}"),
+            format!("{name},"),
+        ] {
+            assert_eq!(answered(0, 0, 1920, 1080, &bad), None, "{bad:?}");
         }
     }
 

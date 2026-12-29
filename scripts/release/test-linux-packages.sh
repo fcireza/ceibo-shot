@@ -25,6 +25,9 @@ bad="$(find "$tmp/stage" -type f ! -perm 644; find "$tmp/stage/$uuid" -type d ! 
 listing() {
   echo "-rwxr-xr-x usr/bin/ceibo-shot"
   echo "drwxr-xr-x usr/share/gnome-shell/extensions/$uuid/"
+  echo "drwxr-xr-x usr/lib/ceibo-shot/"
+  echo "-rwxr-xr-x usr/lib/ceibo-shot/install-update"
+  echo "-rw-r--r-- usr/share/polkit-1/actions/dev.fcireza.ceiboshot.policy"
   (cd "$tmp/stage/$uuid" && find . -type f | sed "s|^\./|-rw-r--r-- usr/share/gnome-shell/extensions/$uuid/|")
 }
 expect() { # <name> <0|1> [stderr substring]
@@ -41,5 +44,11 @@ listing | sed '/extension.js$/s/^-rw-r--r--/-rw-------/' > "$tmp/private"; expec
 listing | sed 's/^drwxr-xr-x/drwx------/' > "$tmp/privatedir"; expect privatedir 1 "drwx------"
 { listing; echo "-rw-r--r-- usr/share/gnome-shell/extensions/$uuid/capture.test.js"; } > "$tmp/tests"
 expect tests 1 "capture.test.js"
+listing | grep -v '/install-update$' > "$tmp/nohelper";      expect nohelper 1 "usr/lib/ceibo-shot/install-update"
+listing | sed '/install-update$/s/^-rwxr-xr-x/-rw-r--r--/' > "$tmp/noexec"; expect noexec 1 "usr/lib/ceibo-shot/install-update"
+listing | sed '/install-update$/s/^-rwxr-xr-x/-rwxrwxr-x/' > "$tmp/writable"; expect writable 1 "usr/lib/ceibo-shot/install-update"
+listing | sed '/ usr\/lib\/ceibo-shot\/$/s/^drwxr-xr-x/drwxrwxr-x/' > "$tmp/writabledir"; expect writabledir 1 "drwxrwxr-x"
+listing | grep -v '\.policy$' > "$tmp/nopolicy";             expect nopolicy 1 "dev.fcireza.ceiboshot.policy"
+listing | sed '/\.policy$/s/^-rw-r--r--/-rw-rw-rw-/' > "$tmp/openpolicy"; expect openpolicy 1 "dev.fcireza.ceiboshot.policy"
 echo "usr/bin only" > "$tmp/none";                           expect none 1 "metadata.json"
 echo "linux-packages: all tests passed"

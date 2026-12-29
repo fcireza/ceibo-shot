@@ -267,9 +267,11 @@ async fn download_and_install(source: InstallSource, release: &Update) -> Result
         .download(|_, _| {}, || {})
         .await
         .map_err(|e| e.to_string())?;
+    // The root helper checks it again: it is the one that installs.
+    let signature = release.signature.clone();
     tauri::async_runtime::spawn_blocking(move || {
         let pkexec = std::process::Command::new(crate::linux_install::PKEXEC);
-        crate::linux_install::install(pkexec, kind, &bytes)
+        crate::linux_install::install(pkexec, kind, &signature, &bytes)
     })
     .await
     .map_err(|e| e.to_string())?

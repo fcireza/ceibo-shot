@@ -5,6 +5,7 @@
 ```
 crates/ceibo-shot-core/   pure logic with unit tests (shortcuts, settings, file names, geometry, CLI)
 crates/ceibo-shot-app/    Tauri 2 app: src/ (Rust), ui/ (overlay and Settings pages), tauri.conf.json
+crates/ceibo-shot-installer/  the Linux program that, as root, verifies and installs an update (.deb, .rpm)
 gnome-extension/          GNOME Shell extension (ESM, GNOME 45 to 51) with its lint config and pack.sh
 packaging/                AUR package sources (aur/PKGBUILD, .SRCINFO) and Fedora/Arch notes
 scripts/release/          build, bundle, checksum, release gate and Homebrew update scripts

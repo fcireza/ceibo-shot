@@ -1,6 +1,7 @@
 #!/bin/bash
-# Fails unless each package installs the GNOME Shell extension system wide: exactly its runtime
-# files and compiled schema, world readable. Needs dpkg-deb for a .deb and rpm for a .rpm.
+# Fails unless each package installs the GNOME Shell extension system wide (exactly its runtime
+# files and compiled schema, world readable) and the update helper with its polkit action,
+# writable by root only. Needs dpkg-deb for a .deb and rpm for a .rpm.
 # Usage: check-linux-packages.sh <package.deb|package.rpm>...
 #        check-linux-packages.sh --listing <file>   ("<mode> <path>" lines; for the tests)
 set -euo pipefail
@@ -22,6 +23,15 @@ check_listing() {
       d*) [ "$mode" = drwxr-xr-x ] || { echo "$2: directory not readable: $mode $path" >&2; bad=1; } ;;
       *) case " ${wanted[*]} " in *" $path "*) ;; *) echo "$2: unexpected file: $path" >&2; bad=1 ;; esac ;;
     esac
+  done < "$1"
+  for f in "-rwxr-xr-x usr/lib/ceibo-shot/install-update" \
+    "-rw-r--r-- usr/share/polkit-1/actions/dev.fcireza.ceiboshot.policy"; do
+    grep -Fxq -- "$f" "$1" || { echo "$2: missing or not ${f%% *}: ${f#* }" >&2; bad=1; }
+  done
+  # A .rpm may not list the directory; when it is listed, only root may write in it.
+  while read -r mode path; do
+    case "$path" in usr/lib/ceibo-shot | usr/lib/ceibo-shot/) ;; *) continue ;; esac
+    [ "$mode" = drwxr-xr-x ] || { echo "$2: directory writable or not readable: $mode $path" >&2; bad=1; }
   done < "$1"
   return "$bad"
 }
@@ -45,6 +55,6 @@ for pkg in "$@"; do
     *) echo "Not a .deb or .rpm: $pkg" >&2; exit 2 ;;
   esac
   check_listing "$list" "$pkg"
-  echo "$pkg: GNOME extension present"
-  grep -F -- "$root" "$list"
+  echo "$pkg: GNOME extension and update helper present"
+  grep -E -- "$root|ceibo-shot/|polkit-1/" "$list"
 done

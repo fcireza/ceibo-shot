@@ -2,7 +2,8 @@ import {setImmediate} from 'node:timers';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-    BINARY, acceptShortcut, captureArgv, createCapture, isWaylandSession, noticeForError, noticeForExit,
+    APP_BUS_NAME, BINARY, acceptShortcut, captureArgv, createCapture, isApp, isWaylandSession, noticeForError,
+    noticeForExit,
 } from './capture.js';
 
 test('argv is the binary and --capture, never a shell string', () => {
@@ -57,7 +58,12 @@ function harness({wayland = true, area = AREA, take = () => Promise.resolve(NAME
         discard: name => seen.discarded.push(name),
         log: e => seen.logged.push(e.message),
     });
-    return {seen, state, run: () => capture(() => state.cancelled)};
+    return {
+        seen,
+        state,
+        run: () => capture.launch(() => state.cancelled),
+        answer: () => capture.answer(() => state.cancelled),
+    };
 }
 
 const settled = () => new Promise(resolve => setImmediate(resolve));
@@ -124,6 +130,61 @@ test('only one picture is taken at a time, and the next one works again', async 
     await next;
     assert.equal(seen.taken.length, 2);
     assert.equal(seen.launched.length, 2);
+});
+
+test('the app gets the picture and the rectangle of the monitor, without a launch', async () => {
+    const {seen, answer} = harness();
+    assert.deepEqual(await answer(), {area: AREA, picture: NAME});
+    assert.deepEqual(seen.taken, [AREA]);
+    assert.deepEqual(seen.launched, []);
+    assert.deepEqual(seen.discarded, []);
+});
+
+test('the app is refused without a monitor rectangle or when the picture fails', async () => {
+    const unknown = harness({area: null});
+    await assert.rejects(unknown.answer(), /no monitor/);
+    assert.deepEqual(unknown.seen.taken, []);
+    const failing = harness({take: () => Promise.reject(new Error('no space'))});
+    await assert.rejects(failing.answer(), /no space/);
+    // The next one is taken: the guard was released.
+    await assert.rejects(failing.answer(), /no space/);
+});
+
+test('disabled while taking the picture for the app: it is deleted and refused', async () => {
+    let finish;
+    const {seen, state, answer} = harness({take: () => new Promise(resolve => (finish = resolve))});
+    const answering = answer();
+    state.cancelled = true;
+    finish(NAME);
+    await assert.rejects(answering, /disabled/);
+    assert.deepEqual(seen.discarded, [NAME]);
+});
+
+test('the app and the shortcut share the one-picture-at-a-time guard', async () => {
+    let finish;
+    const {seen, run, answer} = harness({take: () => new Promise(resolve => (finish = resolve))});
+    const first = run();
+    await assert.rejects(answer(), /already being taken/);
+    finish(NAME);
+    await first;
+    const second = answer();
+    await run();
+    assert.equal(seen.taken.length, 2);
+    finish(NAME);
+    await second;
+    assert.equal(seen.launched.length, 1);
+});
+
+test('only the process holding the app bus name is the app', async () => {
+    const pids = {':1.5': 100, ':1.6': 100, ':1.7': 200, [APP_BUS_NAME]: 100};
+    const pidOf = name => name in pids ? Promise.resolve(pids[name]) : Promise.reject(new Error('no owner'));
+    assert.equal(await isApp(':1.5', pidOf), true);
+    assert.equal(await isApp(':1.6', pidOf), true);
+    assert.equal(await isApp(':1.7', pidOf), false);
+    assert.equal(await isApp(':1.8', pidOf), false);
+    // Without a running app nobody is it.
+    delete pids[APP_BUS_NAME];
+    assert.equal(await isApp(':1.5', pidOf), false);
 });
 
 test('a missing binary tells the person to install Ceibo Shot', () => {

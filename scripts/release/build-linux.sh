@@ -10,14 +10,24 @@ set -euo pipefail
 version="${1:?usage: build-linux.sh <version> <out-dir>}"
 out="${2:?usage: build-linux.sh <version> <out-dir>}"
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-# The extension goes into the packages through a config overlay, not tauri.conf.json: its compiled
-# schema is generated here, so a plain `cargo tauri build` needs nothing extra.
+# The .deb and .rpm, which update themselves, also carry the root helper that installs an update
+# (crates/ceibo-shot-installer, built here with the same version, profile and architecture as the
+# app) and its polkit action (packaging/linux).
+# The extension, the helper and the action go into the packages through a config overlay, not
+# tauri.conf.json: the compiled schema is generated here, so a plain `cargo tauri build` needs nothing extra.
 stage="$(mktemp -d)"
 trap 'rm -rf "$stage"' EXIT
 umask 022
 "$here/stage-gnome-extension.sh" "$stage"
 uuid="ceibo-shot@fcireza.github.io"
-files="{\"/usr/share/gnome-shell/extensions/$uuid\":\"$stage/$uuid\"}"
+linux="$here/../../packaging/linux"
+policy="dev.fcireza.ceiboshot.policy"
+cargo build --release --locked -p ceibo-shot-installer
+install -m 755 "${CARGO_TARGET_DIR:-target}/release/ceibo-shot-installer" "$stage/install-update"
+install -m 644 "$linux/$policy" "$stage/$policy"
+files="{\"/usr/share/gnome-shell/extensions/$uuid\":\"$stage/$uuid\""
+files+=",\"/usr/lib/ceibo-shot/install-update\":\"$stage/install-update\""
+files+=",\"/usr/share/polkit-1/actions/$policy\":\"$stage/$policy\"}"
 cargo tauri build --bundles deb,rpm \
   --config "{\"bundle\":{\"linux\":{\"deb\":{\"files\":$files},\"rpm\":{\"files\":$files}}}}"
 # tauri-cli adds libayatana-appindicator3-1 because the tauri dependency declares tray-icon (for macOS

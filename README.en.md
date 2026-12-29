@@ -61,7 +61,7 @@ Every setting is explained in [Settings](docs/en/settings.md).
 - **macOS 13+** (Apple Silicon and Intel): the most complete, tried on a real Mac.
 - **Linux X11**: tried end to end in Xvfb; needs glibc 2.36 or newer.
 - **Linux Wayland** and **Windows**: experimental, not tried on real machines.
-- **GNOME**: an extension adds the panel button and the shortcut, on Wayland too, where it captures the monitor under the pointer (from the tray or on other Wayland desktops, the primary or first one).
+- **GNOME**: an extension adds the panel button and the shortcut, on Wayland too, where it silently captures the monitor under the pointer, also when you capture from the tray or with `ceibo-shot --capture` (without the extension or on other Wayland desktops, the primary or first one).
 
 Details and known gaps are in [State per system](docs/PLATFORMS.md).
 

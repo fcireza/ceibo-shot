@@ -2,7 +2,7 @@
 
 ## Capturar
 
-1. **Apretá el atajo**: **⌥⌘S** en macOS y **Ctrl+Alt+S** en Windows y Linux (se cambia en [Ajustes](settings.md)). La pantalla donde está el cursor se congela y se abre el overlay de captura. También podés usar el menú del ícono (**Capturar área**) o `ceibo-shot --capture`. En Wayland: desde la extensión de GNOME es el monitor bajo el puntero; desde la bandeja o en otros escritorios Wayland, el principal o el primero.
+1. **Apretá el atajo**: **⌥⌘S** en macOS y **Ctrl+Alt+S** en Windows y Linux (se cambia en [Ajustes](settings.md)). La pantalla donde está el cursor se congela y se abre el overlay de captura. También podés usar el menú del ícono (**Capturar área**) o `ceibo-shot --capture`. En Wayland: en GNOME con la extensión es el monitor bajo el puntero, empiece donde empiece la captura; sin ella o en otros escritorios Wayland, el principal o el primero.
 2. **Arrastrá** el área que querés. Una insignia muestra las medidas. Una selección más chica que 4 píxeles se descarta.
 3. **Ajustá** la selección: arrastrala desde adentro para moverla, o tomá una de las ocho manijas (esquinas y lados) para cambiarle el tamaño. Si arrastrás desde afuera, empezás una selección nueva.
 4. **Anotá** con la barra de herramientas (abajo).
@@ -61,7 +61,7 @@ ceibo-shot --help       # el uso, en inglés
 ceibo-shot --version
 ```
 
-Se acepta una sola opción a la vez. Es lo que usa la extensión de GNOME y lo que podés asignar a un atajo de tu escritorio (por ejemplo en Wayland). `ceibo-shot` sin argumentos inicia la app, y si ya hay una instancia corriendo no hace nada. La extensión de GNOME agrega a `--capture-at` el nombre de la [imagen que ya sacó](how-it-works.md#captura-silenciosa-desde-la-extensión-de-gnome).
+Se acepta una sola opción a la vez. Es lo que usa la extensión de GNOME y lo que podés asignar a un atajo de tu escritorio (por ejemplo en Wayland). `ceibo-shot` sin argumentos inicia la app, y si ya hay una instancia corriendo no hace nada. La extensión de GNOME agrega a `--capture-at` el nombre de la [imagen que ya sacó](how-it-works.md#captura-silenciosa-con-la-extensión-de-gnome).
 
 ## En cada sistema
 

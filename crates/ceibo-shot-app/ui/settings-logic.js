@@ -299,6 +299,9 @@
           card = { kind: "disabled", role: null, title: String(info.disabled_message || DISABLED_MESSAGE), detail: "" };
         }
         break;
+      case "not_checked":
+        card = { kind: "unchecked", role: null, title: "Todavía no se buscaron actualizaciones", detail: "" };
+        break;
       case "checking":
         card = { kind: "checking", role: "status", title: "Buscando actualizaciones…", detail: "Consultando github.com/fcireza/ceibo-shot." };
         break;
@@ -326,9 +329,12 @@
         action = { id: "restart", label: "Reiniciar ahora", enabled: true, primary: true };
         break;
       case "error":
-        card = { kind: "err", role: "alert", title: "No se pudo completar la actualización", detail: String(st.message || "") };
+      case "check_failed": {
+        const title = st.state === "error" ? "No se pudo completar la actualización" : "No se pudo buscar actualizaciones";
+        card = { kind: "err", role: "alert", title, detail: String(st.message || "") };
         if (info.can_check) action = { id: "retry", label: "Reintentar", enabled: true, primary: false };
         break;
+      }
       default:
         break;
     }

@@ -18,6 +18,16 @@ pub enum PackageKind {
     Rpm,
 }
 
+impl PackageKind {
+    /// Also how the helper is told the kind.
+    pub fn extension(self) -> &'static str {
+        match self {
+            PackageKind::Deb => "deb",
+            PackageKind::Rpm => "rpm",
+        }
+    }
+}
+
 /// How this copy of the app was installed. Decided from the executable's real path only (no
 /// `dpkg`, `rpm` or `brew` is run).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
@@ -152,11 +162,11 @@ impl InstallSource {
                 link: None,
             }),
             InstallSource::LinuxPackage(kind) => latest.map(|version| {
-                let (extension, tool) = match kind {
-                    PackageKind::Deb => ("deb", "apt"),
-                    PackageKind::Rpm => ("rpm", "dnf"),
+                let tool = match kind {
+                    PackageKind::Deb => "apt",
+                    PackageKind::Rpm => "dnf",
                 };
-                let file = release_file(version, extension);
+                let file = release_file(version, "x86_64", kind.extension());
                 Hint {
                     text: "Para actualizar a mano, ejecutá en una terminal:".into(),
                     commands: vec![
@@ -176,7 +186,7 @@ impl InstallSource {
             }),
             InstallSource::Tarball => Some(match latest {
                 Some(version) if os == Platform::Linux => {
-                    let file = release_file(version, "tar.gz");
+                    let file = release_file(version, "x86_64", "tar.gz");
                     Hint {
                         text: "Bajá y descomprimí la versión nueva, y reemplazá tu copia de ceibo-shot por la de esa carpeta:".into(),
                         commands: vec![download_command(version, &file), format!("tar -xzf {file}")],
@@ -194,81 +204,51 @@ impl InstallSource {
 }
 
 /// The name of a Linux asset of release `version`.
-fn release_file(version: &str, extension: &str) -> String {
-    format!("ceibo-shot-{version}-linux-x86_64.{extension}")
+pub fn release_file(version: &str, arch: &str, extension: &str) -> String {
+    format!("ceibo-shot-{version}-linux-{arch}.{extension}")
 }
 
 fn download_command(version: &str, file: &str) -> String {
     format!("wget {}/download/v{version}/{file}", releases_url())
 }
 
-/// What `pkexec` runs as root with the package on its standard input. The package only ever
-/// exists in a folder that root created (`umask 077`), so what was verified is what gets
-/// installed: no process of the user can swap it while the dialog is open. `$1` is `deb` or
-/// `rpm` and `$2` the SHA-256 of the verified bytes, checked on root's own copy: until then a
-/// process of the same user could feed other bytes to the pipe. The package manager waits for
-/// another one that holds the lock, and writes to a file: the app may quit in the middle. Its own failures never exit 126 or 127, which are
-/// `pkexec`'s; otherwise it ends with the package manager's code.
-const INSTALL_SCRIPT: &str = r#"
-umask 077
-export DEBIAN_FRONTEND=noninteractive
-case $1 in
-deb | rpm) ;;
-*) exit 64 ;;
-esac
-directory=$(mktemp -d /tmp/ceibo-shot-update.XXXXXXXX) || exit 73
-trap 'rm -rf "$directory"' EXIT
-trap 'exit 75' HUP INT TERM
-package=$directory/ceibo-shot.$1
-cat > "$package" || { echo "no se pudo guardar el paquete" >&2; exit 74; }
-echo "$2  $package" | /usr/bin/sha256sum --check --status || { echo "el paquete que llegó no es el verificado" >&2; exit 65; }
-umask 022
-case $1 in
-deb) tool=/usr/bin/apt-get ;;
-rpm) tool=/usr/bin/dnf ;;
-esac
-[ -x "$tool" ] || { echo "falta $tool" >&2; exit 69; }
-case $1 in
-deb) /usr/bin/apt-get -o DPkg::Lock::Timeout=120 install -y --no-remove "$package" ;;
-rpm) /usr/bin/dnf install -y "$package" ;;
-esac < /dev/null > "$directory/log" 2>&1
-status=$?
-cat "$directory/log" >&2
-case $status in
-126 | 127) exit 70 ;;
-esac
-exit "$status"
-"#;
+/// What `pkexec` runs as root: the `ceibo-shot-installer` crate, as the `.deb` and `.rpm`
+/// install it. The polkit action of those packages names this path, for the dialog's text.
+pub const INSTALL_HELPER: &str = "/usr/lib/ceibo-shot/install-update";
 
-/// The arguments for `pkexec` that install the package with this `sha256` (hex), piped to it, with the
-/// package manager, which resolves new dependencies. `--disable-internal-agent` keeps pkexec
-/// from asking for the password on a terminal: without the system's dialog it just fails.
-pub fn package_install_args(kind: PackageKind, sha256: &str) -> Vec<String> {
-    let kind = match kind {
-        PackageKind::Deb => "deb",
-        PackageKind::Rpm => "rpm",
-    };
+/// The helper's exit code for a package that the Ceibo Shot key did not sign as this kind of
+/// package for this architecture.
+pub const EXIT_NOT_SIGNED: u8 = 65;
+/// The helper's exit code for a signed version that is not newer than the installed one.
+pub const EXIT_NOT_NEWER: u8 = 66;
+
+/// The arguments for `pkexec` that install the package with this release `signature`, piped to
+/// it. `--disable-internal-agent` keeps pkexec from asking for the password on a terminal:
+/// without the system's dialog it just fails.
+pub fn package_install_args(kind: PackageKind, signature: &str) -> Vec<String> {
     [
         "--disable-internal-agent",
-        "/bin/sh",
-        "-c",
-        INSTALL_SCRIPT,
-        // The script's `$0`.
-        "ceibo-shot-install",
-        kind,
-        sha256,
+        INSTALL_HELPER,
+        kind.extension(),
+        signature,
     ]
     .map(str::to_string)
     .to_vec()
 }
 
-/// Why `pkexec` (or the script it ran) did not end well: `code` is its exit code,
+/// Why `pkexec` (or the helper it ran) did not end well: `code` is its exit code,
 /// `stderr` what it printed. 126 and 127 are pkexec's own.
 pub fn package_install_failure(code: Option<i32>, stderr: &str) -> String {
     match code {
         Some(126) => "cancelaste el pedido de contraseña".into(),
         Some(127) => {
             "no hubo autorización: hace falta la ventana de contraseña del sistema (polkit)".into()
+        }
+        Some(code) if code == i32::from(EXIT_NOT_SIGNED) => {
+            "el paquete no está firmado por Ceibo Shot".into()
+        }
+        Some(code) if code == i32::from(EXIT_NOT_NEWER) => {
+            "esa versión no es más nueva que la instalada".into()
         }
         Some(code) => {
             let last = stderr.lines().map(str::trim).rfind(|l| !l.is_empty());
@@ -363,6 +343,8 @@ pub fn is_newer(current: &str, candidate: &str) -> bool {
 pub enum UpdateState {
     /// This build cannot update (no usable signing key) or this install has no way to ask.
     Disabled,
+    /// No check yet in this launch.
+    NotChecked,
     Checking,
     UpToDate,
     Available {
@@ -375,7 +357,11 @@ pub enum UpdateState {
     Installed {
         version: String,
     },
+    /// An install failed.
     Error {
+        message: String,
+    },
+    CheckFailed {
         message: String,
     },
 }
@@ -429,9 +415,9 @@ impl UpdateState {
         found: Result<Option<(String, Option<String>)>, String>,
     ) -> UpdateState {
         match found {
-            Err(detail) => UpdateState::Error {
+            Err(detail) => UpdateState::CheckFailed {
                 message: format!(
-                    "No se pudo buscar actualizaciones ({}). Probá de nuevo más tarde.",
+                    "Probá de nuevo más tarde. Detalle técnico: {}",
                     detail.trim()
                 ),
             },
@@ -499,7 +485,10 @@ impl Info {
     ) -> Info {
         // A package installs by itself: the manual commands are for when that failed.
         let manual = !matches!(source, InstallSource::LinuxPackage(_))
-            || matches!(state, UpdateState::Error { .. });
+            || matches!(
+                state,
+                UpdateState::Error { .. } | UpdateState::CheckFailed { .. }
+            );
         Info {
             version: version.to_string(),
             source: source.id(),
@@ -517,7 +506,7 @@ impl Info {
 /// The state a launch starts in: disabled without a usable key or without a way to ask.
 pub fn initial_state(enabled: bool, source: InstallSource, os: Platform) -> UpdateState {
     if enabled && source.can_check(os) {
-        UpdateState::UpToDate
+        UpdateState::NotChecked
     } else {
         UpdateState::Disabled
     }
@@ -536,7 +525,7 @@ pub fn startup_check_due(
 }
 
 /// Standard base64 (padding optional) to bytes; `None` for anything else.
-fn base64_decode(text: &str) -> Option<Vec<u8>> {
+pub fn base64_decode(text: &str) -> Option<Vec<u8>> {
     let mut out = Vec::new();
     let (mut acc, mut bits) = (0u32, 0u32);
     for b in text.trim_end_matches('=').bytes() {
@@ -841,76 +830,33 @@ mod tests {
     }
 
     #[test]
-    fn a_package_is_piped_to_a_fixed_root_script_through_polkit_only() {
-        let scripts: Vec<String> = [(PackageKind::Deb, "deb"), (PackageKind::Rpm, "rpm")]
-            .into_iter()
-            .map(|(kind, name)| {
-                let mut args = package_install_args(kind, "digest");
-                let script = args.remove(3);
-                assert_eq!(
-                    args,
-                    [
-                        "--disable-internal-agent",
-                        "/bin/sh",
-                        "-c",
-                        "ceibo-shot-install",
-                        name,
-                        "digest"
-                    ]
-                );
-                script
-            })
-            .collect();
-        // One constant: only the two arguments change.
-        assert_eq!(scripts[0], scripts[1]);
-        for part in [
-            "umask 077",
-            "umask 022",
-            "mktemp -d",
-            "/usr/bin/sha256sum --check",
-            "DEBIAN_FRONTEND=noninteractive",
-            "/usr/bin/apt-get -o DPkg::Lock::Timeout=120 install -y --no-remove \"$package\"",
-            "> \"$directory/log\" 2>&1",
-            "/usr/bin/dnf install -y \"$package\"",
-        ] {
-            assert!(scripts[0].contains(part), "{part}");
+    fn a_package_is_piped_to_the_installed_helper_through_polkit_only() {
+        for (kind, name) in [(PackageKind::Deb, "deb"), (PackageKind::Rpm, "rpm")] {
+            assert_eq!(
+                package_install_args(kind, "signature"),
+                [
+                    "--disable-internal-agent",
+                    "/usr/lib/ceibo-shot/install-update",
+                    name,
+                    "signature"
+                ]
+            );
         }
     }
 
-    /// Only input the script must reject: it ends before any package manager runs.
-    #[cfg(target_os = "linux")]
     #[test]
-    fn the_root_script_installs_only_the_verified_bytes_of_a_known_kind() {
-        use std::io::Write;
-        use std::process::{Command, Stdio};
-        let run = |args: &[String], input: &[u8]| {
-            let mut child = Command::new(&args[1])
-                .args(&args[2..])
-                .stdin(Stdio::piped())
-                .stdout(Stdio::piped())
-                .stderr(Stdio::piped())
-                .spawn()
-                .unwrap();
-            // An unknown kind ends without reading.
-            let _ = child.stdin.take().unwrap().write_all(input);
-            child.wait_with_output().unwrap()
-        };
-        /// SHA-256 of `verified`.
-        const VERIFIED: &str = "1c34f88707b55e6104c4eb20e71ffa3d33e414b71ef689a15fad0640d0ac58cb";
-        for kind in [PackageKind::Deb, PackageKind::Rpm] {
-            // Cut short, and swapped by other bytes of the same length.
-            for input in [b"verif".as_slice(), b"swapped!"] {
-                let output = run(&package_install_args(kind, VERIFIED), input);
-                assert_eq!(output.status.code(), Some(65));
-                assert_eq!(
-                    String::from_utf8_lossy(&output.stderr),
-                    "el paquete que llegó no es el verificado\n"
-                );
-            }
+    fn the_polkit_action_names_the_helper_and_asks_for_the_password_every_time() {
+        let policy = include_str!("../../../packaging/linux/dev.fcireza.ceiboshot.policy");
+        assert!(policy.contains(&format!(
+            "<annotate key=\"org.freedesktop.policykit.exec.path\">{INSTALL_HELPER}</annotate>"
+        )));
+        for tag in ["allow_any", "allow_inactive", "allow_active"] {
+            assert!(
+                policy.contains(&format!("<{tag}>auth_admin</{tag}>")),
+                "{tag}"
+            );
         }
-        let mut args = package_install_args(PackageKind::Deb, VERIFIED);
-        args[5] = "exe".into();
-        assert_eq!(run(&args, b"short").status.code(), Some(64));
+        assert!(policy.contains("<message>Ceibo Shot quiere instalar una actualización.</message>"));
     }
 
     #[test]
@@ -931,6 +877,12 @@ mod tests {
             package_install_failure(Some(1), ""),
             "la instalación terminó con código 1"
         );
+        for (code, want) in [
+            (65, "el paquete no está firmado por Ceibo Shot"),
+            (66, "esa versión no es más nueva que la instalada"),
+        ] {
+            assert_eq!(package_install_failure(Some(code), "detail"), want);
+        }
         assert_eq!(
             package_install_failure(None, ""),
             "la instalación se interrumpió"
@@ -968,10 +920,16 @@ mod tests {
         ] {
             assert_eq!(info(state).hint, None);
         }
-        let failed = info(UpdateState::Error {
-            message: "x".into(),
-        });
-        assert_eq!(failed.hint, DEB.hint(Linux, Some("0.6.0")));
+        for failed in [
+            UpdateState::Error {
+                message: "x".into(),
+            },
+            UpdateState::CheckFailed {
+                message: "x".into(),
+            },
+        ] {
+            assert_eq!(info(failed).hint, DEB.hint(Linux, Some("0.6.0")));
+        }
     }
 
     #[test]
@@ -1107,11 +1065,9 @@ mod tests {
             UpdateState::UpToDate
         );
         assert_eq!(
-            UpdateState::from_check("0.2.0", Err("sin conexión".into())),
-            UpdateState::Error {
-                message:
-                    "No se pudo buscar actualizaciones (sin conexión). Probá de nuevo más tarde."
-                        .into()
+            UpdateState::from_check("0.2.0", Err(" dns error \n".into())),
+            UpdateState::CheckFailed {
+                message: "Probá de nuevo más tarde. Detalle técnico: dns error".into()
             }
         );
     }
@@ -1138,6 +1094,11 @@ mod tests {
         assert!(!UpdateState::Checking.can_start_check());
         assert!(!UpdateState::Installing.can_start_check());
         assert!(UpdateState::UpToDate.can_start_check());
+        assert!(UpdateState::NotChecked.can_start_check());
+        assert!(UpdateState::CheckFailed {
+            message: "x".into()
+        }
+        .can_start_check());
         assert!(UpdateState::Error {
             message: "x".into()
         }
@@ -1205,9 +1166,9 @@ mod tests {
     fn a_build_without_a_key_reports_disabled_and_never_checks() {
         let s = InstallSource::SelfUpdating;
         assert_eq!(initial_state(false, s, MacOs), UpdateState::Disabled);
-        assert_eq!(initial_state(true, s, MacOs), UpdateState::UpToDate);
+        assert_eq!(initial_state(true, s, MacOs), UpdateState::NotChecked);
         for linux in ALL {
-            assert_eq!(initial_state(true, linux, Linux), UpdateState::UpToDate);
+            assert_eq!(initial_state(true, linux, Linux), UpdateState::NotChecked);
             assert_eq!(initial_state(false, linux, Linux), UpdateState::Disabled);
         }
         let info = Info::new("0.2.0", s, MacOs, false, UpdateState::Disabled, None);

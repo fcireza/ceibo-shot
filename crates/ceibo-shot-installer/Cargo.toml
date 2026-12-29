@@ -1,0 +1,33 @@
+[package]
+name = "ceibo-shot-installer"
+edition.workspace = true
+version.workspace = true
+publish.workspace = true
+license.workspace = true
+
+# The root helper of the in-app update on Linux: no GTK, no WebKit, no tauri.
+[[bin]]
+name = "ceibo-shot-installer"
+path = "src/main.rs"
+
+# Reads the updater's public key from the app's tauri.conf.json.
+[build-dependencies]
+ceibo-shot-core = { path = "../ceibo-shot-core" }
+minisign-verify = "0.3"
+serde_json = "1"
+
+# The helper is Unix only; production builds are Linux.
+[target.'cfg(unix)'.dependencies]
+ceibo-shot-core = { path = "../ceibo-shot-core" }
+minisign-verify = "0.3"
+# A safe `umask` and safe signal handling: std has neither without `unsafe`.
+rustix = { version = "1", features = ["process", "fs"] }
+signal-hook = "0.3"
+
+[target.'cfg(unix)'.dev-dependencies]
+base64 = "0.22"
+# Signs with key pairs made in memory.
+minisign = "0.10.1"
+
+[lints]
+workspace = true

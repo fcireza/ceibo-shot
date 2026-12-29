@@ -1,31 +1,28 @@
 //! Installs a downloaded, already verified `.deb` or `.rpm` with the system's package manager,
 //! through `pkexec`. The updater plugin's own installer is not used: when `pkexec` fails it asks
 //! for the password itself (zenity, kdialog, `sudo -S`). The package is never written where the
-//! user can write: it is piped to a root script (see `package_install_args`).
+//! user can write: it is piped to the root helper of the package (see `package_install_args`),
+//! which checks the release signature itself.
 
 use std::io::Write;
 use std::process::{Command, Stdio};
 
 use ceibo_shot_core::update::{package_install_args, package_install_failure, PackageKind};
-use sha2::{Digest, Sha256};
 
 /// A fixed path: `PATH` cannot swap in another program that asks for the password.
 pub const PKEXEC: &str = "/usr/bin/pkexec";
 
-/// Lowercase hex, as `sha256sum` prints it.
-fn sha256(bytes: &[u8]) -> String {
-    Sha256::digest(bytes)
-        .iter()
-        .map(|byte| format!("{byte:02x}"))
-        .collect()
-}
-
-/// Runs `pkexec` (the system's dialog asks for the password) with `bytes`, which the caller
-/// verified, on its standard input. Blocks until the dialog is answered and the install ends.
-pub fn install(mut pkexec: Command, kind: PackageKind, bytes: &[u8]) -> Result<(), String> {
+/// Runs `pkexec` (the system's dialog asks for the password) with `bytes` on its standard input
+/// and their release `signature`, which the root helper verifies again. Blocks until the dialog is answered and the install ends.
+pub fn install(
+    mut pkexec: Command,
+    kind: PackageKind,
+    signature: &str,
+    bytes: &[u8],
+) -> Result<(), String> {
     let run = |e: std::io::Error| format!("no se pudo ejecutar pkexec: {e}");
     let mut child = pkexec
-        .args(package_install_args(kind, &sha256(bytes)))
+        .args(package_install_args(kind, signature))
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
@@ -36,7 +33,7 @@ pub fn install(mut pkexec: Command, kind: PackageKind, bytes: &[u8]) -> Result<(
     let output = std::thread::scope(|scope| {
         scope.spawn(move || {
             // A cancelled dialog closes the pipe unread: the exit code says what happened, and
-            // the script rejects anything but these exact bytes.
+            // the helper rejects anything the release did not sign.
             if let Some(mut stdin) = stdin {
                 let _ = stdin.write_all(bytes);
             }
@@ -99,29 +96,24 @@ mod tests {
     }
 
     #[test]
-    fn the_verified_bytes_reach_the_root_script_through_its_standard_input_only() {
+    fn the_bytes_reach_the_root_helper_through_its_standard_input_with_their_signature() {
         for (kind, name) in [(PackageKind::Deb, "deb"), (PackageKind::Rpm, "rpm")] {
             let out = Records::new(name);
             let record = "printf '%s\\0' \"$@\" > \"$out/args\"\ncat > \"$out/stdin\"";
-            assert_eq!(install(fake(&out.0, record), kind, &package()), Ok(()));
+            assert_eq!(
+                install(fake(&out.0, record), kind, "signature", &package()),
+                Ok(())
+            );
             let args: Vec<String> = out
                 .read("args")
                 .split(|b| *b == 0)
                 .map(|a| String::from_utf8(a.to_vec()).unwrap())
                 .collect();
-            let mut want = package_install_args(kind, &sha256(&package()));
+            let mut want = package_install_args(kind, "signature");
             want.push(String::new());
             assert_eq!(args, want);
             assert_eq!(out.read("stdin"), package());
         }
-    }
-
-    #[test]
-    fn the_digest_is_the_one_sha256sum_prints() {
-        assert_eq!(
-            sha256(b"abc"),
-            "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
-        );
     }
 
     #[test]
@@ -132,6 +124,7 @@ mod tests {
                 install(
                     fake(&out.0, &format!("exit {code}")),
                     PackageKind::Deb,
+                    "signature",
                     &package()
                 ),
                 Err(package_install_failure(Some(code), ""))
@@ -145,14 +138,24 @@ mod tests {
         let noisy = "head -c 1000000 /dev/zero\nhead -c 1000000 /dev/zero >&2\n\
                      cat > /dev/null\nprintf '\\nE: broken\\n' >&2\nexit 100";
         assert_eq!(
-            install(fake(&out.0, noisy), PackageKind::Deb, &package()),
+            install(
+                fake(&out.0, noisy),
+                PackageKind::Deb,
+                "signature",
+                &package()
+            ),
             Err(package_install_failure(Some(100), "E: broken"))
         );
     }
 
     #[test]
     fn a_missing_pkexec_is_an_error() {
-        let error = install(Command::new("/nonexistent/pkexec"), PackageKind::Deb, b"x");
+        let error = install(
+            Command::new("/nonexistent/pkexec"),
+            PackageKind::Deb,
+            "signature",
+            b"x",
+        );
         assert!(error.unwrap_err().contains("pkexec"));
     }
 }

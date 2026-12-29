@@ -244,8 +244,8 @@ fn every_crate_inherits_the_forbidding_workspace_lints() {
         .collect();
     assert_eq!(
         crates.len(),
-        2,
-        "expected ceibo-shot-core and ceibo-shot-app"
+        3,
+        "expected ceibo-shot-core, ceibo-shot-app and ceibo-shot-installer"
     );
     let problems = manifest_problems(&ws, &crates);
     assert!(problems.is_empty(), "{problems:?}");

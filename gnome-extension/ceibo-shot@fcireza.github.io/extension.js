@@ -11,9 +11,12 @@ import * as BoxPointer from 'resource:///org/gnome/shell/ui/boxpointer.js';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import * as PanelMenu from 'resource:///org/gnome/shell/ui/panelMenu.js';
 
-import {createCapture, isWaylandSession, noticeForError, noticeForExit} from './capture.js';
+import {
+    IFACE, OBJECT_PATH, createCapture, isApp, isWaylandSession, noticeForError, noticeForExit,
+} from './capture.js';
 
 const KEY = 'capture-shortcut';
+const ERROR = 'dev.fcireza.CeiboShot.Error.';
 
 // The app looks for the picture here (ceibo-shot-core, picture::DIR).
 const picturePath = name => `${GLib.getenv('XDG_RUNTIME_DIR')}/ceibo-shot/${name}`;
@@ -69,6 +72,31 @@ function takePicture({x, y, width, height}) {
     });
 }
 
+/** The process id behind a bus name; rejects when nobody owns it. */
+function pidOf(connection, name, cancellable) {
+    return new Promise((resolve, reject) => {
+        connection.call(
+            'org.freedesktop.DBus', '/org/freedesktop/DBus', 'org.freedesktop.DBus',
+            'GetConnectionUnixProcessID', new GLib.Variant('(s)', [name]), new GLib.VariantType('(u)'),
+            Gio.DBusCallFlags.NONE, -1, cancellable, (bus, result) => {
+                try {
+                    resolve(bus.call_finish(result).deepUnpack()[0]);
+                } catch (e) {
+                    reject(e);
+                }
+            });
+    });
+}
+
+/** A menu that is closing (the app's tray menu that was just clicked) is still fading out and
+ * would be in the picture: ends that now. Open menus stay. */
+function finishClosingMenus() {
+    for (const {menu} of Object.values(Main.panel.statusArea)) {
+        if (menu && !menu.isOpen && menu.actor.visible)
+            menu.close(BoxPointer.PopupAnimation.NONE);
+    }
+}
+
 // The class keeps its own name: GObject.registerClass derives the GType name from it. ESLint 10's no-shadow
 // flags it as shadowing the constant it is assigned to.
 const CeiboButton = GObject.registerClass(
@@ -112,8 +140,9 @@ export default class CeiboShotExtension extends Extension {
     enable() {
         this._cancellable = new Gio.Cancellable();
         this._settings = this.getSettings();
-        this._takeAndLaunch = createCapture({
-            wayland: isWaylandSession(Meta),
+        const wayland = isWaylandSession(Meta);
+        this._captures = createCapture({
+            wayland,
             // currentMonitor is the one under the pointer.
             monitor: () => Main.layoutManager.currentMonitor,
             take: takePicture,
@@ -121,6 +150,15 @@ export default class CeiboShotExtension extends Extension {
             discard: deletePicture,
             log: e => logError(e, 'Ceibo Shot: cannot take the picture'),
         });
+
+        // On X11 the app takes its own pictures, without a sound.
+        if (wayland) {
+            this._exported = Gio.DBusExportedObject.wrapJSObject(IFACE, {
+                TakePictureAsync: (_params, invocation) => this._answerApp(invocation)
+                    .catch(e => logError(e, 'Ceibo Shot: cannot answer the app')),
+            });
+            this._exported.export(Gio.DBus.session, OBJECT_PATH);
+        }
 
         this._button = new CeiboButton(this, () => this._capture());
         Main.panel.addToStatusArea(this.uuid, this._button);
@@ -136,12 +174,14 @@ export default class CeiboShotExtension extends Extension {
 
     disable() {
         Main.wm.removeKeybinding(KEY);
+        this._exported?.unexport();
+        this._exported = null;
         this._cancellable?.cancel();
         this._cancellable = null;
         this._button?.destroy();
         this._button = null;
         this._settings = null;
-        this._takeAndLaunch = null;
+        this._captures = null;
     }
 
     _notify({title, body}) {
@@ -150,8 +190,32 @@ export default class CeiboShotExtension extends Extension {
 
     _capture() {
         const cancellable = this._cancellable;
-        this._takeAndLaunch(() => cancellable.is_cancelled())
+        this._captures.launch(() => cancellable.is_cancelled())
             .catch(e => logError(e, 'Ceibo Shot: capture failed'));
+    }
+
+    /** `TakePicture`: only the running app may get a picture, so another program cannot take one
+     * silently just by asking. */
+    async _answerApp(invocation) {
+        const cancellable = this._cancellable;
+        const captures = this._captures;
+        const bus = invocation.get_connection();
+        const fail = (name, message) => invocation.return_dbus_error(`${ERROR}${name}`, message);
+        if (!await isApp(invocation.get_sender(), name => pidOf(bus, name, cancellable))) {
+            fail('AccessDenied', 'Only the Ceibo Shot app may ask for a picture');
+            return;
+        }
+        try {
+            // disable() may have run while the caller was being checked.
+            if (cancellable.is_cancelled())
+                throw new Error('the extension was disabled');
+            finishClosingMenus();
+            const {area, picture} = await captures.answer(() => cancellable.is_cancelled());
+            const {x, y, width, height} = area;
+            invocation.return_value(new GLib.Variant('(iiiis)', [x, y, width, height, picture]));
+        } catch (e) {
+            fail('Failed', e.message);
+        }
     }
 
     /** Resolves to false when the app could not be started or ended in failure. */

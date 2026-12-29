@@ -50,17 +50,19 @@ Shows the installed version and a **Buscar actualizaciones** (Check for updates)
 | State | What you see |
 | --- | --- |
 | Not available | *Las actualizaciones no están disponibles en esta compilación* (updates are not available in this build): the build has no update signing key. There is no check button and the app contacts nobody |
+| Not checked | *Todavía no se buscaron actualizaciones* (no check yet): no check ran in this launch (for example with **Buscar al iniciar la app** off) |
 | Checking | *Buscando actualizaciones…*; the button is disabled |
 | Up to date | *Ceibo Shot está al día* |
 | New version | the version number and its notes. On a copy that updates itself, **Instalar y reiniciar** (Install and restart); on the others, only the steps to update (below) |
 | Installing | *Instalando la actualización…* |
 | Installed | *Versión X instalada* and **Reiniciar ahora** (Restart now): the app never restarts on its own |
-| Error | the reason and **Reintentar** (Retry). A failure only shows here: no notifications and no dialogs |
+| Check failed | *No se pudo buscar actualizaciones* (could not check), with the technical detail and **Reintentar** (Retry) |
+| Install failed | *No se pudo completar la actualización* (could not update), with the reason and **Reintentar**. Failures only show here: no notifications and no dialogs |
 
 What each kind of install shows (see also [Install](install.md#update)):
 
 - **macOS outside Homebrew, and Windows** (installer or portable): update themselves with **Instalar y reiniciar**.
-- **Linux `.deb` / `.rpm`:** update themselves with **Instalar y reiniciar**. The app downloads the package, verifies its signature and installs it with `apt-get` or `dnf`; the system's dialog (polkit) asks for your password, the app never sees it. If you cancel, if there is no such dialog or if the install fails, you see why, **Reintentar** and the commands to do it by hand. Then **Reiniciar ahora**; on GNOME Wayland it also says that the new extension loads at the next login.
+- **Linux `.deb` / `.rpm`:** update themselves with **Instalar y reiniciar**. The app downloads the package, verifies its signature and installs it with `apt-get` or `dnf`; the system's dialog (polkit) asks for your password, the app never sees it. The program that installs as root verifies the signature again by itself: it refuses a package that Ceibo Shot did not sign or that is not newer than the installed one, even with the password, and Settings says so. The dialog says *Ceibo Shot quiere instalar una actualización.* (Ceibo Shot wants to install an update) and asks every time; the update from 0.6.0 still shows the old dialog, with the script, because the installed version opens it. If another package manager is busy, the install waits for it for up to 2 minutes. If you cancel, if there is no such dialog or if the install fails, you see why, **Reintentar** and the commands to do it by hand. Then **Reiniciar ahora**; on GNOME Wayland it also says that the new extension loads at the next login.
 - **Homebrew:** only the version and the command, `brew upgrade --cask ceibo-shot` (cask) or `brew upgrade ceibo-shot`, with **Copiar** (Copy).
 - **Linux `.tar.gz`** (or a bare binary): the new version, the commands to download and unpack it (`wget` and `tar`) and the Releases link.
 - **AUR** (or any copy in `/usr/bin` that is not the `.deb` or `.rpm`): the command that rebuilds the AUR package.
