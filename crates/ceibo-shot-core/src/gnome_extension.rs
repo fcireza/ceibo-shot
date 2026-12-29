@@ -35,6 +35,13 @@ pub fn pending(wayland: bool, gnome: bool, done: bool) -> bool {
     wayland && gnome && !done
 }
 
+/// What the extension exports on GNOME Shell's own bus name in a Wayland session: the picture
+/// of the monitor under the pointer for the app, `(iiiis)` for x, y, width, height and the file
+/// name (`gnome-extension/.../capture.js` has the same names).
+pub const OBJECT_PATH: &str = "/dev/fcireza/CeiboShot/Extension";
+pub const INTERFACE: &str = "dev.fcireza.CeiboShot.Extension";
+pub const TAKE_PICTURE: &str = "TakePicture";
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -73,5 +80,22 @@ mod tests {
         assert!(!pending(false, true, false), "GNOME X11");
         assert!(!pending(true, false, false), "another desktop");
         assert!(!pending(false, false, false));
+    }
+
+    #[test]
+    fn the_app_and_the_extension_agree_on_the_dbus_names() {
+        let js = include_str!("../../../gnome-extension/ceibo-shot@fcireza.github.io/capture.js");
+        for name in [OBJECT_PATH, INTERFACE, TAKE_PICTURE] {
+            assert!(js.contains(name), "{name}");
+        }
+        // The extension answers only the process holding the name the single-instance plugin
+        // claims: `<identifier>.SingleInstance`.
+        let conf = include_str!("../../ceibo-shot-app/tauri.conf.json");
+        let identifier = conf
+            .split_once("\"identifier\": \"")
+            .and_then(|(_, rest)| rest.split_once('"'))
+            .map(|(identifier, _)| identifier)
+            .expect("identifier");
+        assert!(js.contains(&format!("'{identifier}.SingleInstance'")));
     }
 }

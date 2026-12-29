@@ -61,7 +61,7 @@ Cada ajuste está explicado en [Ajustes](docs/es/settings.md).
 - **macOS 13+** (Apple Silicon e Intel): la más completa, verificada en una Mac real.
 - **Linux X11**: probada de punta a punta en Xvfb; necesita glibc 2.36 o más nuevo.
 - **Linux Wayland** y **Windows**: experimentales, sin probar en máquinas reales.
-- **GNOME**: una extensión agrega el botón en el panel y el atajo, también en Wayland, donde captura el monitor que está bajo el puntero (desde la bandeja o en otros escritorios Wayland, el principal o el primero).
+- **GNOME**: una extensión agrega el botón en el panel y el atajo, también en Wayland, donde captura sin ruido el monitor que está bajo el puntero, también si capturás desde la bandeja o con `ceibo-shot --capture` (sin la extensión o en otros escritorios Wayland, el principal o el primero).
 
 El detalle y la deuda técnica están en [Estado por sistema](docs/PLATFORMS.md).
 

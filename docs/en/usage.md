@@ -5,7 +5,7 @@ The app's own text is in Spanish; this page gives each label in bold with its En
 ## Take a screenshot
 
 1. **Press the shortcut**: **⌥⌘S** on macOS, **Ctrl+Alt+S** on Windows and Linux (changeable in [Settings](settings.md)). Or pick **Capturar área** in the tray menu, or run `ceibo-shot --capture` ([below](#from-a-terminal-or-a-launcher)).
-2. The screen of the monitor under the cursor freezes (on Wayland, from the GNOME extension it is the monitor under the pointer; from the tray or on other Wayland desktops it is the primary or first one).
+2. The screen of the monitor under the cursor freezes (on Wayland: on GNOME with the extension it is the monitor under the pointer, wherever the capture starts; without it or on other Wayland desktops, the primary or first one).
 3. **Drag** an area. Release to keep it; an area smaller than 4 px is discarded. The size shows in a badge.
 4. Adjust it if you need to: drag inside it to **move** it, or drag one of its eight handles to **resize** it. Drag outside it to start a new area.
 5. Annotate it ([below](#annotate)), then **Copiar** (Copy) or **Guardar** (Save).
@@ -52,7 +52,7 @@ After saving, if **Mostrar la carpeta al guardar** is on, the folder opens with 
 ceibo-shot --capture
 ```
 
-If Ceibo Shot is running, it asks the running app for a capture. If it is not, it starts the app and captures. It works the same on macOS, Linux and Windows, and is how you bind a shortcut on Wayland or from your desktop's settings. `--capture-at=X,Y,W,H[,NAME]` is what the GNOME extension sends: the same capture, of the monitor with that GNOME Shell rectangle (used on Wayland only; elsewhere the cursor decides); `NAME` is the [picture the extension already took](how-it-works.md#silent-capture-from-the-gnome-extension). Other options: `ceibo-shot --help` (English), `ceibo-shot --version`. Only one instance of the app runs: starting it again does nothing.
+If Ceibo Shot is running, it asks the running app for a capture. If it is not, it starts the app and captures. It works the same on macOS, Linux and Windows, and is how you bind a shortcut on Wayland or from your desktop's settings. `--capture-at=X,Y,W,H[,NAME]` is what the GNOME extension sends: the same capture, of the monitor with that GNOME Shell rectangle (used on Wayland only; elsewhere the cursor decides); `NAME` is the [picture the extension already took](how-it-works.md#silent-capture-with-the-gnome-extension). Other options: `ceibo-shot --help` (English), `ceibo-shot --version`. Only one instance of the app runs: starting it again does nothing.
 
 ## The tray menu
 

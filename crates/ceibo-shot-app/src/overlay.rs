@@ -135,10 +135,36 @@ pub fn open(app: &AppHandle, at: Option<Area>, picture: Option<RgbaImage>) -> Re
     let result = if is_open(app) {
         Ok(())
     } else {
-        crate::permission::ensure().and_then(|()| open_unchecked(app, at, picture).map(|_| ()))
+        crate::permission::ensure().and_then(|()| {
+            let (at, picture) = from_extension(at, picture);
+            open_unchecked(app, at, picture).map(|_| ())
+        })
     };
     OPENING.store(false, Ordering::Release);
     result
+}
+
+/// A capture without a rectangle (tray, `--capture`): on GNOME Wayland the extension says which
+/// monitor and takes its picture, as silently as for its own capture.
+#[cfg(target_os = "linux")]
+fn from_extension(
+    at: Option<Area>,
+    picture: Option<RgbaImage>,
+) -> (Option<Area>, Option<RgbaImage>) {
+    if at.is_none() {
+        if let Some((area, name)) = crate::gnome_extension::take_picture() {
+            return (Some(area), crate::picture::take(&name));
+        }
+    }
+    (at, picture)
+}
+
+#[cfg(not(target_os = "linux"))]
+fn from_extension(
+    at: Option<Area>,
+    picture: Option<RgbaImage>,
+) -> (Option<Area>, Option<RgbaImage>) {
+    (at, picture)
 }
 
 /// Set while a capture is being opened (the window turns visible only at the end).
