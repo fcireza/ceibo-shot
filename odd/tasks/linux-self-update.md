@@ -21,7 +21,7 @@ Settings > Actualizaciones in Linux only shows a command that assumes the packag
 - [x] T2 (S1, S2, S3, S5) App: check and install on Linux, docs (route: worker, own commit, native review: installs with privileges; commits: 5e623b4, 5738657)
 - [x] T3 (S1-S3) Validation: a real update of an installed `.deb` in a container, and a release dry run with signing (route: verify)
 - [x] T4 (S6, S7, S5) Dialog text and the small defects (route: worker, own commit, native review: what runs as root; commit: f5acdc5)
-- [ ] T5 (S8) The root helper verifies the signature and the version (route: worker, own commit, native review: what runs as root; commit: )
+- [x] T5 (S8) The root helper verifies the signature and the version (route: worker, own commit, native review: what runs as root; commit: 792e902)
 
 ## Log
 
@@ -35,3 +35,4 @@ Settings > Actualizaciones in Linux only shows a command that assumes the packag
 - L8: PR #46 merged (7011b4c) and v0.6.0 published on 2026-12-28 with signed Linux packages; the user chose "Publicar la 0.6.0 ahora" knowing L7. The update from 0.6.0 to 0.6.1 still shows the old dialog, because the installed version opens it.
 - L9: T4: the helper is /usr/lib/ceibo-shot/install-update with the polkit action dev.fcireza.ceiboshot.install-update. The defaults are auth_admin for every session (not "no" for remote or inactive ones), as the stock pkexec action of 0.6.0, so that nobody loses the update. Known and stated in SECURITY.md: another process of the user can also ask for this dialog with its own package; it needs the administrator password every time, as with any pkexec command, but the text is friendlier than /bin/sh.
 - L10: "Que verifique la firma" (offered for a later version, asked for now, so it goes in 0.6.1). Native review approved f5acdc5; its advisory R1-001 is the same limit. R3-001 (no test runs the helper past the digest check) and R3-002 go in T5.
+- L11: T5 checked with real pkexec and the published v0.6.0 packages and signatures (real key): the 0.2.0 helper of the repository installs them; a 0.6.0 helper refuses them as not newer; truncated, altered, swapped signature, unsigned and wrong kind are refused. Not seen: the graphical dialog with the new text and the whole flow from Settings.
