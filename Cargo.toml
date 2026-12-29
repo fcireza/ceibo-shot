@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["crates/ceibo-shot-core", "crates/ceibo-shot-app"]
+members = ["crates/ceibo-shot-core", "crates/ceibo-shot-app", "crates/ceibo-shot-installer"]
 
 [workspace.package]
 edition = "2021"

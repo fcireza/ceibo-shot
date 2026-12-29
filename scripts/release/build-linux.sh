@@ -11,7 +11,8 @@ version="${1:?usage: build-linux.sh <version> <out-dir>}"
 out="${2:?usage: build-linux.sh <version> <out-dir>}"
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # The .deb and .rpm, which update themselves, also carry the root helper that installs an update
-# and its polkit action (packaging/linux).
+# (crates/ceibo-shot-installer, built here with the same version, profile and architecture as the
+# app) and its polkit action (packaging/linux).
 # The extension, the helper and the action go into the packages through a config overlay, not
 # tauri.conf.json: the compiled schema is generated here, so a plain `cargo tauri build` needs nothing extra.
 stage="$(mktemp -d)"
@@ -21,7 +22,8 @@ umask 022
 uuid="ceibo-shot@fcireza.github.io"
 linux="$here/../../packaging/linux"
 policy="dev.fcireza.ceiboshot.policy"
-install -m 755 "$linux/install-update.sh" "$stage/install-update"
+cargo build --release --locked -p ceibo-shot-installer
+install -m 755 "${CARGO_TARGET_DIR:-target}/release/ceibo-shot-installer" "$stage/install-update"
 install -m 644 "$linux/$policy" "$stage/$policy"
 files="{\"/usr/share/gnome-shell/extensions/$uuid\":\"$stage/$uuid\""
 files+=",\"/usr/lib/ceibo-shot/install-update\":\"$stage/install-update\""

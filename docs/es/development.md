@@ -5,6 +5,7 @@
 ```
 crates/ceibo-shot-core/   lógica pura (geometría, nombres de archivo, ajustes, atajos, requisitos, CLI) con tests
 crates/ceibo-shot-app/    la app (Rust + Tauri 2): src/ (ventanas, captura, bandeja), ui/ (overlay y Ajustes, con tests de Node)
+crates/ceibo-shot-installer/  el programa de Linux que, como root, verifica e instala una actualización (.deb, .rpm)
 gnome-extension/          extensión de GNOME Shell (con tests, esquema y ESLint)
 brand/                    logo y assets (svg/, png/) generados con gen_assets.py
 design/                   diseño: ceibo-shot/ (captura, logo, Ajustes, menú) y el sistema de diseño (system.md, system.html)

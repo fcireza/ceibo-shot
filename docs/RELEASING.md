@@ -85,9 +85,15 @@ The Release job attaches exactly this list (an explicit list in `release.yml`, s
 published) after the asset gate (`scripts/release/check-release-assets.sh`) passes. The updater assets are
 optional but all-or-none (the two Linux signatures included): the gate fails on a half-signed set (and on any other stray file), and `SHA256SUMS` covers them when present.
 
-The `.deb` and `.rpm` also carry the root helper of the in-app update and its polkit action (`packaging/linux`, added by
-`build-linux.sh`); `check-linux-packages.sh` requires both, writable by root only. A plain `cargo tauri build` does not add
-them, so such a package cannot update itself.
+The `.deb` and `.rpm` also carry the root helper of the in-app update (`crates/ceibo-shot-installer`, installed as
+`/usr/lib/ceibo-shot/install-update`) and its polkit action (`packaging/linux`), added by `build-linux.sh`, which builds the helper
+with the same version, profile and architecture as the app; `check-linux-packages.sh` requires both, writable by root only.
+A plain `cargo tauri build` does not add them, so such a package cannot update itself.
+
+The helper verifies each update itself, against the `plugins.updater.pubkey` compiled into it, and reads the signed trusted
+comment: it installs only `ceibo-shot-<v>-linux-<arch>.{deb,rpm}` (the name it was signed with) with `version:<v>` (from
+`--app-version`) newer than its own version. Renaming the assets or signing without `--app-version` breaks in-app updates on
+Linux; a build without a usable key makes a helper that refuses everything.
 
 ### The updater signing key and `latest.json`
 
@@ -95,7 +101,7 @@ The in-app updater (Settings → Actualizaciones: macOS app, Windows, and on Lin
 files signed with the **updater key**, a minisign-style key pair made with `cargo tauri signer generate` (this is not the Apple
 or Windows code signing: the app stays ad-hoc signed and the installer unsigned).
 
-- **Public key**: committed in `crates/ceibo-shot-app/tauri.conf.json` → `plugins.updater.pubkey` (the only place). While it is
+- **Public key**: committed in `crates/ceibo-shot-app/tauri.conf.json` → `plugins.updater.pubkey` (the only place; the Linux root helper reads it from there at build time). While it is
   empty, the app reports updates as unavailable in that build instead of failing. The endpoint is
   `https://github.com/fcireza/ceibo-shot/releases/latest/download/latest.json`.
 - **Private key**: never in the repository. Two repository secrets (Settings → Secrets and variables → Actions):
@@ -121,7 +127,7 @@ or Windows code signing: the app stays ad-hoc signed and the installer unsigned)
   read the `-deb` entry only to learn the newest version. With no `.sig` it prints nothing and writes nothing; with a half-signed or malformed set it exits 1 and the release stops.
 - **Rotate the key**: `cargo tauri signer generate -w <file>` (choose a password), replace both secrets, and put the new public key in
   `plugins.updater.pubkey`. Apps already installed trust only the old key, so they cannot update to a build signed with the new one:
-  ship the first release with the new key as a manual download (users reinstall once); from then on updates work again.
+  ship the first release with the new key as a manual download (users reinstall once); from then on updates work again. On Linux the installed helper also trusts only the old key.
 - Never paste the private key or its password in an issue, a PR or a log.
 
 ### Cut a release by hand

@@ -472,6 +472,13 @@ test("a failed check is titled as a failed check, keeps the detail and offers a 
   assert.deepEqual(m.action, { id: "retry", label: "Reintentar", enabled: true, primary: false });
 });
 
+test("a failed check on a package install keeps the manual steps", () => {
+  const hint = { text: "Para actualizar a mano, ejecutá en una terminal:", commands: ["wget x", "sudo apt install ./x.deb"], link: "releases" };
+  const m = S.updatePane(info({ source: "package", hint, state: { state: "check_failed", message: "x" } }));
+  assert.deepEqual(m.hint.commands.map((c) => c.text), hint.commands);
+  assert.equal(m.hint.link.id, "releases");
+});
+
 test("Error shows the message and a retry", () => {
   const m = S.updatePane(info({ state: { state: "error", message: "No se pudo instalar la actualización (x). Probá de nuevo más tarde." } }));
   assert.equal(m.card.role, "alert");
