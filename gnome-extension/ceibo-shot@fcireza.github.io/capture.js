@@ -3,6 +3,29 @@
 export const BINARY = 'ceibo-shot';
 const TITLE = 'Ceibo Shot';
 
+// What the app calls on GNOME Shell's bus name (ceibo-shot-core, gnome_extension).
+export const OBJECT_PATH = '/dev/fcireza/CeiboShot/Extension';
+export const IFACE = `<node><interface name="dev.fcireza.CeiboShot.Extension">
+<method name="TakePicture">
+<arg type="i" name="x" direction="out"/><arg type="i" name="y" direction="out"/>
+<arg type="i" name="width" direction="out"/><arg type="i" name="height" direction="out"/>
+<arg type="s" name="picture" direction="out"/>
+</method></interface></node>`;
+
+/** The app's single-instance name. */
+export const APP_BUS_NAME = 'dev.fcireza.ceiboshot.SingleInstance';
+
+/** Whether the bus connection `sender` belongs to the process of the running app: it holds its
+ * bus name on another connection. `pidOf(name)` rejects for a name nobody owns. */
+export async function isApp(sender, pidOf) {
+    try {
+        const [caller, app] = await Promise.all([pidOf(sender), pidOf(APP_BUS_NAME)]);
+        return caller === app;
+    } catch {
+        return false;
+    }
+}
+
 function isRectangle(monitor) {
     const {x, y, width, height} = monitor ?? {};
     return [x, y, width, height].every(Number.isInteger) && width > 0 && height > 0;
@@ -24,39 +47,62 @@ export function isWaylandSession(meta) {
     return meta.is_wayland_compositor?.() ?? true;
 }
 
-/** The capture started from the extension: on Wayland the picture first, then the launch of the
- * app with its file name; without a picture, the plain launch. `take(monitor)` resolves to the
- * file name, and `launch(argv)` to false when the app did not get it. Calls made while a picture
- * is being taken are ignored. */
+/** The captures of the extension, one picture at a time. `take(monitor)` resolves to the file
+ * name of the picture, and `launch(argv)` to false when the app did not get it.
+ * - `launch`: started from the extension. On Wayland the picture first, then the launch of the
+ *   app with its file name; without a picture, the plain launch. Calls made while a picture is
+ *   being taken are ignored.
+ * - `answer`: asked by the app. Resolves to `{area, picture}` or rejects. */
 export function createCapture({wayland, monitor, take, launch, discard, log}) {
     let busy = false;
-    return async cancelled => {
-        if (busy)
-            return;
-        busy = true;
-        try {
-            const area = monitor();
-            let picture = null;
-            if (wayland && isRectangle(area)) {
-                try {
-                    picture = await take(area);
-                } catch (e) {
-                    log(e);
-                }
-            }
-            if (cancelled()) {
-                if (picture)
-                    discard(picture);
+    return {
+        async launch(cancelled) {
+            if (busy)
                 return;
+            busy = true;
+            try {
+                const area = monitor();
+                let picture = null;
+                if (wayland && isRectangle(area)) {
+                    try {
+                        picture = await take(area);
+                    } catch (e) {
+                        log(e);
+                    }
+                }
+                if (cancelled()) {
+                    if (picture)
+                        discard(picture);
+                    return;
+                }
+                // Not awaited: the launched process may stay as the running app.
+                launch(captureArgv(BINARY, area, picture)).then(ok => {
+                    if (!ok && picture)
+                        discard(picture);
+                });
+            } finally {
+                busy = false;
             }
-            // Not awaited: the launched process may stay as the running app.
-            launch(captureArgv(BINARY, area, picture)).then(ok => {
-                if (!ok && picture)
+        },
+
+        async answer(cancelled) {
+            if (busy)
+                throw new Error('a picture is already being taken');
+            busy = true;
+            try {
+                const area = monitor();
+                if (!isRectangle(area))
+                    throw new Error('no monitor under the pointer');
+                const picture = await take(area);
+                if (cancelled()) {
                     discard(picture);
-            });
-        } finally {
-            busy = false;
-        }
+                    throw new Error('the extension was disabled');
+                }
+                return {area, picture};
+            } finally {
+                busy = false;
+            }
+        },
     };
 }
 

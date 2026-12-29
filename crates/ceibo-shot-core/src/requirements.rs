@@ -86,6 +86,23 @@ pub fn block_on_until<F: std::future::Future>(
     }
 }
 
+/// Runs `work` on a thread of its own and waits up to `limit` for its result. A result that
+/// comes later is handed to `late`, on that thread; it is never dropped unseen.
+pub fn within<T: Send + 'static>(
+    limit: std::time::Duration,
+    work: impl FnOnce() -> T + Send + 'static,
+    late: impl FnOnce(T) + Send + 'static,
+) -> Option<T> {
+    // No buffer: a send succeeds only if the caller takes the value.
+    let (tx, rx) = std::sync::mpsc::sync_channel(0);
+    std::thread::spawn(move || {
+        if let Err(std::sync::mpsc::SendError(result)) = tx.send(work()) {
+            late(result);
+        }
+    });
+    rx.recv_timeout(limit).ok()
+}
+
 /// A probe result that may have timed out (outer `None`) is unknown, never "missing".
 pub fn bounded(result: Option<Option<bool>>) -> Option<bool> {
     result.flatten()
@@ -713,5 +730,32 @@ mod tests {
         assert!(!is_gnome(Some("GNOME-Flashback:Unity")));
         assert!(!is_gnome(Some("")));
         assert!(!is_gnome(None));
+    }
+
+    #[test]
+    fn an_answer_in_time_is_returned_and_is_not_late() {
+        let (late, seen) = std::sync::mpsc::channel();
+        let limit = std::time::Duration::from_secs(5);
+        let answer = within(limit, || 7, move |n: i32| late.send(n).expect("receiver"));
+        assert_eq!(answer, Some(7));
+        // The sender is dropped without having sent anything.
+        assert!(seen.recv().is_err());
+    }
+
+    #[test]
+    fn an_answer_after_the_limit_goes_to_late_only() {
+        let (release, wait) = std::sync::mpsc::channel::<()>();
+        let (late, seen) = std::sync::mpsc::channel();
+        let answer = within(
+            std::time::Duration::from_millis(10),
+            move || {
+                wait.recv().expect("released");
+                7
+            },
+            move |n: i32| late.send(n).expect("receiver"),
+        );
+        assert_eq!(answer, None);
+        release.send(()).expect("worker");
+        assert_eq!(seen.recv_timeout(std::time::Duration::from_secs(5)), Ok(7));
     }
 }

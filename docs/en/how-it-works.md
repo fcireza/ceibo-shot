@@ -36,12 +36,17 @@ Ceibo Shot allows one running instance. Starting it again hands its arguments to
 | --- | --- |
 | macOS | [xcap](https://crates.io/crates/xcap) (CoreGraphics); needs the Screen Recording permission. |
 | Linux X11 | xcap over xcb. The geometry xcap reports is un-scaled to physical pixels so fractional DPI settings do not break the monitor match. |
-| Linux Wayland | From the GNOME extension, [the extension takes the picture itself](#silent-capture-from-the-gnome-extension). Otherwise (tray, `ceibo-shot --capture`, or if that fails): one non-interactive `xdg-desktop-portal` Screenshot request (30 s limit) of the whole desktop, cropped to the target monitor. On GNOME the app first [stores its own permission](#screenshot-permission-on-gnome-wayland). If the portal refuses it, one more request opens the desktop's own capture window (another 30 s), where you pick the full screen. The file the portal writes is deleted. Without a portal, xcap's own Wayland paths (GNOME Shell, wlroots) are tried. The app cannot register a global shortcut and does not know the cursor position: the GNOME extension passes the rectangle of the monitor under the pointer (`--capture-at=X,Y,W,H[,NAME]`), and the overlay is put fullscreen on the captured monitor through GTK. The crop follows the compositor's layout (logical, or pixels in mutter's physical mode), so monitors with different scales work. |
+| Linux Wayland | On GNOME with the extension, [the extension takes the picture itself](#silent-capture-with-the-gnome-extension), for the tray and `ceibo-shot --capture` too. Otherwise (no extension, other desktops, or if that fails): one non-interactive `xdg-desktop-portal` Screenshot request (30 s limit) of the whole desktop, cropped to the target monitor. On GNOME the app first [stores its own permission](#screenshot-permission-on-gnome-wayland). If the portal refuses it, one more request opens the desktop's own capture window (another 30 s), where you pick the full screen. The file the portal writes is deleted. Without a portal, xcap's own Wayland paths (GNOME Shell, wlroots) are tried. The app cannot register a global shortcut and does not know the cursor position: the GNOME extension gives the rectangle of the monitor under the pointer (`--capture-at=X,Y,W,H[,NAME]`, or its answer to the app), and the overlay is put fullscreen on the captured monitor through GTK. The crop follows the compositor's layout (logical, or pixels in mutter's physical mode), so monitors with different scales work. |
 | Windows | xcap; physical pixels at each monitor's own scale; the overlay is borderless fullscreen (covers the taskbar). |
 
-### Silent capture from the GNOME extension
+### Silent capture with the GNOME extension
 
-A capture started from the extension (shortcut or panel button) in a Wayland session makes no sound and no flash and does not use the portal: the extension takes the picture of the monitor under the pointer inside GNOME Shell and hands the app its file name. From the tray, or without the extension, the portal is used and GNOME plays its screenshot sound and flashes the screen; the app cannot turn that off.
+With the extension enabled in a GNOME Wayland session, a capture makes no sound and no flash and does not use the portal: the extension takes the picture of the monitor under the pointer inside GNOME Shell and hands the app its file name. Without the extension the portal is used and GNOME plays its screenshot sound and flashes the screen; the app cannot turn that off.
+
+- From the shortcut or the panel button, the extension takes the picture and runs the app.
+- From the tray or `ceibo-shot --capture`, the app asks it for the picture over D-Bus (`dev.fcireza.CeiboShot.Extension.TakePicture`, on GNOME Shell's name). The extension answers only the process of the running app (the one holding the name `dev.fcireza.ceiboshot.SingleInstance`) and, before taking it, finishes closing the menu just used so that it is not in the picture. Without an answer in 5 seconds, or on an error, the capture goes through the portal.
+
+After updating the package, GNOME Shell loads the new extension only at the next login; until then the tray and `--capture` use the portal.
 
 The picture is a temporary PNG in `$XDG_RUNTIME_DIR/ceibo-shot/`, with a random name, readable only by you (directory 0700, file 0600). The app deletes it as soon as it reads it, also when it cannot use it or ignores the request (an overlay already open). The extension deletes it if the app cannot be started or exits with an error. If the picture cannot be taken or used, the capture goes on through the portal.
 
@@ -62,9 +67,9 @@ gdbus call --session --dest org.freedesktop.impl.portal.PermissionStore \
   screenshot true screenshot 'Ceibo Shot' "['no']"
 ```
 
-That `no` covers only captures through the portal: with it, GNOME's own capture window opens instead of the silent capture. Captures started from the [extension](#silent-capture-from-the-gnome-extension) do not use this permission; disabling the extension is what stops them (`gnome-extensions disable ceibo-shot@fcireza.github.io`). With the tarball, the AUR package or Homebrew, use `ceibo-shot` instead of `Ceibo Shot`.
+That `no` covers only captures through the portal: with it, GNOME's own capture window opens instead of the silent capture. Captures taken by the [extension](#silent-capture-with-the-gnome-extension) do not use this permission; disabling the extension is what stops them (`gnome-extensions disable ceibo-shot@fcireza.github.io`). With the tarball, the AUR package or Homebrew, use `ceibo-shot` instead of `Ceibo Shot`.
 
-The monitor is the one under the cursor. On Wayland: from the GNOME extension it is the monitor under the pointer; from the tray or on other Wayland desktops it is the primary or first one. The code never uses `unsafe` (the workspace forbids it); OS access goes through safe crates.
+The monitor is the one under the cursor. On Wayland: on GNOME with the extension it is the monitor under the pointer; without it or on other Wayland desktops it is the primary or first one. The code never uses `unsafe` (the workspace forbids it); OS access goes through safe crates.
 
 ## Where data is stored
 
